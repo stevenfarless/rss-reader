@@ -45,13 +45,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.17";
+const APP_VERSION = "1.10.18";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30 }
+  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -503,6 +503,7 @@ function validateSettings(d) {
   if (typeof d.hideDuplicates === "boolean") next.hideDuplicates = d.hideDuplicates;
   if (typeof d.backgroundSync === "boolean") next.backgroundSync = d.backgroundSync;
   if (typeof d.notifyNew === "boolean") next.notifyNew = d.notifyNew;
+  if (typeof d.disableExternalExtraction === "boolean") next.disableExternalExtraction = d.disableExternalExtraction;
   if (typeof d.sidebarCollapsed === "boolean") next.sidebarCollapsed = d.sidebarCollapsed;
   if (typeof d.sidebarWidth === "number" && d.sidebarWidth >= 180 && d.sidebarWidth <= 420) next.sidebarWidth = d.sidebarWidth;
   if (typeof d.listWidth === "number" && d.listWidth >= 280 && d.listWidth <= 640) next.listWidth = d.listWidth;
@@ -736,6 +737,7 @@ function readSettingsFromDialog() {
     vimPane: state.settings.vimPane || "list",
     cardExcerpt: $("#cardExcerptSelect").value, cardImage: $("#cardImageToggle").checked,
     backgroundSync: $("#backgroundSyncToggle").checked, notifyNew: $("#notifyNewToggle").checked,
+    disableExternalExtraction: $("#disableExternalExtractionToggle").checked,
     shortcutCoaching: $("#shortcutCoachingToggle").checked,
     shortcutCoachingExplicit: true,
     shortcutBar: $("#shortcutBarToggle").checked,
@@ -2422,6 +2424,10 @@ async function fetchArticleHtml(url, title) {
     if (!/<(article|main|body|div|p)[\s>]/i.test(text)) throw Error("Not an article page.");
     return text;
   } catch (e) { directErr = e; }
+  // Third-party extraction is opt-out (#264): when the user blocks
+  // it, no request goes to the reader service or the generic proxy —
+  // only the direct fetch above (the publisher's own origin) ran.
+  if (state.settings.disableExternalExtraction) throw directErr || Error("External extraction is disabled.");
   // Reader service (returns the article as Markdown). Fast when it works;
   // it rate-limits shared IPs, so a failure here just falls through.
   // If the title appears only after a long run of navigation text, the
@@ -2547,7 +2553,9 @@ async function loadFullText(item) {
   } catch (e) {
     loadingFullTextIds.delete(item.id);
     if (state.selected === item.id) renderReader(item);
-    toast("Full text unavailable — the publisher blocks direct access and the reader services could not fetch this page.");
+    toast(state.settings.disableExternalExtraction
+      ? "Full text unavailable — the publisher blocks direct access, and third-party extraction is turned off in Settings (Data & privacy)."
+      : "Full text unavailable — the publisher blocks direct access and the reader services could not fetch this page.");
   }
 }
 
@@ -4280,6 +4288,7 @@ function showSettings() {
   $("#hideDuplicatesToggle").checked = state.settings.hideDuplicates !== false;
   $("#backgroundSyncToggle").checked = !!state.settings.backgroundSync;
   $("#notifyNewToggle").checked = !!state.settings.notifyNew;
+  $("#disableExternalExtractionToggle").checked = !!state.settings.disableExternalExtraction;
   $("#shortcutCoachingToggle").checked = !!state.settings.shortcutCoaching;
   $("#shortcutBarToggle").checked = state.settings.shortcutBar !== false;
   $("#retentionDaysSelect").value = String(state.settings.retentionDays || 0);

@@ -1318,3 +1318,57 @@ await expect(page.locator("#reader")).toBeVisible();
   await expect(page.locator('.reader-body sup a[href="#fn1"]')).toBeVisible();
   await expect(page.locator('.reader-body .footnotes #fn1')).toBeVisible();
 });
+
+test("blocking third-party extraction sends no requests to reader services", async ({ page }) => {
+  await page.goto("/");
+  // Count any request to the third-party extraction services.
+  let thirdPartyHits = 0;
+  await page.route("**/r.jina.ai/**", async route => { thirdPartyHits++; await route.abort(); });
+  await page.route("**/api.allorigins.win/**", async route => { thirdPartyHits++; await route.abort(); });
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "blocked-article", feedId: "blocked-feed", feedTitle: "Blocked Feed",
+        title: "Blocked article", url: "https://example.test/blocked",
+        guid: "blocked-article", canonical: "https://example.test/blocked",
+        summary: "The feed summary.", content: "<p>The feed summary.</p>", author: "Tester",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "blocked-feed", url: "https://example.test/feed.xml", title: "Blocked Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    // Turn on the privacy setting; it must survive a reload.
+    const settings = JSON.parse(localStorage.getItem("rss-reader.settings.v1") || "{}");
+    settings.disableExternalExtraction = true;
+    localStorage.setItem("rss-reader.settings.v1", JSON.stringify(settings));
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Blocked article");
+  await page.locator('[data-item="blocked-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Blocked article");
+  // The setting survived the reload and the checkbox reflects it.
+  await page.locator("#settings").click();
+  await expect(page.locator("#disableExternalExtractionToggle")).toBeChecked();
+  await page.locator("#settingsDialog .x").click();
+  // Ask for the full article: the direct fetch fails (example.test does
+  // not resolve) and no third-party service is contacted.
+  await page.locator('[data-reader="fulltext"]').click();
+  await expect(page.locator("#toast")).toContainText("third-party extraction is turned off", { timeout: 15000 });
+  expect(thirdPartyHits).toBe(0);
+  // The reader still shows the feed summary, not full text.
+  await expect(page.locator(".reader-body")).toContainText("The feed summary.");
+});
