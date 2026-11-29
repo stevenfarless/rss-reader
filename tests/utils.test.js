@@ -1,7 +1,9 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS } = require("../utils.js");
+const { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS,
+  isInactiveFeed
+} = require("../utils.js");
 
 test("normalizeFeedUrl adds https to a bare address and upgrades http", () => {
   assert.equal(normalizeFeedUrl("example.com/feed"), "https://example.com/feed");
@@ -217,4 +219,16 @@ test("every preset keeps the shared spine (open, original, save, refresh, search
     assert.ok(k["Shift+/"] === "help" || k["h"] === "help", `${name}: help is reachable`);
     assert.equal(k["g a"], "goAll", `${name}: g a goes to All`);
   }
+});
+
+test("isInactiveFeed flags a feed whose newest article is older than the threshold", () => {
+  const now = Date.now();
+  const day = 86400000;
+  const base = { error: "", lastSuccess: now, lastPublished: now - 100 * day };
+  assert.equal(isInactiveFeed(base, now, 90), true, "100 days old is inactive at 90 days");
+  assert.equal(isInactiveFeed({ ...base, lastPublished: now - 10 * day }, now, 90), false, "10 days old is active");
+  assert.equal(isInactiveFeed({ ...base, lastPublished: now - 100 * day, error: "boom" }, now, 90), false, "a failing feed is not inactive");
+  assert.equal(isInactiveFeed({ ...base, lastPublished: now - 100 * day, lastSuccess: 0 }, now, 90), false, "no successful fetch is not inactive");
+  assert.equal(isInactiveFeed({ ...base, lastPublished: null }, now, 90), false, "no published date is not inactive");
+  assert.equal(isInactiveFeed({ ...base, lastPublished: now - 100 * day }, now, 120), false, "threshold is honored");
 });
