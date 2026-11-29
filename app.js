@@ -45,13 +45,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.22";
+const APP_VERSION = "1.10.23";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false }
+  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -493,6 +493,7 @@ function validateSettings(d) {
   const font = pick("#fontSelect", d.readerFont); if (font) next.readerFont = font;
   const lh = pick("#lineHeightSelect", d.lineHeight); if (lh) next.lineHeight = lh;
   if (typeof d.ttsRate === "number" && d.ttsRate >= 0.5 && d.ttsRate <= 2) next.ttsRate = d.ttsRate;
+  if (typeof d.ttsVoice === "string") next.ttsVoice = d.ttsVoice;
   const prog = pick("#progressSelect", d.progressPosition); if (prog) next.progressPosition = prog;
   const mbar = pick("#mobileBarSelect", d.mobileReaderBar); if (mbar) next.mobileReaderBar = mbar;
   const preset = pick("#shortcutPresetSelect", d.shortcutPreset); if (preset) next.shortcutPreset = preset;
@@ -2652,14 +2653,38 @@ function readerBodyHTML(x) {
 /* Build the reader pane for an item without changing its read state.
    openItem() marks the item read first; toggles (m, list buttons) call
    this directly so marking an item unread is not immediately undone. */
+/* The saved voice (#253), resolved against the voices this browser
+   actually has. Voices load asynchronously and differ between browsers,
+   so a saved name that is not here falls back to the browser default
+   instead of blocking speech. */
+function ttsVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const name = (state.settings.ttsVoice || "").trim();
+  if (!name) return null;
+  return speechSynthesis.getVoices().find(v => v.name === name) || null;
+}
+function ttsVoiceOptions() {
+  if (!("speechSynthesis" in window)) return "";
+  const voices = speechSynthesis.getVoices();
+  const current = ttsVoice();
+  const opt = v => `<option value="${esc(v.name)}"${current && current.name === v.name ? " selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`;
+  return `<option value=""${current ? "" : " selected"}>Default voice</option>` + voices.map(opt).join("");
+}
 /* Text-to-speech bar (#105): shown while an article is being read
-   aloud. The speed selector applies from the next spoken chunk. */
+   aloud. The speed selector applies from the next spoken chunk, and so
+   does the voice selector. */
 const ttsBarHTML = x => {
   const active = tts && tts.itemId === x.id;
   const rate = state.settings.ttsRate || 1;
   const opt = v => `<option value="${v}"${rate === v ? " selected" : ""}>${v}×</option>`;
-  return `<div class="tts-bar" id="ttsBar"${active ? "" : " hidden"}><span>Listening</span><button type="button" data-tts="pause">${tts?.paused ? "Resume" : "Pause"}</button><button type="button" data-tts="stop">Stop</button><label>Speed <select id="ttsSpeed" aria-label="Reading speed">${opt(0.75)}${opt(1)}${opt(1.25)}${opt(1.5)}${opt(2)}</select></label></div>`;
+  return `<div class="tts-bar" id="ttsBar"${active ? "" : " hidden"}><span>Listening</span><button type="button" data-tts="pause">${tts?.paused ? "Resume" : "Pause"}</button><button type="button" data-tts="stop">Stop</button><label>Speed <select id="ttsSpeed" aria-label="Reading speed">${opt(0.75)}${opt(1)}${opt(1.25)}${opt(1.5)}${opt(2)}</select></label><label>Voice <select id="ttsVoice" aria-label="Reading voice">${ttsVoiceOptions()}</select></label></div>`;
 };
+/* Voices arrive after the page loads; refresh the voice selector when
+   they do, so a saved voice appears and the bar shows the voice in use. */
+function refreshTTSVoiceOptions() {
+  const sel = $("#ttsVoice");
+  if (sel) sel.innerHTML = ttsVoiceOptions();
+}
 /* ---------- snoozing (#113) ---------- */
 /* Later today is four hours out; tomorrow and next week come back at
    9:00 AM. Saved is keep forever; snoozed is come back later — the
@@ -2983,6 +3008,8 @@ function speakChunk() {
   const session = tts;
   const utterance = new SpeechSynthesisUtterance(session.chunks[session.index]);
   utterance.rate = state.settings.ttsRate || 1;
+  const voice = ttsVoice();
+  if (voice) utterance.voice = voice;
   utterance.onend = () => {
     if (tts !== session || session.paused) return;
     session.index++;
@@ -5626,14 +5653,19 @@ function bind() {
       if (e.target.closest('button[value="cancel"]')) $(d).close();
     });
   }
-  // The listening speed applies from the next spoken chunk and is
-  // remembered with the other settings.
+  // The listening speed and voice apply from the next spoken chunk
+  // and are remembered with the other settings.
   document.addEventListener("change", e => {
     if (e.target.id === "ttsSpeed") {
       state.settings.ttsRate = Number(e.target.value) || 1;
       local(S, state.settings);
     }
+    if (e.target.id === "ttsVoice") {
+      state.settings.ttsVoice = e.target.value || "";
+      local(S, state.settings);
+    }
   });
+  if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", refreshTTSVoiceOptions);
   window.addEventListener("resize", updateReadProgress);
   $("#settings").onclick = showSettings;
   $("#theme").onclick = () => {

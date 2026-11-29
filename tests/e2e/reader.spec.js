@@ -1543,3 +1543,73 @@ test("storage usage shows a per-category breakdown", async ({ page }) => {
   await expect(page.locator("#storageUsage")).toContainText("Subscriptions & settings (approx.)");
   await expect(page.locator("#storageUsage")).toContainText("Other browser data");
 });
+
+test("TTS voice falls back to the default when the saved voice is unavailable", async ({ page }) => {
+  // Headless Chrome has no speech voices, so speaking fails at once and
+  // hides the bar. Stub the speech API with one voice so narration runs.
+  await page.addInitScript(() => {
+    const voices = [{ name: "Test Voice", lang: "en-US" }];
+    const synth = {
+      getVoices: () => voices,
+      speak: utterance => setTimeout(() => utterance.onend && utterance.onend(), 10),
+      cancel: () => {}, pause: () => {}, resume: () => {},
+      get speaking() { return false; },
+      addEventListener: () => {}
+    };
+    Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) { this.text = text; this.rate = 1; this.voice = null; this.onend = null; this.onerror = null; }
+    };
+  });
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "tts-article", feedId: "tts-feed", feedTitle: "TTS Feed",
+        title: "TTS article", url: "https://example.test/tts-article",
+        guid: "tts-article", canonical: "https://example.test/tts-article",
+        summary: "A short paragraph to listen to.", content: "<p>A short paragraph to listen to.</p>", author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "tts-feed", url: "https://example.test/feed.xml", title: "TTS Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    // A saved voice that does not exist in this browser, plus a rate.
+    const settings = JSON.parse(localStorage.getItem("rss-reader.settings.v1") || "{}");
+    settings.ttsVoice = "No Such Voice";
+    settings.ttsRate = 1.5;
+    localStorage.setItem("rss-reader.settings.v1", JSON.stringify(settings));
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("TTS article");
+  await page.locator('[data-item="tts-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("TTS article");
+  await page.locator('[data-reader="listen"]').click();
+  // Listening starts despite the missing voice, the bar shows the
+  // persisted rate, and the voice selector falls back to the default.
+  await expect(page.locator("#ttsBar")).toBeVisible();
+  await expect(page.locator("#ttsSpeed")).toHaveValue("1.5");
+  await expect(page.locator("#ttsVoice")).toHaveValue("");
+  await expect(page.locator("#ttsVoice option").first()).toHaveText("Default voice");
+  // The stubbed voice is offered; choosing it persists its name.
+  await expect(page.locator("#ttsVoice option").nth(1)).toHaveText("Test Voice (en-US)");
+  await page.locator("#ttsVoice").selectOption("Test Voice");
+  let settings = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.settings.v1") || "{}"));
+  expect(settings.ttsVoice).toBe("Test Voice");
+  expect(settings.ttsRate).toBe(1.5);
+  await page.locator('[data-tts="stop"]').click();
+});
