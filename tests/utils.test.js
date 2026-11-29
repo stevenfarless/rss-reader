@@ -6,7 +6,8 @@ const { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleM
   classifyError,
   contentHash,
   resolveReadingPosition,
-  emptyStateFor
+  emptyStateFor,
+  initialsFor
 } = require("../utils.js");
 
 test("normalizeFeedUrl adds https to a bare address and upgrades http", () => {
@@ -275,4 +276,14 @@ test("emptyStateFor distinguishes views and loading/offline/failed states", () =
   assert.equal(emptyStateFor("all", { online: false, hasArticles: false }).title, "You\u2019re offline.", "offline with nothing cached is distinct");
   assert.equal(emptyStateFor("feed", { viewFailed: true }).action, "activity", "failed view points at diagnostics");
   assert.equal(emptyStateFor("all", { online: false, hasArticles: true }).action, "add", "offline with cached articles is a normal empty view");
+});
+
+test("initialsFor derives one or two letters from a feed title", () => {
+  assert.equal(initialsFor("BBC News"), "BN", "two words take both initials");
+  assert.equal(initialsFor("NASA"), "NA", "one word takes two letters");
+  assert.equal(initialsFor("Jekyll"), "JE", "one word");
+  assert.equal(initialsFor("The Verge"), "TV", "first two words");
+  assert.equal(initialsFor("  spaced   out  "), "SO", "extra whitespace ignored");
+  assert.equal(initialsFor(""), "?", "empty title gets a placeholder");
+  assert.equal(initialsFor("a"), "A", "single letter");
 });

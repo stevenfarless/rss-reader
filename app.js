@@ -45,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.15";
+const APP_VERSION = "1.10.16";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -971,6 +971,33 @@ function bindSplitters() {
    keyed by article id. The value carries the scroll offset and a hash
    of the article body, so a position is only restored when the content
    is the same one it was saved against. */
+/* Favicon fallback (#274): favicon URLs that failed to load, so a
+   broken icon is not re-requested on every render. Persisted, because
+   a favicon that 404s today will 404 tomorrow. */
+const FF = "rss-reader.failedFavicons.v1";
+let failedFaviconsCache = null;
+function failedFavicons() {
+  if (failedFaviconsCache) return failedFaviconsCache;
+  try { failedFaviconsCache = new Set(JSON.parse(localStorage.getItem(FF) || "[]")); } catch { failedFaviconsCache = new Set(); }
+  return failedFaviconsCache;
+}
+function feedFaviconURL(f) {
+  let url = "";
+  try { url = new URL(f.site || f.url).origin + "/favicon.ico"; } catch {}
+  if (!url || failedFavicons().has(url)) return "";
+  return url;
+}
+// Inline onerror for favicon <img> tags (error events do not bubble,
+// so they cannot be delegated): record the failure and hide the img.
+// The initials badge sits underneath the img, so hiding it reveals
+// the badge — and a favicon that loads but renders transparent (a
+// fully-transparent ICO) shows the badge through it the same way.
+window.faviconFailed = function (img) {
+  try { failedFavicons().add(img.src); localStorage.setItem(FF, JSON.stringify([...failedFavicons()])); } catch {}
+  img.style.display = "none";
+};
+const feedInitialsHTML = (f, cls) => `<span class="${cls}" aria-hidden="true">${esc(initialsFor(feedDisplayTitle(f)))}</span>`;
+
 const RP = "rss-reader.readingPositions.v1";
 let readingPositionsCache = null;
 function readingPositions() {
@@ -1988,13 +2015,13 @@ function renderNav() {
       const health = f.error ? " feed-error" : f.lastSuccess && Date.now() - f.lastSuccess > staleAfter ? " feed-stale" : "";
       const err = f.error ? " feed-error" : "";
       const armed = pendingDelete?.kind === "feed" && pendingDelete.id === f.id;
-      // The site's own favicon marks the row; if it fails to load the
-      // dot comes back (the img hides itself and unhides the dot).
-      let fav = "";
-      try { fav = new URL(f.site || f.url).origin + "/favicon.ico"; } catch {}
+      // The site's own favicon marks the row; when it fails (or is
+      // already known to fail) the initials badge stands in (#274),
+      // so a broken icon is never re-requested on every render.
+      const fav = feedFaviconURL(f);
       const mark = fav
-        ? `<img class="feed-favicon" src="${esc(fav)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display=''"><span class="feed-dot" style="display:none"></span>`
-        : `<span class="feed-dot"></span>`;
+        ? `<span class="feed-mark">${feedInitialsHTML(f, "feed-initials")}<img class="feed-favicon" src="${esc(fav)}" alt="" loading="lazy" onerror="faviconFailed(this)"></span>`
+        : feedInitialsHTML(f, "feed-initials");
       const displayTitle = feedDisplayTitle(f);
       const countBtn = unreadCount ? `<button type="button" class="feed-count" data-mark-read="${esc(f.id)}" title="Mark ${esc(displayTitle)} read" aria-label="Mark ${esc(displayTitle)} read">${fmtCount(unreadCount)}</button>` : "";
       const muteBtn = `<button type="button" class="feed-mute${f.muted ? " on" : ""}" data-mute="${esc(f.id)}" title="${f.muted ? "Unmute" : "Mute"} ${esc(displayTitle)}" aria-label="${f.muted ? "Unmute" : "Mute"} ${esc(displayTitle)}" aria-pressed="${!!f.muted}">${f.muted ? "Muted" : "Mute"}</button>`;
@@ -2207,13 +2234,17 @@ function renderList() {
     // The author is shown in the bottom row only when it differs from the
     // feed title in the source line and is not empty (#189, #191).
     const showAuthor = !!(x.author && x.author.trim()) && !authorIsFeedTitle(x.author, feedTitle);
-    // The feed favicon for the source line, from the feed site (#191).
-    let fav = "";
-    try { fav = new URL(srcFeed?.site || srcFeed?.url || x.url).origin + "/favicon.ico"; } catch {}
+    // The feed favicon for the source line, from the feed site (#191);
+    // a known-failed favicon falls back to the initials badge (#274).
+    const srcFeedObj = srcFeed;
+    const fav = srcFeedObj ? feedFaviconURL(srcFeedObj) : (() => { try { const u = new URL(x.url).origin + "/favicon.ico"; return failedFavicons().has(u) ? "" : u; } catch { return ""; } })();
     const thumb = feedCardImage(srcFeed) && x.image ? `<img class="article-thumb" src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">` : "";
     const rt = readingTimeText(x);
     const snoozeNote = state.view === "snoozed" && x.snoozedUntil ? ` · <span>Snoozed until ${esc(fmtDateTime(new Date(x.snoozedUntil)))}</span>` : "";
-    return `<article class="article ${x.read ? "" : "unread"} ${x.id === state.selected ? "selected" : ""} ${selectedArticleIds.has(x.id) ? "multi-selected" : ""}" data-item="${esc(x.id)}" tabindex="0" role="button" aria-label="Open: ${esc(x.title)}"><button type="button" class="article-select" data-select-item="${esc(x.id)}" aria-label="Select: ${esc(x.title)}" aria-pressed="${selectedArticleIds.has(x.id)}" ${articleSelectionMode ? "" : "hidden"}>${selectedArticleIds.has(x.id) ? "✓" : ""}</button>${thumb}<div class="article-main"><h2>${esc(x.title)}</h2><div class="article-source">${fav ? `<img class="card-favicon" src="${esc(fav)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span>${esc(feedTitle)}</span></div>${excerpt}<div class="article-bottom"><span>${showAuthor ? `${esc(x.author)} · ` : ""}<time datetime="${esc(d ? d.toISOString() : "")}" title="${esc(d ? d.toLocaleDateString() : "")}">${esc(relDate(d))}</time>${rt ? ` · <span>${rt}</span>` : ""}${snoozeNote}</span><span class="article-actions"><button data-action="read" data-id="${esc(x.id)}" title="Toggle read (m)" aria-label="${x.read ? "Mark unread" : "Mark read"}: ${esc(x.title)}" aria-pressed="${x.read}">${x.read ? "○" : "●"}</button><button data-action="save" data-id="${esc(x.id)}" title="Save (s)" aria-label="${x.saved ? "Unsave" : "Save"}: ${esc(x.title)}" aria-pressed="${x.saved}">${icon(x.saved ? "star-filled" : "star")}</button><button data-action="share" data-id="${esc(x.id)}" title="Share article" aria-label="Share: ${esc(x.title)}">${icon("share")}</button><button data-action="queue" data-id="${esc(x.id)}" title="${x.queued ? "Remove from queue" : "Add to queue"}" aria-label="${x.queued ? "Remove from queue" : "Add to queue"}: ${esc(x.title)}" aria-pressed="${!!x.queued}">${x.queued ? "☷" : "＋"}</button>${state.view === "queue" ? `<button class="text-btn" data-action="queue-up" data-id="${esc(x.id)}" title="Move earlier">↑</button><button class="text-btn" data-action="queue-down" data-id="${esc(x.id)}" title="Move later">↓</button>` : ""}${state.view === "snoozed" ? `<button class="text-btn" data-action="unsnooze" data-id="${esc(x.id)}" title="Bring back now" aria-label="Unsnooze: ${esc(x.title)}">Unsnooze</button>` : ""}</span></div></div></article>`;
+    const cardMark = fav
+      ? `<span class="card-mark">${srcFeedObj ? feedInitialsHTML(srcFeedObj, "card-initials") : ""}<img class="card-favicon" src="${esc(fav)}" alt="" loading="lazy" onerror="faviconFailed(this)"></span>`
+      : (srcFeedObj ? feedInitialsHTML(srcFeedObj, "card-initials") : "");
+    return `<article class="article ${x.read ? "" : "unread"} ${x.id === state.selected ? "selected" : ""} ${selectedArticleIds.has(x.id) ? "multi-selected" : ""}" data-item="${esc(x.id)}" tabindex="0" role="button" aria-label="Open: ${esc(x.title)}"><button type="button" class="article-select" data-select-item="${esc(x.id)}" aria-label="Select: ${esc(x.title)}" aria-pressed="${selectedArticleIds.has(x.id)}" ${articleSelectionMode ? "" : "hidden"}>${selectedArticleIds.has(x.id) ? "✓" : ""}</button>${thumb}<div class="article-main"><h2>${esc(x.title)}</h2><div class="article-source">${cardMark}<span>${esc(feedTitle)}</span></div>${excerpt}<div class="article-bottom"><span>${showAuthor ? `${esc(x.author)} · ` : ""}<time datetime="${esc(d ? d.toISOString() : "")}" title="${esc(d ? d.toLocaleDateString() : "")}">${esc(relDate(d))}</time>${rt ? ` · <span>${rt}</span>` : ""}${snoozeNote}</span><span class="article-actions"><button data-action="read" data-id="${esc(x.id)}" title="Toggle read (m)" aria-label="${x.read ? "Mark unread" : "Mark read"}: ${esc(x.title)}" aria-pressed="${x.read}">${x.read ? "○" : "●"}</button><button data-action="save" data-id="${esc(x.id)}" title="Save (s)" aria-label="${x.saved ? "Unsave" : "Save"}: ${esc(x.title)}" aria-pressed="${x.saved}">${icon(x.saved ? "star-filled" : "star")}</button><button data-action="share" data-id="${esc(x.id)}" title="Share article" aria-label="Share: ${esc(x.title)}">${icon("share")}</button><button data-action="queue" data-id="${esc(x.id)}" title="${x.queued ? "Remove from queue" : "Add to queue"}" aria-label="${x.queued ? "Remove from queue" : "Add to queue"}: ${esc(x.title)}" aria-pressed="${!!x.queued}">${x.queued ? "☷" : "＋"}</button>${state.view === "queue" ? `<button class="text-btn" data-action="queue-up" data-id="${esc(x.id)}" title="Move earlier">↑</button><button class="text-btn" data-action="queue-down" data-id="${esc(x.id)}" title="Move later">↓</button>` : ""}${state.view === "snoozed" ? `<button class="text-btn" data-action="unsnooze" data-id="${esc(x.id)}" title="Bring back now" aria-label="Unsnooze: ${esc(x.title)}">Unsnooze</button>` : ""}</span></div></div></article>`;
   }).join("") : (() => {
     // Per-view empty states (#273): the copy and the action match the
     // view, and loading, offline, and failed states are distinct from
