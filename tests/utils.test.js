@@ -390,3 +390,12 @@ test("goalProgress: minutes sum the estimated reading time of articles read toda
   ];
   assert.deepEqual(goalProgress(items, "minutes", 30, 0, now), { done: 3, target: 30, pct: 10, met: false });
 });
+
+test("articleSyncKey is stable across devices (canonical URL, not feed id)", () => {
+  const { articleSyncKey } = require("../utils.js");
+  const a = { id: "feed-1|guid-1", feedId: "feed-1", canonical: "https://example.com/article", url: "https://www.example.com/article?utm_source=rss#top", guid: "guid-1" };
+  const b = { id: "feed-9|guid-1", feedId: "feed-9", canonical: "https://example.com/article", url: "https://example.com/article", guid: "guid-1" };
+  assert.equal(articleSyncKey(a), articleSyncKey(b));
+  const c = { id: "feed-1|guid-2", feedId: "feed-1", canonical: "https://example.com/other", url: "https://example.com/other", guid: "guid-2" };
+  assert.notEqual(articleSyncKey(a), articleSyncKey(c));
+});
