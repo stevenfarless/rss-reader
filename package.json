@@ -1,7 +1,7 @@
 {
   "name": "rss-reader",
   "private": true,
-  "version": "1.10.38",
+  "version": "1.10.39",
   "description": "A private RSS reader with a native-feeling desktop and mobile reading experience.",
   "scripts": {
     "test": "node --test",
