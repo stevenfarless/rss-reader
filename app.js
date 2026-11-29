@@ -39,7 +39,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.8";
+const APP_VERSION = "1.10.9";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -3664,6 +3664,46 @@ let pendingOPMLFile = null, pendingOPMLFeedUrls = [];
 let pointerActivation = null, coachTimer = null;
 async function exportCompleteBackup(){try{const d={format:"rss-reader-backup",version:1,exportedAt:new Date().toISOString(),profile:{feeds:state.feeds,folders:state.folders,tags:state.tags,savedSearches:state.savedSearches,rules:state.rules,settings:state.settings,notes:articleNotes,collapsedFolders:[...collapsedFolders],lastRefresh:state.lastRefresh||0},items:await dbAll(),highlights:await hlAll()};download(JSON.stringify(d,null,2),"rss-reader-backup.json","application/json");localStorage.setItem(LB,new Date().toISOString());updateLastBackupExport();toast("Complete profile backup exported.");}catch(e){toast("Backup export failed: "+e.message);}}
 function validateCompleteBackup(d){if(!d||d.format!=="rss-reader-backup"||d.version!==1||!d.profile||!Array.isArray(d.profile.feeds)||!Array.isArray(d.items)||!Array.isArray(d.highlights)||!d.profile.settings||typeof d.profile.settings!=="object")throw Error("Unsupported or incomplete backup file.");if(!d.profile.feeds.every(x=>x&&typeof x.id==="string"&&typeof x.url==="string")||!d.items.every(x=>x&&typeof x.id==="string"&&typeof x.feedId==="string")||!d.highlights.every(x=>x&&typeof x.id==="string"&&typeof x.itemId==="string"))throw Error("Backup contains invalid records.");return d;}
+/* Restore preview (#261): show the backup's contents beside the
+   current profile's, and let the user pick Replace, Merge, or Cancel.
+   Replace removes this profile and restores the backup as-is; Merge
+   keeps existing records and adds the backup's new ones. Returns
+   "replace", "merge", or null when cancelled. */
+function askRestoreChoice(backup) {
+  const p = backup.profile || {};
+  const count = (v) => Array.isArray(v) ? v.length : 0;
+  const rows = [
+    ["Feeds", count(p.feeds), state.feeds.length],
+    ["Folders", count(p.folders), state.folders.length],
+    ["Articles", count(backup.items), state.items.length],
+    ["Saved articles", (backup.items || []).filter(x => x.saved).length, state.items.filter(x => x.saved).length],
+    ["Article notes", Object.keys(p.notes || {}).length, Object.keys(articleNotes).length],
+    ["Highlights", count(backup.highlights), state.highlights.length],
+    ["Tags", count(p.tags), state.tags.length],
+    ["Saved searches", count(p.savedSearches), state.savedSearches.length],
+    ["Rules", count(p.rules), state.rules.length]
+  ];
+  $("#restorePreviewSummary").textContent = "Backup exported " + (backup.exportedAt ? new Date(backup.exportedAt).toLocaleString() : "on an unknown date") + ".";
+  $("#restorePreviewDetails").innerHTML = "<table class=\"restore-preview\"><thead><tr><th></th><th>Backup</th><th>This profile</th></tr></thead><tbody>" +
+    rows.map(r => "<tr><td>" + esc(r[0]) + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td></tr>").join("") + "</tbody></table>";
+  $("#restorePreviewWarning").textContent = "Replace removes this profile (feeds, articles, notes, highlights, tags, searches, rules, and settings) and restores the backup as-is. Merge keeps the records you already have and adds the backup's new ones. Export a backup of this profile first — Replace cannot be undone.";
+  return new Promise(resolve => {
+    const dlg = $("#restorePreviewDialog");
+    const done = (v) => {
+      $("#restorePreviewReplace").onclick = $("#restorePreviewMerge").onclick = $("#restorePreviewCancel").onclick = $("#restorePreviewClose").onclick = null;
+      dlg.onclose = null;
+      if (dlg.open) dlg.close();
+      resolve(v);
+    };
+    $("#restorePreviewReplace").onclick = () => done("replace");
+    $("#restorePreviewMerge").onclick = () => done("merge");
+    $("#restorePreviewCancel").onclick = () => done(null);
+    $("#restorePreviewClose").onclick = () => done(null);
+    dlg.onclose = () => done(null);
+    dlg.showModal();
+  });
+}
+
 async function importCompleteBackup(file) {
   let backup;
   let settings;
@@ -3684,11 +3724,12 @@ async function importCompleteBackup(file) {
     return;
   }
 
-  const summary = "Backup contains " + backup.profile.feeds.length + " feeds, " +
-    backup.items.length + " articles, and " + backup.highlights.length +
-    " highlights. Choose OK to replace this profile. Choose Cancel to merge it into the current profile.";
-  const replace = confirm(summary);
-  if (!replace && !confirm("Merge backup records? Existing records with matching IDs or feed URLs will be kept.")) return;
+  // Restore preview (#261): show what the backup contains and what
+  // this profile holds now, so the user can choose Replace or Merge
+  // with the consequences visible — instead of a bare confirm().
+  const choice = await askRestoreChoice(backup);
+  if (!choice) return;
+  const replace = choice === "replace";
 
   const storageKeys = [K, KF, KT, KS, KR, S, NK, COLLAPSED_FOLDERS_KEY];
   const previousStorage = new Map(storageKeys.map(key => [key, localStorage.getItem(key)]));
