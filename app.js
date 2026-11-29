@@ -45,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.19";
+const APP_VERSION = "1.10.20";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -1279,9 +1279,9 @@ async function loadViaHelpers(feedUrl, preferAllOrigins) {
   const firstVia = preferAllOrigins ? "allorigins" : "proxy";
   const secondVia = preferAllOrigins ? "proxy" : "allorigins";
   try {
-    return { parsed: await first(feedUrl), via: firstVia };
+    return { parsed: await first(feedUrl), via: firstVia, attempted: [firstVia] };
   } catch {}
-  return { parsed: await second(feedUrl), via: secondVia };
+  return { parsed: await second(feedUrl), via: secondVia, attempted: [firstVia, secondVia] };
 }
 
 async function discover(url) {
@@ -1305,9 +1305,12 @@ const FEED_PATHS = ["/feed", "/rss", "/feed.xml", "/rss.xml", "/atom.xml", "/ind
 async function loadFeedFromUrl(rawUrl) {
   const url = normalizeFeedUrl(rawUrl);
   let directError = null;
+  // Providers tried, in order (#266): the diagnostics show these
+  // alongside the one that returned usable content.
+  const attempted = ["feed"];
   try {
     const found = await discover(url);
-    return { parsed: parseFeed(found.text, found.url), via: "feed", url: found.url, wpRoot: "" };
+    return { parsed: parseFeed(found.text, found.url), via: "feed", url: found.url, wpRoot: "", attempted };
   } catch (e) { directError = e; }
   const origin = new URL(url).origin;
   // A bare site address, or a page that advertises no feed: probe the
@@ -1337,6 +1340,7 @@ async function loadFeedFromUrl(rawUrl) {
   // refused as its duplicate. For a bare site the main feed IS the
   // answer, so WordPress goes first there.
   const tryWP = async () => {
+    attempted.push("wp");
     try {
       const parsed = await loadWordPressFeed(origin);
       // The feed URL is the site's canonical /feed/, not the typed
@@ -1349,6 +1353,7 @@ async function loadFeedFromUrl(rawUrl) {
     return null;
   };
   const tryProxy = async () => {
+    attempted.push("proxy");
     try {
       const parsed = await loadViaProxy(url);
       return { parsed, via: "proxy", url, wpRoot: "" };
@@ -1360,6 +1365,7 @@ async function loadFeedFromUrl(rawUrl) {
   // main feed, which is a different feed). For a bare site the main
   // feed IS the answer, so it stays last there.
   const tryAllOrigins = async () => {
+    attempted.push("allorigins");
     try {
       const parsed = await loadViaAllOrigins(url);
       return { parsed, via: "allorigins", url, wpRoot: "" };
@@ -1367,8 +1373,8 @@ async function loadFeedFromUrl(rawUrl) {
     return null;
   };
   const loaded = (!bare && !noLink ? (await tryProxy()) || (await tryAllOrigins()) || (await tryWP()) : (await tryWP()) || (await tryProxy()) || (await tryAllOrigins()));
-  if (loaded) return loaded;
-  throw directError || Error("Could not load this feed.");
+  if (loaded) return { ...loaded, attempted };
+  throw Object.assign(directError || Error("Could not load this feed."), { attempted });
 }
 
 
@@ -1615,7 +1621,7 @@ async function addFeed(raw) {
   if (dup) throw Error(`You already subscribe to this feed (“${dup.title}”).`);
   const feed = {
     id: id(), url: loaded.url, title: loaded.parsed.title, site: loaded.parsed.site,
-    added: new Date().toISOString(), error: "", via: loaded.via, wpRoot: loaded.wpRoot || "", group: "", lastAttempt: Date.now(), lastSuccess: Date.now(), retrievalPath: loaded.via, consecutiveFailures: 0
+    added: new Date().toISOString(), error: "", via: loaded.via, wpRoot: loaded.wpRoot || "", group: "", lastAttempt: Date.now(), lastSuccess: Date.now(), retrievalPath: loaded.via, lastAttempted: loaded.attempted || [loaded.via], consecutiveFailures: 0
   };
   state.feeds.push(feed);
   saveFeeds();
@@ -1756,22 +1762,27 @@ async function refreshFeed(f) {
   if (f.refreshing) return false;
   f.refreshing = true;
   f.lastAttempt = Date.now();
+  let attempted = [];
   try {
     let loaded;
     if (f.via === "wp" && f.wpRoot) {
+      attempted = ["wp"];
       loaded = { parsed: await loadWordPressFeed(f.wpRoot, f.title), via: "wp", url: f.url, wpRoot: f.wpRoot };
     } else if (f.via === "proxy" || f.via === "allorigins") {
       // A helper-fed feed tries both helpers on refresh (#181): the
       // one that loaded it last time first, then the other, so a
       // rate-limited or failing helper no longer stops the feed.
       const viaHelpers = await loadViaHelpers(f.url, f.via === "allorigins");
+      attempted = viaHelpers.attempted || [viaHelpers.via];
       loaded = { parsed: viaHelpers.parsed, via: viaHelpers.via, url: f.url, wpRoot: "" };
     } else {
       loaded = await loadFeedFromUrl(f.url);
+      attempted = loaded.attempted || [loaded.via];
     }
     f.title = loaded.parsed.title || f.title;
     f.error = "";
     f.consecutiveFailures = 0; f.nextRetryAt = 0; f.retrievalPath = loaded.via;
+    f.lastAttempted = attempted;
     f.via = loaded.via;
     f.wpRoot = loaded.wpRoot || f.wpRoot || "";
     if (loaded.url) f.url = loaded.url;
@@ -1779,6 +1790,10 @@ async function refreshFeed(f) {
     f.lastSuccess = Date.now();
     return true;
   } catch (e) {
+    // A failed attempt still records what was tried (#266), so the
+    // diagnostics can show the attempt even when nothing succeeded.
+    if (attempted.length) f.lastAttempted = attempted;
+    else if (Array.isArray(e?.attempted) && e.attempted.length) f.lastAttempted = e.attempted;
     f.error = e?.name === "QuotaExceededError" ? "Browser storage is full. Use Settings > Storage management to remove older articles, then retry." : classifyError(e, false, FETCH_TIMEOUT_MS / 1000); f.lastError = f.error; f.lastErrorAt = Date.now();
     f.consecutiveFailures = (Number(f.consecutiveFailures) || 0) + 1;
     const backoff = Math.min(24 * 60 * 60 * 1000, 5 * 60 * 1000 * (2 ** Math.min(8, f.consecutiveFailures - 1)));
@@ -1792,7 +1807,7 @@ async function refreshFeed(f) {
 function showFeedError(id) {
   const f = state.feeds.find(v => v.id === id);
   if (!f) return;
-  $("#feedErrorText").textContent = [f.error || "This feed failed to load.", f.lastAttempt ? "Last attempt: " + new Date(f.lastAttempt).toLocaleString() : "", f.lastSuccess ? "Last success: " + new Date(f.lastSuccess).toLocaleString() : "No successful refresh recorded", "Consecutive failures: " + (Number(f.consecutiveFailures) || 0), f.retrievalPath ? "Retrieval path: " + f.retrievalPath : "", f.lastError ? "Most recent error: " + f.lastError + (f.lastErrorAt ? " (" + new Date(f.lastErrorAt).toLocaleString() + ")" : "") : ""].filter(Boolean).join("\n");
+  $("#feedErrorText").textContent = [f.error || "This feed failed to load.", f.lastAttempt ? "Last attempt: " + new Date(f.lastAttempt).toLocaleString() : "", f.lastSuccess ? "Last success: " + new Date(f.lastSuccess).toLocaleString() : "No successful refresh recorded", "Consecutive failures: " + (Number(f.consecutiveFailures) || 0), formatAttempted(f.lastAttempted) ? "Attempted: " + formatAttempted(f.lastAttempted) : "", f.retrievalPath ? "Retrieved via: " + viaLabel(f.retrievalPath) : "Retrieved via: —", f.lastError ? "Most recent error: " + f.lastError + (f.lastErrorAt ? " (" + new Date(f.lastErrorAt).toLocaleString() + ")" : "") : ""].filter(Boolean).join("\n");
   $("#feedErrorDialog").dataset.feed = id;
   $("#feedErrorDialog").showModal();
 }
@@ -3820,7 +3835,7 @@ async function importOPML(file, selectedUrls = null) {
         const loaded = await loadFeedFromUrl(url);
         const feed = {
           id: id(), url: loaded.url, title: loaded.parsed.title, site: loaded.parsed.site,
-          added: new Date().toISOString(), error: "", via: loaded.via, wpRoot: loaded.wpRoot || "", group, lastAttempt: Date.now(), lastSuccess: Date.now(), retrievalPath: loaded.via, consecutiveFailures: 0
+          added: new Date().toISOString(), error: "", via: loaded.via, wpRoot: loaded.wpRoot || "", group, lastAttempt: Date.now(), lastSuccess: Date.now(), retrievalPath: loaded.via, lastAttempted: loaded.attempted || [loaded.via], consecutiveFailures: 0
         };
         state.feeds.push(feed);
         await saveItems(feed, loaded.parsed.items);

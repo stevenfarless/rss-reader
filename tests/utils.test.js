@@ -7,7 +7,9 @@ const { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleM
   contentHash,
   resolveReadingPosition,
   emptyStateFor,
-  initialsFor
+  initialsFor,
+  viaLabel,
+  formatAttempted
 } = require("../utils.js");
 
 test("normalizeFeedUrl adds https to a bare address and upgrades http", () => {
@@ -278,6 +280,19 @@ test("emptyStateFor distinguishes views and loading/offline/failed states", () =
   assert.equal(emptyStateFor("all", { online: false, hasArticles: true }).action, "add", "offline with cached articles is a normal empty view");
 });
 
+test("viaLabel names each retrieval provider", () => {
+  assert.equal(viaLabel("feed"), "Direct");
+  assert.equal(viaLabel("wp"), "WordPress API");
+  assert.equal(viaLabel("proxy"), "rss2json");
+  assert.equal(viaLabel("allorigins"), "AllOrigins");
+  assert.equal(viaLabel("unknown"), "unknown");
+});
+test("formatAttempted joins attempted providers in fallback order", () => {
+  assert.equal(formatAttempted(["feed", "proxy", "allorigins"]), "Direct \u2192 rss2json \u2192 AllOrigins");
+  assert.equal(formatAttempted(["wp"]), "WordPress API");
+  assert.equal(formatAttempted([]), "");
+  assert.equal(formatAttempted(null), "");
+});
 test("initialsFor derives one or two letters from a feed title", () => {
   assert.equal(initialsFor("BBC News"), "BN", "two words take both initials");
   assert.equal(initialsFor("NASA"), "NA", "one word takes two letters");
