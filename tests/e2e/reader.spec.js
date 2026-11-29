@@ -1464,3 +1464,82 @@ test("feed diagnostics distinguish attempted providers from the one that succeed
   await expect(page.locator("#feedErrorText")).not.toContainText("example.test");
   await expect(page.locator("#feedErrorText")).not.toContainText("https://");
 });
+
+test("OPML import preserves nested folders, url= feeds, and titles", async ({ page }) => {
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "example.test" && (url.pathname === "/feed.xml" || url.pathname === "/feed2.xml")) {
+      const title = url.pathname === "/feed.xml" ? "Address Fixture" : "Second Fixture";
+      await route.fulfill({
+        status: 200,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/rss+xml",
+        body: `<?xml version="1.0"?><rss version="2.0"><channel><title>${title}</title><link>https://example.test/</link><description>Fixture feed</description></channel></rss>`
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#opmlFile").setInputFiles({
+    name: "nested.opml",
+    mimeType: "text/xml",
+    buffer: Buffer.from('<?xml version="1.0"?><opml version="2.0"><body><outline text="Outer"><outline text="Inner"><outline text="Nested Feed" type="rss" xmlUrl="https://example.test/feed.xml"/></outline></outline><outline text="Url Variant" type="rss" url="https://example.test/feed2.xml"/></body></opml>')
+  });
+  await expect(page.locator("#opmlPreviewDialog")).toBeVisible();
+  // Both feeds are found (xmlUrl= and the url= variant) and the nested
+  // folder path is shown.
+  await expect(page.locator("#opmlPreviewSummary")).toContainText("2 available feeds");
+  await expect(page.locator("#opmlPreviewDetails")).toContainText("Outer / Inner");
+  await page.locator("#opmlPreviewConfirm").click();
+  // The nested feed keeps its full folder path and the OPML title (which
+  // differs from the feed's own title) is kept as a custom title.
+  await expect(page.locator("#feeds")).toContainText("Outer / Inner", { timeout: 15000 });
+  await expect(page.locator("#feeds")).toContainText("Nested Feed");
+  await expect(page.locator("#feeds")).toContainText("Url Variant");
+  const feeds = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]"));
+  const nested = feeds.find(f => f.url === "https://example.test/feed.xml");
+  expect(nested.group).toBe("Outer / Inner");
+  expect(nested.customTitle).toBe("Nested Feed");
+  const variant = feeds.find(f => f.url === "https://example.test/feed2.xml");
+  expect(variant.customTitle).toBe("Url Variant");
+});
+
+test("storage usage shows a per-category breakdown", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "storage-article", feedId: "storage-feed", feedTitle: "Storage Feed",
+        title: "Storage article", url: "https://example.test/storage-article",
+        guid: "storage-article", canonical: "https://example.test/storage-article",
+        summary: "A body of text.", content: "<p>A body of text.</p>", author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "storage-feed", url: "https://example.test/feed.xml", title: "Storage Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await page.locator("#settings").click();
+  await expect(page.locator("#storageUsage")).toContainText("Approximate browser storage");
+  await expect(page.locator("#storageUsage")).toContainText("Articles (approx.)");
+  await expect(page.locator("#storageUsage")).toContainText("(1 articles)");
+  await expect(page.locator("#storageUsage")).toContainText("Subscriptions & settings (approx.)");
+  await expect(page.locator("#storageUsage")).toContainText("Other browser data");
+});

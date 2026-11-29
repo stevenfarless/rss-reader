@@ -45,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.20";
+const APP_VERSION = "1.10.22";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -3809,9 +3809,17 @@ const xml = s => String(s).replace(/[<>&'"]/g, c => ({ "<": "&lt;", ">": "&gt;",
 function exportOPML() {
   const groups = {};
   for (const f of state.feeds) (groups[f.group || ""] ||= []).push(f);
-  const row = f => `<outline text="${xml(f.title)}" title="${xml(f.title)}" type="rss" xmlUrl="${xml(f.url)}" htmlUrl="${xml(f.site)}"/>`;
+  // The display title honors a rename, so a custom title survives a
+  // round trip. A group named "A / B" (a nested folder path from an
+  // import) is written as nested outlines, so it round-trips too.
+  const row = f => { const t = feedDisplayTitle(f); return `<outline text="${xml(t)}" title="${xml(t)}" type="rss" xmlUrl="${xml(f.url)}" htmlUrl="${xml(f.site)}"/>`; };
+  const nest = (path, feeds) => {
+    if (!path.length) return feeds.map(row).join("");
+    const [head, ...rest] = path;
+    return `<outline text="${xml(head)}" title="${xml(head)}">${nest(rest, feeds)}</outline>`;
+  };
   const body = Object.keys(groups).sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b))).map(g =>
-    g ? `<outline text="${xml(g)}" title="${xml(g)}">${groups[g].map(row).join("")}</outline>` : groups[g].map(row).join("")
+    nest(g ? g.split(" / ") : [], groups[g])
   ).join("");
   download(`<?xml version="1.0"?><opml version="2.0"><head><title>RSS Reader subscriptions</title></head><body>${body}</body></opml>`, "rss-reader-subscriptions.opml", "text/xml");
 }
@@ -3821,15 +3829,25 @@ async function importOPML(file, selectedUrls = null) {
   let added = 0, skipped = 0, failed = 0, done = 0;
   const jobs = [];
   const seenBatch = new Set();
-  for (const o of d.querySelectorAll("outline[xmlUrl]")) {
-    const rawUrl = o.getAttribute("xmlUrl");
+  for (const o of d.querySelectorAll("outline[xmlUrl], outline[url]")) {
+    // Some OPML writers use url= instead of xmlUrl= for the feed address.
+    const rawUrl = o.getAttribute("xmlUrl") || o.getAttribute("url");
     let url;
     try { url = normalizeFeedUrl(rawUrl); } catch { skipped++; continue; }
     if (selectedUrls && !selectedUrls.has(url)) continue;
     if (state.feeds.some(f => sameFeedUrl(f.url, url)) || seenBatch.has(url)) { skipped++; continue; }
     seenBatch.add(url);
-    const parent = o.parentElement;
-    const group = parent && parent.localName === "outline" ? (parent.getAttribute("text") || parent.getAttribute("title") || "") : "";
+    // The full folder path, not just the immediate parent, so a nested
+    // folder (A / B) survives the import as one group named "A / B".
+    const parts = [];
+    let node = o.parentElement;
+    while (node && node.localName === "outline") {
+      const name = node.getAttribute("text") || node.getAttribute("title") || "";
+      if (name) parts.unshift(name);
+      node = node.parentElement;
+    }
+    const group = parts.join(" / ");
+    const opmlTitle = (o.getAttribute("text") || o.getAttribute("title") || "").trim();
     jobs.push(async () => {
       try {
         const loaded = await loadFeedFromUrl(url);
@@ -3837,6 +3855,10 @@ async function importOPML(file, selectedUrls = null) {
           id: id(), url: loaded.url, title: loaded.parsed.title, site: loaded.parsed.site,
           added: new Date().toISOString(), error: "", via: loaded.via, wpRoot: loaded.wpRoot || "", group, lastAttempt: Date.now(), lastSuccess: Date.now(), retrievalPath: loaded.via, lastAttempted: loaded.attempted || [loaded.via], consecutiveFailures: 0
         };
+        // The OPML title is the name the other reader showed. When it
+        // differs from the feed's own title, keep it as a custom title
+        // so a rename survives the move.
+        if (opmlTitle && opmlTitle !== loaded.parsed.title) feed.customTitle = opmlTitle;
         state.feeds.push(feed);
         await saveItems(feed, loaded.parsed.items);
         added++;
@@ -4080,7 +4102,33 @@ function updateLastBackupExport(){
   const d = raw ? new Date(raw) : null;
   el.textContent = d && !isNaN(d) ? "Last backup exported: " + d.toLocaleString() + "." : "No backup exported yet.";
 }
-async function updateStorageUsage(){const el=$("#storageUsage");if(!el)return;if(!navigator.storage?.estimate){el.textContent="Storage usage estimates are unavailable.";return;}try{const d=await navigator.storage.estimate(),fmt=n=>n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB";el.textContent="Approximate browser storage: "+fmt(d.usage||0)+" used of "+(d.quota?fmt(d.quota):"unknown quota")+". ";}catch{el.textContent="Storage usage could not be read.";}}
+async function updateStorageUsage(){
+  const el = $("#storageUsage"); if (!el) return;
+  // Per-category breakdown (#276): the browser only reports a total, so
+  // the categories are estimated from the app's own data. Article bytes
+  // are the serialized items (text and stored metadata; images are
+  // fetched on demand and live in the browser cache, counted under
+  // "Other"). Everything is an estimate, labeled as such.
+  const fmt = n => n < 1048576 ? Math.round(n / 1024) + " KB" : (n / 1048576).toFixed(1) + " MB";
+  let articleBytes = 0;
+  try { for (const item of state.items) articleBytes += JSON.stringify(item).length; } catch {}
+  let profileBytes = 0;
+  try {
+    for (const key of [K, KF, KT, S, KS, KR, "rss-reader.notes.v1"]) {
+      profileBytes += (localStorage.getItem(key) || "").length;
+    }
+  } catch {}
+  if (!navigator.storage?.estimate) {
+    el.textContent = "Storage usage estimates are unavailable. Articles (approx.): " + fmt(articleBytes) + " (" + state.items.length + " articles) · Subscriptions & settings (approx.): " + fmt(profileBytes) + ".";
+    return;
+  }
+  try {
+    const d = await navigator.storage.estimate();
+    const total = d.usage || 0;
+    const other = Math.max(0, total - articleBytes - profileBytes);
+    el.textContent = "Approximate browser storage: " + fmt(total) + " used of " + (d.quota ? fmt(d.quota) : "unknown quota") + ". Articles (approx.): " + fmt(articleBytes) + " (" + state.items.length + " articles) · Subscriptions & settings (approx.): " + fmt(profileBytes) + " · Other browser data, incl. cached images (approx.): " + fmt(other) + ".";
+  } catch { el.textContent = "Storage usage could not be read."; }
+}
 async function previewRetentionCleanup() {
   const days = Number(state.settings.retentionDays) || 0;
   const limit = Number(state.settings.retentionCount) || 0;
@@ -4096,7 +4144,10 @@ async function previewRetentionCleanup() {
     return (tooOld || beyondCount) && !item.saved && !item.queued && !protectedIds.has(item.id);
   });
   if (!removable.length) { toast("No unprotected articles exceed the selected retention limits."); return; }
-  if (!confirm("Remove " + removable.length + " articles outside the selected retention limits? Saved, queued, highlighted, and noted articles are protected.")) return;
+  const byFeed = {};
+  for (const item of removable) byFeed[item.feedTitle || "Unknown feed"] = (byFeed[item.feedTitle || "Unknown feed"] || 0) + 1;
+  const top = Object.entries(byFeed).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => name + " (" + n + ")").join(", ");
+  if (!confirm("Remove " + removable.length + " articles outside the selected retention limits? Most are from: " + top + (Object.keys(byFeed).length > 5 ? ", and " + (Object.keys(byFeed).length - 5) + " more feeds" : "") + ". Saved, queued, highlighted, and noted articles are protected.")) return;
   const ids = removable.map(x => x.id);
   for (let i = 0; i < ids.length; i += 250) await deleteMany(ids.slice(i, i + 250));
   const removed = new Set(ids);
@@ -4184,8 +4235,8 @@ function previewOPML(file) {
     const folderPaths = new Set();
     const walk = (parent, path = []) => {
       for (const outline of [...parent.children].filter(node => node.localName === "outline")) {
-        const title = outline.getAttribute("title") || outline.getAttribute("text") || outline.getAttribute("xmlUrl") || "Untitled";
-        const url = outline.getAttribute("xmlUrl");
+        const title = outline.getAttribute("title") || outline.getAttribute("text") || outline.getAttribute("xmlUrl") || outline.getAttribute("url") || "Untitled";
+        const url = outline.getAttribute("xmlUrl") || outline.getAttribute("url");
         if (url) entries.push({ outline, path, title, url });
         else {
           const nextPath = [...path, title];
