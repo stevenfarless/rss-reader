@@ -24,6 +24,12 @@ const K = "rss-reader.feeds.v1", S = "rss-reader.settings.v1", DB = "rss-reader-
 const KF = "rss-reader.folders.v1", KT = "rss-reader.tags.v1", LR = "rss-reader.lastRefresh.v1";
 const KS = "rss-reader.savedSearches.v1", KR = "rss-reader.rules.v1";
 const LB = "rss-reader.lastBackupExport.v1";
+const DI = "rss-reader.dismissedInactive.v1";
+/* Inactivity (#251): a feed whose newest article is older than this
+   is flagged "Inactive" in the health dialog, even though fetches
+   still succeed. 90 days keeps slow publishers (monthly, seasonal)
+   out of the flag while catching feeds that have actually stopped. */
+const INACTIVE_PUBLISH_DAYS = 90;
 const SESSION_KEY = "rss-reader.session.v1";
 const PROXY_API = "https://api.rss2json.com/v1/api.json?rss_url=";
 const ALLORIGINS = "https://api.allorigins.win/raw?url=";
@@ -39,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.9";
+const APP_VERSION = "1.10.10";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -1607,6 +1613,18 @@ function applyRules(feed, item) {
     if (rule.markRead) item.read = true;
   }
 }
+/* Latest published article date (#251): the newest `published`
+   among a feed's cached articles, as a ms timestamp (or null when
+   none carry a date). Stored on the feed so the health dialog can
+   tell a publisher that stopped posting apart from a feed that
+   stopped fetching. */
+function updateLastPublished(feed) {
+  const latest = state.items.filter(i => i.feedId === feed.id)
+    .map(i => dateSortKey(i)).filter(t => t != null)
+    .reduce((m, t) => Math.max(m, t), 0);
+  feed.lastPublished = latest || null;
+  return feed.lastPublished;
+}
 async function saveItems(feed, items) {
   const seen = new Set();
   // Map lookups instead of a linear scan per item, and one batched
@@ -1678,6 +1696,7 @@ async function saveItems(feed, items) {
     const es = new Set(extraIds);
     state.items = state.items.filter(i => !es.has(i.id));
   }
+  updateLastPublished(feed);
 }
 
 async function refreshFeed(f) {
@@ -3887,23 +3906,39 @@ async function previewRetentionCleanup() {
 }
 function showFeedHealth() {
   const now = Date.now();
+  // Dismissed inactive feeds (#251): feed id -> the latest published
+  // date at dismissal. A dismissal holds only until the feed publishes
+  // a new article, which changes lastPublished and surfaces it again.
+  let dismissed = {};
+  try { dismissed = JSON.parse(localStorage.getItem(DI) || "{}") || {}; } catch {}
   const unhealthy = state.feeds.map(feed => {
     const interval = (Number(feed.refreshMinutes) || Number(state.settings.globalRefreshMinutes) || 30) * 60000;
     const stale = !!feed.lastSuccess && now - feed.lastSuccess > interval * 3;
     const failed = !!feed.error;
-    const status = failed ? "Failing" : stale ? "Stale" : feed.lastSuccess ? "Healthy" : "No refresh history";
-    return { feed, stale, failed, status };
-  }).filter(x => x.failed || x.stale || !x.feed.lastSuccess);
+    // Inactive (#251): fetches succeed, but the publisher has not
+    // posted in INACTIVE_PUBLISH_DAYS. This is distinct from a
+    // retrieval failure (Failing) and from a stale fetch (Stale).
+    // Fall back to the cached articles for profiles that have not
+    // refreshed since lastPublished started being tracked.
+    const lastPublished = feed.lastPublished || updateLastPublished(feed);
+    const inactive = isInactiveFeed({ error: feed.error, lastSuccess: feed.lastSuccess, lastPublished }, now, INACTIVE_PUBLISH_DAYS);
+    const status = failed ? "Failing" : inactive ? "Inactive" : stale ? "Stale" : feed.lastSuccess ? "Healthy" : "No refresh history";
+    const isDismissed = inactive && dismissed[feed.id] === lastPublished;
+    return { feed, stale, failed, inactive, lastPublished, status, isDismissed };
+  }).filter(x => (x.failed || x.stale || x.inactive || !x.feed.lastSuccess) && !x.isDismissed);
   if (!unhealthy.length) {
     $("#feedHealthList").innerHTML = "<p>All subscriptions have a recent successful refresh.</p>";
   } else {
-    $("#feedHealthList").innerHTML = unhealthy.map(({feed,stale,failed,status}) =>
+    $("#feedHealthList").innerHTML = unhealthy.map(({feed,stale,failed,inactive,lastPublished,status}) =>
       '<section class="health-row"><strong>' + esc(feed.title || feed.url) + '</strong><p>' + status +
       (feed.lastSuccess ? ' · Last success: ' + esc(new Date(feed.lastSuccess).toLocaleString()) : ' · No successful refresh recorded') +
       (feed.lastAttempt ? ' · Last attempt: ' + esc(new Date(feed.lastAttempt).toLocaleString()) : '') +
       (feed.consecutiveFailures ? ' · Failures: ' + Number(feed.consecutiveFailures) : '') +
-      '</p>' + (feed.error ? '<p class="muted">Current error: ' + esc(feed.error) + '</p>' : feed.lastError ? '<p class="muted">Most recent error: ' + esc(feed.lastError) + (feed.lastErrorAt ? " · " + esc(new Date(feed.lastErrorAt).toLocaleString()) : "") + '</p>' : '') +
-      '<button type="button" class="quiet" data-health-retry="' + esc(feed.id) + '">Retry feed</button></section>'
+      (inactive && lastPublished ? ' · Last article: ' + esc(new Date(lastPublished).toLocaleDateString()) : '') +
+      '</p>' + (inactive ? '<p class="muted">This feed still loads, but its publisher has not posted in over ' + INACTIVE_PUBLISH_DAYS + ' days.</p>' : '') +
+      (feed.error ? '<p class="muted">Current error: ' + esc(feed.error) + '</p>' : feed.lastError ? '<p class="muted">Most recent error: ' + esc(feed.lastError) + (feed.lastErrorAt ? " · " + esc(new Date(feed.lastErrorAt).toLocaleString()) : "") + '</p>' : '') +
+      '<button type="button" class="quiet" data-health-retry="' + esc(feed.id) + '">Retry feed</button>' +
+      (inactive ? ' <button type="button" class="quiet" data-health-dismiss="' + esc(feed.id) + '">Dismiss</button>' : '') + '</section>'
     ).join("");
   }
   $("#feedHealthDialog").showModal();
@@ -4976,6 +5011,9 @@ function bind() {
   document.addEventListener("pointerdown", e => { pointerActivation = { type:e.pointerType, at:Date.now(), isTrusted:e.isTrusted }; }, true);
   document.addEventListener("click", e => coachShortcut(e), true);
   document.addEventListener("click", async e => { const retry = e.target.closest("[data-health-retry]"); if (!retry) return; const feed = state.feeds.find(x => x.id === retry.dataset.healthRetry); if (!feed) return; retry.disabled = true; await refreshFeed(feed); saveFeeds(); render(); $("#feedHealthDialog").close(); showFeedHealth(); });
+  // Dismiss an inactive feed (#251): hides it from the health dialog
+  // until it publishes a new article (which changes lastPublished).
+  document.addEventListener("click", e => { const d = e.target.closest("[data-health-dismiss]"); if (!d) return; const feed = state.feeds.find(x => x.id === d.dataset.healthDismiss); if (!feed) return; let dismissed = {}; try { dismissed = JSON.parse(localStorage.getItem(DI) || "{}") || {}; } catch {} dismissed[feed.id] = feed.lastPublished || updateLastPublished(feed); try { localStorage.setItem(DI, JSON.stringify(dismissed)); } catch {} $("#feedHealthDialog").close(); showFeedHealth(); });
   document.addEventListener("click", async e => {
     // The snooze menu closes on any click outside it or its button.
     // Remember whether it was open first: the snooze button toggles

@@ -323,6 +323,15 @@ function isShortcutCoachPointerEvent(event, activation, now = Date.now(), maxAge
   );
 }
 
+/* Publication-date inactivity (#251): a feed is inactive when
+   fetches still succeed (no error, has a last success) but its newest
+   article is older than `days`. Distinct from a retrieval failure
+   (error) and from a stale fetch (lastSuccess too old). */
+function isInactiveFeed(feed, now = Date.now(), days = 90) {
+  if (!feed || feed.error || !feed.lastSuccess || !feed.lastPublished) return false;
+  return now - Number(feed.lastPublished) > days * 86400000;
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed };
 }

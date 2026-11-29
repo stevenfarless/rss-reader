@@ -274,6 +274,36 @@ test("feed health report identifies stale subscriptions", async ({ page }) => {
   await page.locator("#feedHealthDone").click();
 });
 
+test("feed health report identifies inactive subscriptions and dismisses them", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "inactive-feed",
+      url: "https://example.test/inactive.xml",
+      title: "Inactive Fixture",
+      site: "https://example.test/",
+      added: new Date().toISOString(),
+      lastAttempt: Date.now(),
+      lastSuccess: Date.now(),
+      lastPublished: Date.now() - 100 * 86400000,
+      error: "",
+      via: "direct",
+      wpRoot: "",
+      group: ""
+    }]));
+  });
+  await page.reload();
+  await page.locator("#settings").click();
+  await page.locator("#openFeedHealth").click();
+  await expect(page.locator("#feedHealthDialog")).toContainText("Inactive Fixture");
+  await expect(page.locator("#feedHealthDialog")).toContainText("Inactive");
+  await expect(page.locator("#feedHealthDialog")).toContainText("Last article:");
+  await expect(page.locator("#feedHealthDialog")).toContainText("has not posted in over 90 days");
+  await page.locator("[data-health-dismiss=\"inactive-feed\"]").click();
+  await expect(page.locator("#feedHealthDialog")).not.toContainText("Inactive Fixture");
+  await page.locator("#feedHealthDone").click();
+});
+
 test("retention cleanup preserves saved and queued articles", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
