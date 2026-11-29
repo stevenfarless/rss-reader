@@ -1826,3 +1826,55 @@ test("Backup reminder shows when overdue, snoozes, and never touches the backup 
   await page.reload();
   await expect(page.locator("#backupReminder")).toContainText("not exported a complete backup yet");
 });
+
+test("Language detection shows the language and filters the list", async ({ page }) => {
+  const enBody = "<p>The government announced that the prices will fall for families and the time will be good for the people in the country and the economy will grow.</p>";
+  const esBody = "<p>El gobierno anunció que los precios bajarán para las familias y que el tiempo será bueno para la gente en el país y que la economía crecerá.</p>";
+  await page.goto("/");
+  await page.evaluate(async ({ enBody, esBody }) => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    const seed = (id, title, body) => new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id, feedId: "lang-feed", feedTitle: "Language Feed",
+        title, url: "https://example.test/" + id,
+        guid: id, canonical: "https://example.test/" + id,
+        summary: "Short.", content: body, author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    await seed("lang-en", "English article", enBody);
+    await seed("lang-es", "Artículo en español", esBody);
+    await seed("lang-short", "Hi", "<p>Hi.</p>");
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "lang-feed", url: "https://example.test/feed.xml", title: "Language Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  }, { enBody, esBody });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("English article");
+  // The reader shows the detected language when confident.
+  await page.locator('[data-item="lang-en"]').click();
+  await expect(page.locator(".byline")).toContainText("Language: English");
+  await page.locator('[data-item="lang-es"]').click();
+  await expect(page.locator(".byline")).toContainText("Language: Spanish");
+  // A very short article shows no language (unknown, handled conservatively).
+  await page.locator('[data-item="lang-short"]').click();
+  await expect(page.locator(".byline")).not.toContainText("Language:");
+  // The language filter narrows the list to that language only.
+  await page.locator("#langFilter").selectOption("es");
+  await expect(page.locator("#articleList")).toContainText("Artículo en español");
+  await expect(page.locator("#articleList")).not.toContainText("English article");
+  await page.locator("#langFilter").selectOption("all");
+  await expect(page.locator("#articleList")).toContainText("English article");
+});

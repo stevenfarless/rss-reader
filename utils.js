@@ -406,6 +406,80 @@ function backupReminderDue(lastBackupISO, intervalDays, snoozedUntilMs, nowMs) {
   return { due: daysSince >= intervalDays, daysSince };
 }
 
+/* Language detection (#268): entirely local, no network. Two stages:
+   (1) a dominant non-Latin script decides the language (Hangul is
+   Korean, hiragana/katakana is Japanese, Han alone is Chinese);
+   (2) otherwise, common stopwords are counted for Latin-script
+   languages. Conservative: short text, a tie, or a weak margin
+   returns { lang: null, confidence: 0 } instead of guessing, so a
+   low-confidence result never blocks or mislabels an article. */
+const LANG_STOPWORDS = {
+  en: ["the", "be", "to", "of", "and", "a", "in", "that", "it", "was", "for", "on", "are", "as", "with", "his", "they", "at", "this", "have", "from", "or", "one", "had", "by", "but", "not", "what", "all", "were", "we", "when", "your", "can", "said", "there", "use", "an", "each", "which", "she", "do", "how", "their", "if", "will"],
+  es: ["el", "la", "de", "que", "y", "en", "un", "ser", "se", "no", "por", "con", "su", "para", "como", "estar", "tener", "le", "lo", "todo", "pero", "más", "hacer", "o", "poder", "decir", "este", "ir", "otro", "ese", "si", "me", "ya", "ver", "porque", "dar", "cuando", "él", "muy", "sin", "vez", "mucho", "saber", "qué", "sobre", "mi", "alguno", "mismo", "yo", "también", "hasta", "año", "dos", "querer", "entre", "así", "primero", "desde", "grande", "eso", "ni", "nos", "llegar", "pasar", "tiempo", "ella", "sí", "día", "uno", "bien", "poco", "deber", "entonces", "poner", "cosa", "tanto", "hombre", "parecer", "nuestro", "tan", "donde", "ahora", "parte", "después", "vida", "quedar", "siempre", "creer", "hablar", "llevar", "dejar", "nada", "cada", "seguir", "menos", "nuevo", "encontrar"],
+  fr: ["le", "la", "de", "des", "du", "un", "une", "et", "à", "il", "être", "en", "avoir", "que", "pour", "dans", "ce", "qui", "ne", "sur", "se", "pas", "plus", "pouvoir", "par", "je", "avec", "tout", "faire", "son", "mettre", "autre", "on", "mais", "nous", "comme", "ou", "si", "leur", "y", "dire", "elle", "devoir", "avant", "deux", "même", "prendre", "aussi", "celui", "donner", "bien", "où", "fois", "vous", "encore", "nouveau", "aller", "cela", "entre", "premier", "vouloir", "déjà", "grand", "mon", "me", "moins", "aucun", "lui", "temps", "très", "savoir", "falloir", "voir", "quelque", "sans", "raison", "notre", "dont", "non", "an", "monde", "jour", "monsieur", "demander", "tenir", "après", "venir", "penser", "passer", "laisser", "trouver"],
+  de: ["der", "die", "und", "in", "den", "von", "zu", "das", "mit", "sich", "des", "auf", "für", "ist", "im", "dem", "nicht", "ein", "eine", "als", "auch", "es", "an", "werden", "aus", "er", "hat", "dass", "sie", "nach", "wird", "bei", "einer", "um", "am", "sind", "noch", "wie", "einem", "über", "einen", "so", "zum", "haben", "nur", "oder", "aber", "vor", "bis", "mehr", "durch", "man", "sein", "war", "ich", "du", "haben", "sind"],
+  it: ["il", "lo", "la", "di", "che", "e", "a", "da", "in", "un", "una", "per", "con", "sono", "non", "le", "si", "dei", "delle", "degli", "come", "io", "suo", "lei", "gli", "ne", "più", "anche", "ma", "sua", "o", "noi", "loro", "è", "questo", "qui", "mio", "tu", "voi", "ci", "era", "se", "cosa", "fare", "stato", "bene", "tutto", "ancora", "altro", "dopo", "prima", "lui", "quando", "molto", "senza", "perché", "sempre", "poi", "avere", "essere"],
+  pt: ["o", "a", "de", "que", "e", "em", "um", "uma", "para", "com", "não", "os", "no", "se", "na", "por", "mais", "as", "dos", "como", "mas", "ao", "ele", "das", "tem", "à", "seu", "sua", "ou", "ser", "quando", "muito", "nos", "já", "eu", "também", "só", "pelo", "pela", "até", "isso", "ela", "entre", "depois", "sem", "mesmo", "aos", "quem", "nós", "ano", "você", "bem", "dois"],
+  nl: ["de", "het", "een", "van", "ik", "te", "dat", "die", "in", "hij", "niet", "is", "zijn", "met", "als", "voor", "op", "aan", "bij", "was", "ook", "er", "maar", "om", "hem", "dan", "zou", "of", "wat", "mijn", "men", "dit", "zo", "door", "over", "ze", "zich", "tot", "je", "mij", "uit", "der", "daar", "haar", "naar", "heb", "hoe", "heeft", "kunnen", "deze", "u", "veel", "en"]
+};
+const LANG_NAMES = { en: "English", es: "Spanish", fr: "French", de: "German", it: "Italian", pt: "Portuguese", nl: "Dutch", ru: "Russian", el: "Greek", ar: "Arabic", he: "Hebrew", zh: "Chinese", ja: "Japanese", ko: "Korean", hi: "Hindi", th: "Thai" };
+function detectLanguage(text) {
+  if (!text) return { lang: null, confidence: 0 };
+  const plain = String(text).replace(/<[^>]*>/g, " ");
+  const letters = plain.replace(/[^\p{L}]/gu, "");
+  if (letters.length < 10) return { lang: null, confidence: 0 };
+  // Script detection: a dominant non-Latin script decides.
+  const scriptOf = ch => {
+    const c = ch.codePointAt(0);
+    if (c >= 0x0400 && c <= 0x04FF) return "ru";
+    if (c >= 0x0370 && c <= 0x03FF) return "el";
+    if (c >= 0x0600 && c <= 0x06FF) return "ar";
+    if (c >= 0x0590 && c <= 0x05FF) return "he";
+    if (c >= 0xAC00 && c <= 0xD7AF) return "ko";
+    if ((c >= 0x3040 && c <= 0x309F) || (c >= 0x30A0 && c <= 0x30FF)) return "ja";
+    if (c >= 0x4E00 && c <= 0x9FFF) return "zh";
+    if (c >= 0x0900 && c <= 0x097F) return "hi";
+    if (c >= 0x0E00 && c <= 0x0E7F) return "th";
+    return null;
+  };
+  const counts = {};
+  for (const ch of letters) {
+    const s = scriptOf(ch);
+    if (s) counts[s] = (counts[s] || 0) + 1;
+  }
+  // Japanese always uses kana; Chinese never does. So any kana at all
+  // means Japanese, while Han alone is Chinese.
+  const nonLatin = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  if (nonLatin.length) {
+    const [top, topN] = nonLatin[0];
+    const lang = (counts.ja || 0) >= 3 ? "ja" : top;
+    const langN = lang === "ja" ? (counts.ja || 0) + (counts.zh || 0) : topN;
+    if (langN / letters.length >= 0.4) return { lang, confidence: 0.9 };
+  }
+  // Stopword scoring for Latin-script languages.
+  const words = plain.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+  if (words.length < 8) return { lang: null, confidence: 0 };
+  const wordSet = new Set(words);
+  const scores = Object.entries(LANG_STOPWORDS).map(([lang, list]) => {
+    let n = 0;
+    for (const w of list) if (wordSet.has(w)) n++;
+    return [lang, n];
+  }).sort((a, b) => b[1] - a[1]);
+  const [best, bestN] = scores[0];
+  const secondN = scores[1][1];
+  // Confident only with enough distinct stopwords and a clear margin.
+  // A margin of 2 is not enough: mixed-language text can favor one
+  // language by that much on shared short words alone.
+  if (bestN >= 5 && bestN - secondN >= 3) {
+    return { lang: best, confidence: Math.min(0.95, 0.5 + bestN / 20) };
+  }
+  if (bestN >= 10 && bestN - secondN >= 2) {
+    return { lang: best, confidence: Math.min(0.9, 0.5 + bestN / 30) };
+  }
+  return { lang: null, confidence: 0 };
+}
+function languageName(code) { return LANG_NAMES[code] || code || ""; }
+
 const VIA_LABELS = { feed: "Direct", wp: "WordPress API", proxy: "rss2json", allorigins: "AllOrigins" };
 function viaLabel(via) { return VIA_LABELS[via] || String(via || ""); }
 function formatAttempted(attempted) {
@@ -449,5 +523,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue, detectLanguage, languageName, LANG_NAMES };
 }

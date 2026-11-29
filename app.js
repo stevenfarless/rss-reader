@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.26";
+const APP_VERSION = "1.10.27";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -553,6 +553,7 @@ function loadLocal() {
   try { state.settings = { ...state.settings, ...validateSettings(JSON.parse(localStorage.getItem(S) || "{}")) }; } catch {}
   state.sort = state.settings.sort === "oldest" ? "oldest" : "newest";
   state.filter = ["all", "today", "week"].includes(state.settings.filter) ? state.settings.filter : "all";
+  state.langFilter = "all";
   try { state.folders = JSON.parse(localStorage.getItem(KF) || "[]"); if (!Array.isArray(state.folders)) state.folders = []; } catch { state.folders = []; }
   try { state.tags = JSON.parse(localStorage.getItem(KT) || "[]"); if (!Array.isArray(state.tags)) state.tags = []; } catch { state.tags = []; }
   try { state.savedSearches = JSON.parse(localStorage.getItem(KS) || "[]"); if (!Array.isArray(state.savedSearches)) state.savedSearches = []; } catch { state.savedSearches = []; }
@@ -1948,6 +1949,9 @@ function visible() {
   if (state.filter === "week") {
     a = a.filter(x => { const d = date(x.published); return d && (Date.now() - d.getTime() < 7 * 864e5); });
   }
+  if (state.langFilter && state.langFilter !== "all") {
+    a = a.filter(x => itemLang(x) === state.langFilter);
+  }
   if (state.query) {
     a = a.filter(x => matchesQuery(x, state.query));
   }
@@ -2779,6 +2783,19 @@ async function unsnoozeItem(x) {
   if (state.selected === x.id) renderReader(x);
   toast("Back in your lists.");
 }
+/* Detected language per article (#268), cached by item id so the
+   list does not re-scan every article on each render. Detection runs
+   on the title plus a sample of the body (full text is unnecessary
+   for stopword/script scoring and keeps long articles fast). */
+const langCache = new Map();
+function itemLang(x) {
+  if (langCache.has(x.id)) return langCache.get(x.id);
+  const sample = ((x.title || "") + " " + (x.fullContent || x.content || x.summary || "")).slice(0, 4000);
+  const { lang } = detectLanguage(sample);
+  langCache.set(x.id, lang);
+  return lang;
+}
+
 function renderReader(x) {
   // Switching articles saves where the reader stopped in the outgoing
   // one (#256) before its scroll position is replaced.
@@ -2830,7 +2847,8 @@ function renderReader(x) {
   const tagsRowHTML = ((x.tags || []).length || tagsOpen) ? `<div class="tags-row" id="tagsRow">${(x.tags || []).map(t => `<span class="tag-chip">${esc(t)}<button type="button" data-tag-remove="${esc(t)}" aria-label="Remove tag ${esc(t)}">${icon("close")}</button></span>`).join("")}<span id="tagInputWrap" ${tagsOpen ? "" : "hidden"}><input id="tagInput" list="tagList" placeholder="Add a tag… (t)" aria-label="Add a tag"><button type="button" class="quiet" id="tagAddBtn">Add</button></span></div>` : "";
   const hasNote = !!getArticleNote(x.id);
   const readerFeedTitle = f ? feedDisplayTitle(f) : x.feedTitle;
-  $("#reader").innerHTML = `${progTop ? barHTML : ""}<div class="reader-content"><div class="reader-top"><button type="button" id="focusExit" class="focus-exit" title="Exit focus reading mode">Exit focus</button><span title="${esc(readerFeedTitle)}" aria-label="${esc(readerFeedTitle)}">${esc(readerFeedTitle)}</span><div class="reader-actions">${toolbarOrder().map(k => toolbarButtonHTML(k, x, {fullLabel, canListen, canFull, hasNote})).join("")}<button type="button" class="reader-btn" data-reader="queue" title="${x.queued ? "Remove from queue" : "Add to reading queue"}" aria-label="${x.queued ? "Remove from reading queue" : "Add to reading queue"}" aria-pressed="${!!x.queued}">${x.queued ? "☷" : "＋"}</button></div></div>${tagsRowHTML}${snoozeMenuHTML(x)}${ttsBarHTML(x)}<h1>${esc(x.title)}</h1><div class="byline">${[x.author ? esc(x.author) : "", esc(d ? fmtDateTime(d) : "No date"), rt].filter(Boolean).join(" · ")}</div>${articleNoteHTML(x)}${audioHTML}<div class="reader-body" id="body"></div><div class="reader-footer"><p>${showingFull ? "Full article text, extracted from the original page." : "Content supplied by the publisher's feed."}</p></div>${highlightsSectionHTML(x)}</div>${progTop ? "" : barHTML}`;
+  const lang = itemLang(x);
+  $("#reader").innerHTML = `${progTop ? barHTML : ""}<div class="reader-content"><div class="reader-top"><button type="button" id="focusExit" class="focus-exit" title="Exit focus reading mode">Exit focus</button><span title="${esc(readerFeedTitle)}" aria-label="${esc(readerFeedTitle)}">${esc(readerFeedTitle)}</span><div class="reader-actions">${toolbarOrder().map(k => toolbarButtonHTML(k, x, {fullLabel, canListen, canFull, hasNote})).join("")}<button type="button" class="reader-btn" data-reader="queue" title="${x.queued ? "Remove from queue" : "Add to reading queue"}" aria-label="${x.queued ? "Remove from reading queue" : "Add to reading queue"}" aria-pressed="${!!x.queued}">${x.queued ? "☷" : "＋"}</button></div></div>${tagsRowHTML}${snoozeMenuHTML(x)}${ttsBarHTML(x)}<h1>${esc(x.title)}</h1><div class="byline">${[x.author ? esc(x.author) : "", esc(d ? fmtDateTime(d) : "No date"), rt, (lang ? "Language: " + esc(languageName(lang)) : "")].filter(Boolean).join(" · ")}</div>${articleNoteHTML(x)}${audioHTML}<div class="reader-body" id="body"></div><div class="reader-footer"><p>${showingFull ? "Full article text, extracted from the original page." : "Content supplied by the publisher's feed."}</p></div>${highlightsSectionHTML(x)}</div>${progTop ? "" : barHTML}`;
   setupReaderToolbarOverflow();
   const focusExit = $("#focusExit");
   if (focusExit) focusExit.onclick = () => { document.body.classList.remove("focus-mode"); updateFocusButton(); };
@@ -5831,6 +5849,8 @@ function bind() {
   // full-width filters bar is gone, so the filter lives up in the
   // list header as one compact button.
   const filterMenu = $("#filterMenu"), filterBtn = $("#filterMenuBtn");
+  const langFilter = $("#langFilter");
+  if (langFilter) langFilter.onchange = () => { state.langFilter = langFilter.value || "all"; renderList(); };
   if (filterBtn && filterMenu) {
     filterBtn.onclick = e => {
       e.stopPropagation();

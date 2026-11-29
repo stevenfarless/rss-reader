@@ -325,3 +325,29 @@ test("backupReminderDue: snoozed reminders are not due until the snooze ends", (
   assert.equal(backupReminderDue(null, 30, now + DAY, now).due, false, "snoozed");
   assert.equal(backupReminderDue(null, 30, now - DAY, now).due, true, "snooze expired");
 });
+
+const { detectLanguage } = require("../utils.js");
+test("detectLanguage: common Latin-script languages", () => {
+  assert.equal(detectLanguage("The quick brown fox jumps over the lazy dog and the cat was there for the day and it was a good time to be here with friends").lang, "en", "English");
+  assert.equal(detectLanguage("El gobierno anunció que la economía de los países de la región crecerá este año y que los precios de los alimentos bajarán para las familias").lang, "es", "Spanish");
+  assert.equal(detectLanguage("Le gouvernement a annoncé que les prix des aliments vont baisser pour les familles et que le temps sera beau dans le pays").lang, "fr", "French");
+  assert.equal(detectLanguage("Die Regierung hat angekündigt, dass die Preise für die Lebensmittel sinken werden und dass die Menschen in dem Land mehr Zeit haben").lang, "de", "German");
+  assert.equal(detectLanguage("Il governo ha annunciato che i prezzi degli alimenti diminuiranno per le famiglie e che il tempo sarà bello nel paese").lang, "it", "Italian");
+  assert.equal(detectLanguage("O governo anunciou que os preços dos alimentos vão baixar para as famílias e que o tempo será bom no país").lang, "pt", "Portuguese");
+  assert.equal(detectLanguage("De regering heeft aangekondigd dat de prijzen van het voedsel zullen dalen voor de mensen en dat het weer goed zal zijn in het land").lang, "nl", "Dutch");
+});
+test("detectLanguage: non-Latin scripts", () => {
+  assert.equal(detectLanguage("Правительство объявило, что цены на продукты питания снизятся для семей и что погода в стране будет хорошей").lang, "ru", "Russian");
+  assert.equal(detectLanguage("Η κυβέρνηση ανακοίνωσε ότι οι τιμές των τροφίμων θα μειωθούν για τις οικογένειες και ότι ο καιρός στη χώρα θα είναι καλός").lang, "el", "Greek");
+  assert.equal(detectLanguage("أعلنت الحكومة أن أسعار المواد الغذائية ستنخفض للأسر وأن الطقس في البلاد سيكون جيدا").lang, "ar", "Arabic");
+  assert.equal(detectLanguage("政府宣布食品价格将下降，家庭的生活将得到改善，天气将会很好").lang, "zh", "Chinese");
+  assert.equal(detectLanguage("政府は食品の価格が下がり、家族の生活が改善され、天気が良くなることを発表しました").lang, "ja", "Japanese");
+  assert.equal(detectLanguage("정부는 식품 가격이 하락하고 가족의 생활이 개선되며 날씨가 좋아질 것이라고 발표했습니다").lang, "ko", "Korean");
+});
+test("detectLanguage: short text and mixed language are unknown", () => {
+  assert.equal(detectLanguage("Hello world").lang, null, "short title");
+  assert.equal(detectLanguage("").lang, null, "empty");
+  assert.equal(detectLanguage("The cat and le chien").lang, null, "mixed, too few words");
+  assert.equal(detectLanguage("The government said the prices will fall and le gouvernement a dit que les prix vont baisser pour les familles").lang, null, "mixed English/French, no clear winner");
+  assert.equal(detectLanguage("A short note.").lang, null, "too short");
+});
