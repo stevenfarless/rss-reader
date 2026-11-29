@@ -2244,3 +2244,73 @@ test("Sync: marking an article read and saved pushes to the cloud; a remote read
   // The remote read marks Article Two read locally.
   await expect(page.locator("#unreadCount")).toHaveText("0");
 });
+
+test("Sync: queue, saved searches, rules, and tags push to the cloud; a remote queue marks it queued", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.addInitScript(() => {
+    const feeds = [
+      { id: "feed-a", url: "https://example.com/a.xml", title: "Feed A", site: "https://example.com", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+    ];
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify(feeds));
+    localStorage.setItem("rss-reader.savedSearches.v1", JSON.stringify([
+      { id: "ss1", name: "Test search", query: "Article", scope: "all", tag: "", unreadOnly: false },
+    ]));
+    localStorage.setItem("rss-reader.rules.v1", JSON.stringify([
+      { id: "rule1", name: "Test rule", scope: "all", keyword: "Article", author: "", tag: "test-tag", save: true, markRead: false, enabled: true },
+    ]));
+    localStorage.setItem("rss-reader.tags.v1", JSON.stringify(["test-tag"]));
+  });
+  await page.goto("/");
+  // Seed two articles into IndexedDB, then reload once so the app loads them.
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("rss-reader-cache");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const tx = db.transaction("items", "readwrite");
+    const store = tx.objectStore("items");
+    for (const n of [1, 2]) {
+      store.put({
+        id: "feed-a|https://example.com/article-" + n, feedId: "feed-a", feedTitle: "Feed A",
+        title: "Article " + (n === 1 ? "One" : "Two"), url: "https://example.com/article-" + n, guid: "https://example.com/article-" + n,
+        canonical: "https://example.com/article-" + n, summary: "Article " + n + ".", content: "<p>Article " + n + ".</p>",
+        author: "", published: new Date().toISOString(), image: "", enclosure: null,
+        read: false, readAt: null, saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: [],
+      });
+    }
+    await new Promise((resolve) => { tx.oncomplete = resolve; });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Article One");
+  // Sign in and upload (local has 1 feed, 1 search, 1 rule, 1 tag; cloud is empty).
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#syncDialog")).toBeVisible();
+  await page.locator("#syncUpload").click();
+  await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+  // The seeded search, rule, and global tag list reach the cloud.
+  await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/savedSearches").length)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/rules").length)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__cloud.get("users/u1/tags/main")?.names?.length)).toBe(1);
+  // Close Settings and queue Article One from the reader.
+  await page.locator("#settingsDialog .x").click();
+  await page.locator('[data-item="feed-a|https://example.com/article-1"]').click();
+  await expect(page.locator("#reader")).toContainText("Article One");
+  await page.locator('[data-reader="queue"]').click();
+  await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/queue").length)).toBe(1);
+  // A remote queue doc for Article Two marks it queued (Queue count 1 -> 2).
+  await expect(page.locator("#queueCount")).toHaveText("1");
+  const syncKey2 = await page.evaluate(() => {
+    const s = "https://example.com/article-2";
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h + ":" + s.length;
+  });
+  await page.evaluate((k) => window.__cloud.set("users/u1/queue/" + k, {
+    url: "https://example.com/article-2", title: "Article Two", queueOrder: 1, queuedAt: Date.now(), updatedAt: Date.now(),
+  }), syncKey2);
+  await expect(page.locator("#queueCount")).toHaveText("2");
+});
