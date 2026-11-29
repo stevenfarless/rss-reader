@@ -45,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.13";
+const APP_VERSION = "1.10.14";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -1779,7 +1779,10 @@ async function refresh(automatic = false) {
     // concurrent requests, and the burst is what gets the shared
     // helper (rss2json) rate-limited by publishers. Five at a time
     // is far gentler and still fast enough.
-    const eligibleFeeds = state.feeds.filter(f => !automatic || ((!f.nextRetryAt || Date.now() >= f.nextRetryAt) && Date.now() - (f.lastAttempt || 0) >= (Number(f.refreshMinutes) || Number(state.settings.globalRefreshMinutes) || 30) * 60000));
+    // Muted feeds (#252) are paused: they are excluded from bulk refresh
+    // (automatic and manual refresh-all). A per-feed retry still works on
+    // them, so a muted feed can be checked explicitly before re-enabling.
+    const eligibleFeeds = state.feeds.filter(f => !f.muted && (!automatic || ((!f.nextRetryAt || Date.now() >= f.nextRetryAt) && Date.now() - (f.lastAttempt || 0) >= (Number(f.refreshMinutes) || Number(state.settings.globalRefreshMinutes) || 30) * 60000)));
     if (!eligibleFeeds.length) { if (!automatic) toast("All feeds are within their refresh interval."); return; }
     const results = new Array(eligibleFeeds.length);
     let next = 0;

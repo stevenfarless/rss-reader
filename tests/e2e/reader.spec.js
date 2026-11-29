@@ -1077,3 +1077,64 @@ test("reading position is saved and restored, and a changed article starts at th
   await expect(page.locator("#reader h1")).toHaveText("Long Article");
   expect(await page.evaluate(() => document.querySelector("#reader").scrollTop)).toBe(0);
 });
+
+test("muted feeds are excluded from bulk refresh and OPML does not carry muted state", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const past = Date.now() - 2 * 60 * 60 * 1000;
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      {
+        id: "muted-feed",
+        url: "https://example.test/muted.xml",
+        title: "Muted Feed",
+        site: "https://example.test/",
+        added: new Date().toISOString(),
+        lastAttempt: past,
+        lastSuccess: past,
+        error: "",
+        via: "direct",
+        wpRoot: "",
+        group: "",
+        muted: true
+      },
+      {
+        id: "active-feed",
+        url: "https://example.test/active.xml",
+        title: "Active Feed",
+        site: "https://example.test/",
+        added: new Date().toISOString(),
+        lastAttempt: past,
+        lastSuccess: past,
+        error: "",
+        via: "direct",
+        wpRoot: "",
+        group: ""
+      }
+    ]));
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toBeVisible();
+  // Refresh all: the active feed is attempted (lastAttempt moves), the
+  // muted feed is skipped (lastAttempt stays at the seeded value).
+  await page.locator("#refresh").click();
+  await page.waitForTimeout(3000);
+  const attempts = await page.evaluate(() => {
+    const feeds = JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]");
+    return Object.fromEntries(feeds.map(f => [f.id, f.lastAttempt]));
+  });
+  const past = Date.now() - 2 * 60 * 60 * 1000;
+  expect(attempts["active-feed"]).toBeGreaterThan(past);
+  expect(attempts["muted-feed"]).toBeLessThanOrEqual(past + 1000);
+  // The OPML export carries no muted attribute, and Settings documents
+  // that muted feeds import back as enabled.
+  await page.locator("#settings").click();
+  const download = page.waitForEvent("download");
+  await page.locator("#exportOpml").click();
+  const file = await download;
+  const path = await file.path();
+  const fs = await import("fs");
+  const opml = fs.readFileSync(path, "utf8");
+  expect(opml).not.toMatch(/\bmuted\s*=/);
+  expect(opml).toContain("Muted Feed");
+  await expect(page.locator("text=OPML does not carry the muted state")).toBeVisible();
+});
