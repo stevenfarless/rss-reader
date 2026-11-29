@@ -24,6 +24,7 @@ const K = "rss-reader.feeds.v1", S = "rss-reader.settings.v1", DB = "rss-reader-
 const KF = "rss-reader.folders.v1", KT = "rss-reader.tags.v1", LR = "rss-reader.lastRefresh.v1";
 const KS = "rss-reader.savedSearches.v1", KR = "rss-reader.rules.v1";
 const LB = "rss-reader.lastBackupExport.v1";
+const BR = "rss-reader.backupReminder.v1";
 const DI = "rss-reader.dismissedInactive.v1";
 /* Inactivity (#251): a feed whose newest article is older than this
    is flagged "Inactive" in the health dialog, even though fetches
@@ -45,13 +46,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.25";
+const APP_VERSION = "1.10.26";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false }
+  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0 }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -495,6 +496,7 @@ function validateSettings(d) {
   if (typeof d.ttsRate === "number" && d.ttsRate >= 0.5 && d.ttsRate <= 2) next.ttsRate = d.ttsRate;
   if (typeof d.ttsVoice === "string") next.ttsVoice = d.ttsVoice;
   if (typeof d.ttsMarkRead === "boolean") next.ttsMarkRead = d.ttsMarkRead;
+  if ([0, 7, 14, 30, 60, 90].includes(d.backupReminderDays)) next.backupReminderDays = d.backupReminderDays;
   const prog = pick("#progressSelect", d.progressPosition); if (prog) next.progressPosition = prog;
   const mbar = pick("#mobileBarSelect", d.mobileReaderBar); if (mbar) next.mobileReaderBar = mbar;
   const preset = pick("#shortcutPresetSelect", d.shortcutPreset); if (preset) next.shortcutPreset = preset;
@@ -744,6 +746,7 @@ function readSettingsFromDialog() {
     backgroundSync: $("#backgroundSyncToggle").checked, notifyNew: $("#notifyNewToggle").checked,
     disableExternalExtraction: $("#disableExternalExtractionToggle").checked,
     blockExternalImages: $("#blockExternalImagesToggle").checked,
+    backupReminderDays: Number($("#backupReminderSelect").value) || 0,
     shortcutCoaching: $("#shortcutCoachingToggle").checked,
     shortcutCoachingExplicit: true,
     shortcutBar: $("#shortcutBarToggle").checked,
@@ -768,6 +771,7 @@ function applySettingsFromDialog(runSync) {
   local(S, state.settings);
   applySettings();
   mirrorSync();
+  maybeShowBackupReminder();
   if (runSync) applyBackgroundSync();
   // Card options apply to the list; the progress bar's place is set
   // when an article opens, so re-render both at once.
@@ -3993,7 +3997,7 @@ async function importSettings(file) {
 }
 let pendingOPMLFile = null, pendingOPMLFeedUrls = [];
 let pointerActivation = null, coachTimer = null;
-async function exportCompleteBackup(){try{const d={format:"rss-reader-backup",version:1,exportedAt:new Date().toISOString(),profile:{feeds:state.feeds,folders:state.folders,tags:state.tags,savedSearches:state.savedSearches,rules:state.rules,settings:state.settings,notes:articleNotes,collapsedFolders:[...collapsedFolders],lastRefresh:state.lastRefresh||0},items:await dbAll(),highlights:await hlAll()};download(JSON.stringify(d,null,2),"rss-reader-backup.json","application/json");localStorage.setItem(LB,new Date().toISOString());updateLastBackupExport();toast("Complete profile backup exported.");}catch(e){toast("Backup export failed: "+e.message);}}
+async function exportCompleteBackup(){try{const d={format:"rss-reader-backup",version:1,exportedAt:new Date().toISOString(),profile:{feeds:state.feeds,folders:state.folders,tags:state.tags,savedSearches:state.savedSearches,rules:state.rules,settings:state.settings,notes:articleNotes,collapsedFolders:[...collapsedFolders],lastRefresh:state.lastRefresh||0},items:await dbAll(),highlights:await hlAll()};download(JSON.stringify(d,null,2),"rss-reader-backup.json","application/json");localStorage.setItem(LB,new Date().toISOString());updateLastBackupExport();hideBackupReminder();toast("Complete profile backup exported.");}catch(e){toast("Backup export failed: "+e.message);}}
 function validateCompleteBackup(d){if(!d||d.format!=="rss-reader-backup"||d.version!==1||!d.profile||!Array.isArray(d.profile.feeds)||!Array.isArray(d.items)||!Array.isArray(d.highlights)||!d.profile.settings||typeof d.profile.settings!=="object")throw Error("Unsupported or incomplete backup file.");if(!d.profile.feeds.every(x=>x&&typeof x.id==="string"&&typeof x.url==="string")||!d.items.every(x=>x&&typeof x.id==="string"&&typeof x.feedId==="string")||!d.highlights.every(x=>x&&typeof x.id==="string"&&typeof x.itemId==="string"))throw Error("Backup contains invalid records.");return d;}
 /* Restore preview (#261): show the backup's contents beside the
    current profile's, and let the user pick Replace, Merge, or Cancel.
@@ -4190,6 +4194,45 @@ function updateLastBackupExport(){
   const raw = localStorage.getItem(LB);
   const d = raw ? new Date(raw) : null;
   el.textContent = d && !isNaN(d) ? "Last backup exported: " + d.toLocaleString() + "." : "No backup exported yet.";
+}
+/* Backup reminders (#259): entirely local, off by default. The banner
+   appears above the article list when a backup is overdue and the
+   reminder is not snoozed. Dismissing or snoozing only writes the
+   snooze time — it never touches the last-backup date. */
+function backupReminderState() {
+  try { return JSON.parse(localStorage.getItem(BR) || "{}"); } catch { return {}; }
+}
+function setBackupReminderSnooze(days) {
+  localStorage.setItem(BR, JSON.stringify({ snoozedUntil: Date.now() + days * 86400000 }));
+  hideBackupReminder();
+}
+function hideBackupReminder() {
+  $("#backupReminder")?.remove();
+}
+function maybeShowBackupReminder() {
+  hideBackupReminder();
+  const days = state.settings.backupReminderDays || 0;
+  if (!days) return;
+  const { due, daysSince } = backupReminderDue(localStorage.getItem(LB), days, backupReminderState().snoozedUntil || 0, Date.now());
+  if (!due) return;
+  const text = daysSince == null
+    ? "You have not exported a complete backup yet. Everything here lives only in this browser."
+    : `It has been ${daysSince} day${daysSince === 1 ? "" : "s"} since your last complete backup.`;
+  const list = $("#articleList");
+  if (!list || !list.parentNode) return;
+  const bar = document.createElement("div");
+  bar.id = "backupReminder";
+  bar.className = "backup-reminder";
+  bar.setAttribute("role", "status");
+  bar.innerHTML = `<span>${esc(text)}</span><span class="backup-reminder-actions"><button type="button" class="primary" data-backup-reminder="now">Back up now</button><button type="button" class="quiet" data-backup-reminder="later">Remind me later</button><button type="button" class="quiet" data-backup-reminder="dismiss" aria-label="Dismiss backup reminder">✕</button></span>`;
+  list.parentNode.insertBefore(bar, list);
+  // "Back up now" runs the export (which clears the banner once the
+  // backup lands). "Remind me later" snoozes 7 days. Dismiss hides it
+  // until another full reminder interval has passed. Neither snooze
+  // nor dismiss touches the last-backup date.
+  bar.querySelector('[data-backup-reminder="now"]').onclick = () => { exportCompleteBackup(); };
+  bar.querySelector('[data-backup-reminder="later"]').onclick = () => setBackupReminderSnooze(7);
+  bar.querySelector('[data-backup-reminder="dismiss"]').onclick = () => setBackupReminderSnooze(days);
 }
 async function updateStorageUsage(){
   const el = $("#storageUsage"); if (!el) return;
@@ -4502,6 +4545,7 @@ function showSettings() {
   $("#cardImageToggle").checked = state.settings.cardImage !== false;
   $("#hideDuplicatesToggle").checked = state.settings.hideDuplicates !== false;
   $("#ttsMarkReadToggle").checked = !!state.settings.ttsMarkRead;
+  const br = $("#backupReminderSelect"); if (br) br.value = String(state.settings.backupReminderDays || 0);
   $("#backgroundSyncToggle").checked = !!state.settings.backgroundSync;
   $("#notifyNewToggle").checked = !!state.settings.notifyNew;
   $("#disableExternalExtractionToggle").checked = !!state.settings.disableExternalExtraction;
@@ -6232,6 +6276,7 @@ async function init() {
     }
   }
   if (!restoreAppSession()) render();
+  maybeShowBackupReminder();
   if (!opened) {
     toast("Could not open browser storage. Your articles are unavailable.", { label: "Retry", fn: () => location.reload() });
   } else {

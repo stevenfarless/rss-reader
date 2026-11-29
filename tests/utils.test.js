@@ -302,3 +302,26 @@ test("initialsFor derives one or two letters from a feed title", () => {
   assert.equal(initialsFor(""), "?", "empty title gets a placeholder");
   assert.equal(initialsFor("a"), "A", "single letter");
 });
+
+const { backupReminderDue } = require("../utils.js");
+test("backupReminderDue: off (interval 0) is never due", () => {
+  const DAY = 86400000, now = Date.now();
+  const iso = ms => new Date(ms).toISOString();
+  assert.equal(backupReminderDue(null, 0, 0, now).due, false, "off, never backed up");
+  assert.equal(backupReminderDue(iso(now - 90 * DAY), 0, 0, now).due, false, "off, old backup");
+});
+test("backupReminderDue: never backed up is due when on", () => {
+  assert.deepEqual(backupReminderDue(null, 30, 0, Date.now()), { due: true, daysSince: null });
+});
+test("backupReminderDue: due once the interval has passed, not before", () => {
+  const DAY = 86400000, now = Date.now();
+  const iso = ms => new Date(ms).toISOString();
+  assert.deepEqual(backupReminderDue(iso(now - 31 * DAY), 30, 0, now), { due: true, daysSince: 31 });
+  assert.deepEqual(backupReminderDue(iso(now - 29 * DAY), 30, 0, now), { due: false, daysSince: 29 });
+  assert.equal(backupReminderDue(iso(now - 30 * DAY), 30, 0, now).due, true, "exactly at the interval");
+});
+test("backupReminderDue: snoozed reminders are not due until the snooze ends", () => {
+  const DAY = 86400000, now = Date.now();
+  assert.equal(backupReminderDue(null, 30, now + DAY, now).due, false, "snoozed");
+  assert.equal(backupReminderDue(null, 30, now - DAY, now).due, true, "snooze expired");
+});

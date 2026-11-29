@@ -390,6 +390,22 @@ function emptyStateFor(view, opts) {
 /* Retrieval providers (#266): the services a feed load can go
    through. Only these names are stored or shown — never a URL or
    request data — so diagnostics carry no sensitive content. */
+/* Backup reminders (#259): is a reminder due? intervalDays 0 means
+   off. Due when the interval has passed since the last successful
+   export (or there has never been one) and the reminder is not
+   currently snoozed. Returns { due, daysSince } where daysSince is
+   null when no backup has ever been exported. */
+function backupReminderDue(lastBackupISO, intervalDays, snoozedUntilMs, nowMs) {
+  if (!intervalDays || intervalDays <= 0) return { due: false, daysSince: null };
+  const now = nowMs || Date.now();
+  if (snoozedUntilMs && now < snoozedUntilMs) return { due: false, daysSince: null };
+  if (!lastBackupISO) return { due: true, daysSince: null };
+  const last = new Date(lastBackupISO).getTime();
+  if (isNaN(last)) return { due: true, daysSince: null };
+  const daysSince = Math.floor((now - last) / 86400000);
+  return { due: daysSince >= intervalDays, daysSince };
+}
+
 const VIA_LABELS = { feed: "Direct", wp: "WordPress API", proxy: "rss2json", allorigins: "AllOrigins" };
 function viaLabel(via) { return VIA_LABELS[via] || String(via || ""); }
 function formatAttempted(attempted) {
@@ -433,5 +449,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue };
 }
