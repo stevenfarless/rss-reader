@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.33";
+const APP_VERSION = "1.10.34";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -573,9 +573,9 @@ function saveFeeds() {
   schedulePush();
 }
 function saveFolders() { local(KF, state.folders); schedulePush(); }
-function saveTags() { local(KT, state.tags); }
-function saveSavedSearches() { local(KS, state.savedSearches); }
-function saveRules() { local(KR, state.rules); }
+function saveTags() { local(KT, state.tags); schedulePushCollections(); }
+function saveSavedSearches() { local(KS, state.savedSearches); schedulePushCollections(); }
+function saveRules() { local(KR, state.rules); schedulePushCollections(); }
 /* Folders come from the stored list plus any group a feed already has
    (e.g. from an OPML import), so imported folders never vanish. */
 function syncFolders() {
@@ -1742,9 +1742,10 @@ async function saveItems(feed, items) {
       read: old?.read || pendingRead.has(articleSyncKey({ canonical: old?.canonical || canonicalUrl(link), url: link, guid: x.guid || "" })) || false,
       readAt: old?.readAt || pendingRead.get(articleSyncKey({ canonical: old?.canonical || canonicalUrl(link), url: link, guid: x.guid || "" })) || null,
       saved: old?.saved || pendingSaved.has(articleSyncKey({ canonical: old?.canonical || canonicalUrl(link), url: link, guid: x.guid || "" })) || false,
-      queued: old?.queued || false, queueOrder: old?.queueOrder || 0,
+      queued: old?.queued || pendingQueue.has(articleSyncKey({ canonical: old?.canonical || canonicalUrl(link), url: link, guid: x.guid || "" })) || false,
+      queueOrder: old?.queueOrder || pendingQueue.get(articleSyncKey({ canonical: old?.canonical || canonicalUrl(link), url: link, guid: x.guid || "" })) || 0,
       snoozedUntil: old?.snoozedUntil || null,
-      tags: old?.tags || []
+      tags: old?.tags || pendingTags.get(articleSyncKey({ canonical: old?.canonical || canonicalUrl(link), url: link, guid: x.guid || "" })) || []
     };
     // Rules (#109) run on new arrivals only.
     if (!old) applyRules(feed, freshItem);
@@ -6509,6 +6510,7 @@ async function runMigration(mode) {
   try {
     if (mode === "upload") {
       await pushAllFeeds(); await pushSettings(true); await pushFolders(true);
+      await pushCollections(); await pushArticleState();
     } else if (mode === "download") {
       syncFromCloud = true;
       try {
@@ -6537,6 +6539,7 @@ async function runMigration(mode) {
       try { saveFeeds(); saveFolders(); syncFolders(); } finally { syncFromCloud = false; }
       render();
       await pushAllFeeds(); await pushSettings(true); await pushFolders(true);
+      await pushCollections(); await pushArticleState();
     }
     enableSync();
     setSyncStatus("synced");
@@ -6660,7 +6663,120 @@ function enableSync() {
       if (changed) { renderNav(); render(); }
     } finally { syncFromCloud = false; }
   }, () => setSyncStatus("error"));
-  syncUnsubs = [feedsUnsub, settingsUnsub, foldersUnsub, readStateUnsub, savedUnsub];
+  const queueUnsub = cloudColl("queue").onSnapshot(snap => {
+    if (!syncOn) return;
+    syncFromCloud = true;
+    try {
+      let changed = false;
+      snap.docChanges().forEach(change => {
+        const key = change.doc.id;
+        const d = change.doc.data() || {};
+        const item = state.items.find(x => articleSyncKey(x) === key);
+        if (change.type === "removed") {
+          if (item && item.queued) { item.queued = false; item.queueOrder = 0; put(item); changed = true; }
+          pendingQueue.delete(key);
+          queueCache.delete(key);
+        } else if (d.queued !== false) {
+          if (item) {
+            if (!item.queued || item.queueOrder !== (d.queueOrder || 0)) { item.queued = true; item.queueOrder = d.queueOrder || 0; put(item); changed = true; }
+            queueCache.set(key, JSON.stringify({ queued: true, queueOrder: d.queueOrder || 0 }));
+          } else {
+            pendingQueue.set(key, d.queueOrder || 0);
+          }
+        }
+      });
+      if (changed) { renderNav(); render(); }
+    } finally { syncFromCloud = false; }
+  }, () => setSyncStatus("error"));
+  const searchesUnsub = cloudColl("savedSearches").onSnapshot(snap => {
+    if (!syncOn) return;
+    syncFromCloud = true;
+    try {
+      let changed = false;
+      snap.docChanges().forEach(change => {
+        const d = change.doc.data() || {};
+        const id = change.doc.id;
+        if (change.type === "removed") {
+          const i = state.savedSearches.findIndex(s => s.id === id);
+          if (i >= 0) { state.savedSearches.splice(i, 1); changed = true; }
+          searchesCache.delete(id);
+        } else {
+          const { updatedAt, ...rest } = d;
+          const j = JSON.stringify(rest);
+          const i = state.savedSearches.findIndex(s => s.id === id);
+          if (i < 0) { state.savedSearches.push(rest); changed = true; }
+          else if (searchesCache.get(id) !== j) { state.savedSearches[i] = rest; changed = true; }
+          searchesCache.set(id, j);
+        }
+      });
+      if (changed) { saveSavedSearches(); render(); }
+    } finally { syncFromCloud = false; }
+  }, () => setSyncStatus("error"));
+  const rulesUnsub = cloudColl("rules").onSnapshot(snap => {
+    if (!syncOn) return;
+    syncFromCloud = true;
+    try {
+      let changed = false;
+      snap.docChanges().forEach(change => {
+        const d = change.doc.data() || {};
+        const id = change.doc.id;
+        if (change.type === "removed") {
+          const i = state.rules.findIndex(r => r.id === id);
+          if (i >= 0) { state.rules.splice(i, 1); changed = true; }
+          rulesCache.delete(id);
+        } else {
+          const { updatedAt, ...rest } = d;
+          const j = JSON.stringify(rest);
+          const i = state.rules.findIndex(r => r.id === id);
+          if (i < 0) { state.rules.push(rest); changed = true; }
+          else if (rulesCache.get(id) !== j) { state.rules[i] = rest; changed = true; }
+          rulesCache.set(id, j);
+        }
+      });
+      if (changed) { saveRules(); render(); }
+    } finally { syncFromCloud = false; }
+  }, () => setSyncStatus("error"));
+  const tagsUnsub = cloudColl("tags").onSnapshot(snap => {
+    if (!syncOn) return;
+    syncFromCloud = true;
+    try {
+      let changed = false;
+      snap.docChanges().forEach(change => {
+        const key = change.doc.id;
+        const d = change.doc.data() || {};
+        if (key === "main") {
+          if (change.type === "removed") { return; }
+          const at = d.updatedAt || 0;
+          const names = Array.isArray(d.names) ? d.names : [];
+          const j = JSON.stringify(names);
+          if (at > globalTagsMetaAt && globalTagsCache !== j) {
+            state.tags = [...new Set(names)].sort((a, b) => a.localeCompare(b));
+            saveTags(); syncTags();
+            globalTagsCache = j; globalTagsMetaAt = at;
+            changed = true;
+          }
+          return;
+        }
+        const item = state.items.find(x => articleSyncKey(x) === key);
+        if (change.type === "removed") {
+          if (item && (item.tags || []).length) { item.tags = []; put(item); changed = true; }
+          pendingTags.delete(key);
+          tagsCache.delete(key);
+        } else {
+          const tags = Array.isArray(d.tags) ? d.tags : [];
+          const j = JSON.stringify(tags);
+          if (item) {
+            if (JSON.stringify(item.tags || []) !== j) { item.tags = tags; put(item); changed = true; }
+            tagsCache.set(key, j);
+          } else {
+            pendingTags.set(key, tags);
+          }
+        }
+      });
+      if (changed) { renderNav(); render(); }
+    } finally { syncFromCloud = false; }
+  }, () => setSyncStatus("error"));
+  syncUnsubs = [feedsUnsub, settingsUnsub, foldersUnsub, readStateUnsub, savedUnsub, queueUnsub, searchesUnsub, rulesUnsub, tagsUnsub];
 }
 function disableSync() {
   syncOn = false;
@@ -6684,6 +6800,10 @@ function schedulePushArticleState() {
   clearTimeout(articlePushTimer);
   articlePushTimer = setTimeout(() => { pushArticleState().catch(() => setSyncStatus("error")); }, 1000);
 }
+let queueCache = new Map(); // syncKey -> JSON {queued, queueOrder}
+let tagsCache = new Map(); // syncKey -> JSON of tags array
+let pendingQueue = new Map(); // syncKey -> queueOrder
+let pendingTags = new Map(); // syncKey -> tags array
 async function pushArticleState() {
   if (!firebaseReady() || !fbUser) return;
   const now = Date.now();
@@ -6700,6 +6820,62 @@ async function pushArticleState() {
       if (x.saved) await cloudDoc("saved", key).set({ url: x.canonical || x.url, title: x.title || "", feedTitle: x.feedTitle || "", savedAt: now, updatedAt: now });
       else await cloudDoc("saved", key).delete().catch(() => {});
       savedCache.set(key, sj);
+    }
+    const qj = JSON.stringify({ queued: !!x.queued, queueOrder: x.queueOrder || 0 });
+    if (queueCache.get(key) !== qj) {
+      if (x.queued) await cloudDoc("queue", key).set({ url: x.canonical || x.url, title: x.title || "", queueOrder: x.queueOrder || 0, queuedAt: now, updatedAt: now });
+      else await cloudDoc("queue", key).delete().catch(() => {});
+      queueCache.set(key, qj);
+    }
+    const tj = JSON.stringify(x.tags || []);
+    if (tagsCache.get(key) !== tj) {
+      if ((x.tags || []).length) await cloudDoc("tags", key).set({ url: x.canonical || x.url, tags: x.tags || [], updatedAt: now });
+      else await cloudDoc("tags", key).delete().catch(() => {});
+      tagsCache.set(key, tj);
+    }
+  }
+}
+/* Cloud sync (#217, stage 3b): saved searches, rules, and the global
+   tag list. Each record has a stable id, so they sync per-record like
+   feeds. A deleted record deletes its cloud doc. */
+let searchesCache = new Map(); // id -> JSON
+let rulesCache = new Map(); // id -> JSON
+let globalTagsCache = "";
+let globalTagsMetaAt = 0;
+function schedulePushCollections() {
+  if (!syncOn || syncFromCloud) return;
+  clearTimeout(syncPushTimer);
+  syncPushTimer = setTimeout(() => {
+    setSyncStatus("syncing", "Syncing\u2026");
+    pushCollections().then(() => { if (syncOn) setSyncStatus("synced"); }).catch(() => setSyncStatus("error"));
+  }, 1000);
+}
+async function pushCollections() {
+  if (!firebaseReady() || !fbUser) return;
+  const now = Date.now();
+  await pushRecordCollection("savedSearches", state.savedSearches, searchesCache, now);
+  await pushRecordCollection("rules", state.rules, rulesCache, now);
+  const gj = JSON.stringify(state.tags);
+  if (globalTagsCache !== gj) {
+    await cloudDoc("tags", "main").set({ names: state.tags, updatedAt: now });
+    globalTagsCache = gj; globalTagsMetaAt = now;
+  }
+}
+async function pushRecordCollection(coll, records, cache, now) {
+  const seen = new Set();
+  for (const r of records) {
+    if (!r || typeof r.id !== "string") continue;
+    seen.add(r.id);
+    const j = JSON.stringify(r);
+    if (cache.get(r.id) !== j) {
+      await cloudDoc(coll, r.id).set({ ...r, updatedAt: now });
+      cache.set(r.id, j);
+    }
+  }
+  for (const id of [...cache.keys()]) {
+    if (!seen.has(id)) {
+      await cloudDoc(coll, id).delete().catch(() => {});
+      cache.delete(id);
     }
   }
 }
