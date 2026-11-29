@@ -45,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.23";
+const APP_VERSION = "1.10.24";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -2677,8 +2677,56 @@ const ttsBarHTML = x => {
   const active = tts && tts.itemId === x.id;
   const rate = state.settings.ttsRate || 1;
   const opt = v => `<option value="${v}"${rate === v ? " selected" : ""}>${v}×</option>`;
-  return `<div class="tts-bar" id="ttsBar"${active ? "" : " hidden"}><span>Listening</span><button type="button" data-tts="pause">${tts?.paused ? "Resume" : "Pause"}</button><button type="button" data-tts="stop">Stop</button><label>Speed <select id="ttsSpeed" aria-label="Reading speed">${opt(0.75)}${opt(1)}${opt(1.25)}${opt(1.5)}${opt(2)}</select></label><label>Voice <select id="ttsVoice" aria-label="Reading voice">${ttsVoiceOptions()}</select></label></div>`;
+  // Sleep timer (#254): wall-clock minutes from now — pausing the
+  // narration does not pause the timer. The remaining time is shown
+  // while a timer runs.
+  const sleepOpt = v => `<option value="${v}"${(tts?.sleepMinutes || 0) === v ? " selected" : ""}>${v === 0 ? "Off" : v + " min"}</option>`;
+  const sleepLeft = tts?.sleepUntil ? `<span id="ttsSleepLeft" title="Sleep timer keeps running while paused">${ttsSleepLeft()}</span>` : "";
+  return `<div class="tts-bar" id="ttsBar"${active ? "" : " hidden"}><span>Listening</span><button type="button" data-tts="pause">${tts?.paused ? "Resume" : "Pause"}</button><button type="button" data-tts="stop">Stop</button><label>Speed <select id="ttsSpeed" aria-label="Reading speed">${opt(0.75)}${opt(1)}${opt(1.25)}${opt(1.5)}${opt(2)}</select></label><label>Voice <select id="ttsVoice" aria-label="Reading voice">${ttsVoiceOptions()}</select></label><label>Sleep <select id="ttsSleep" aria-label="Sleep timer" title="Stop listening after this long. The timer keeps running while paused.">${sleepOpt(0)}${sleepOpt(5)}${sleepOpt(10)}${sleepOpt(15)}${sleepOpt(30)}${sleepOpt(45)}${sleepOpt(60)}</select></label>${sleepLeft}</div>`;
 };
+/* Remaining sleep time as M:SS, for the bar's countdown. */
+function ttsSleepLeft() {
+  if (!tts?.sleepUntil) return "";
+  const s = Math.max(0, Math.ceil((tts.sleepUntil - Date.now()) / 1000));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " left";
+}
+/* Set (or cancel) the sleep timer on the active session. Expiry stops
+   narration cleanly; the timer is cleared whenever playback stops, so
+   no timer outlives its session. */
+function setTTSSleep(minutes) {
+  if (!tts) return;
+  clearTTSSleep();
+  tts.sleepMinutes = minutes;
+  const bar = $("#ttsBar");
+  // The bar is rendered once when the article opens, so the countdown
+  // span is added/removed here instead of waiting for a re-render.
+  let left = $("#ttsSleepLeft");
+  if (!minutes) { if (left) left.remove(); updateTTSUI(); return; }
+  tts.sleepUntil = Date.now() + minutes * 60000;
+  if (bar && !left) {
+    left = document.createElement("span");
+    left.id = "ttsSleepLeft";
+    left.title = "Sleep timer keeps running while paused";
+    bar.appendChild(left);
+  }
+  if (left) left.textContent = ttsSleepLeft();
+  tts.sleepTimer = setTimeout(() => {
+    // Only the session that set the timer may be stopped by it.
+    if (tts) { stopTTS(); toast("Sleep timer finished — listening stopped."); }
+  }, minutes * 60000);
+  tts.sleepTick = setInterval(() => {
+    const el = $("#ttsSleepLeft");
+    if (el && tts?.sleepUntil) el.textContent = ttsSleepLeft();
+    else clearInterval(tts?.sleepTick);
+  }, 1000);
+  updateTTSUI();
+}
+function clearTTSSleep() {
+  if (!tts) return;
+  if (tts.sleepTimer) clearTimeout(tts.sleepTimer);
+  if (tts.sleepTick) clearInterval(tts.sleepTick);
+  tts.sleepTimer = null; tts.sleepTick = null; tts.sleepUntil = 0; tts.sleepMinutes = 0;
+}
 /* Voices arrive after the page loads; refresh the voice selector when
    they do, so a saved voice appears and the bar shows the voice in use. */
 function refreshTTSVoiceOptions() {
@@ -3051,8 +3099,8 @@ function startTTS(x) {
   }
   // Clear stale native speech queues even if app state was lost.
   try { speechSynthesis.cancel(); } catch {}
-  if (tts?.nextTimer) clearTimeout(tts.nextTimer);
-  tts = { itemId: x.id, chunks, index: 0, paused: false, nextTimer: null };
+  if (tts) { if (tts.sleepTimer) clearTimeout(tts.sleepTimer); if (tts.sleepTick) clearInterval(tts.sleepTick); if (tts.nextTimer) clearTimeout(tts.nextTimer); }
+  tts = { itemId: x.id, chunks, index: 0, paused: false, nextTimer: null, sleepTimer: null, sleepTick: null, sleepUntil: 0, sleepMinutes: 0 };
   speakChunk();
 }
 function pauseTTS() {
@@ -3078,6 +3126,12 @@ function resumeTTS() {
 }
 function stopTTS() {
   const session = tts;
+  if (session) {
+    if (session.sleepTimer) clearTimeout(session.sleepTimer);
+    if (session.sleepTick) clearInterval(session.sleepTick);
+  }
+  const left = $("#ttsSleepLeft");
+  if (left) left.remove();
   tts = null;
   if (session?.nextTimer) clearTimeout(session.nextTimer);
   try { speechSynthesis.cancel(); } catch {}
@@ -5663,6 +5717,9 @@ function bind() {
     if (e.target.id === "ttsVoice") {
       state.settings.ttsVoice = e.target.value || "";
       local(S, state.settings);
+    }
+    if (e.target.id === "ttsSleep") {
+      setTTSSleep(Number(e.target.value) || 0);
     }
   });
   if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", refreshTTSVoiceOptions);
