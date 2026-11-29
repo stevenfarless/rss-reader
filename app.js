@@ -45,13 +45,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.18";
+const APP_VERSION = "1.10.19";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false }
+  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -504,6 +504,7 @@ function validateSettings(d) {
   if (typeof d.backgroundSync === "boolean") next.backgroundSync = d.backgroundSync;
   if (typeof d.notifyNew === "boolean") next.notifyNew = d.notifyNew;
   if (typeof d.disableExternalExtraction === "boolean") next.disableExternalExtraction = d.disableExternalExtraction;
+  if (typeof d.blockExternalImages === "boolean") next.blockExternalImages = d.blockExternalImages;
   if (typeof d.sidebarCollapsed === "boolean") next.sidebarCollapsed = d.sidebarCollapsed;
   if (typeof d.sidebarWidth === "number" && d.sidebarWidth >= 180 && d.sidebarWidth <= 420) next.sidebarWidth = d.sidebarWidth;
   if (typeof d.listWidth === "number" && d.listWidth >= 280 && d.listWidth <= 640) next.listWidth = d.listWidth;
@@ -738,6 +739,7 @@ function readSettingsFromDialog() {
     cardExcerpt: $("#cardExcerptSelect").value, cardImage: $("#cardImageToggle").checked,
     backgroundSync: $("#backgroundSyncToggle").checked, notifyNew: $("#notifyNewToggle").checked,
     disableExternalExtraction: $("#disableExternalExtractionToggle").checked,
+    blockExternalImages: $("#blockExternalImagesToggle").checked,
     shortcutCoaching: $("#shortcutCoachingToggle").checked,
     shortcutCoachingExplicit: true,
     shortcutBar: $("#shortcutBarToggle").checked,
@@ -2240,7 +2242,7 @@ function renderList() {
     // a known-failed favicon falls back to the initials badge (#274).
     const srcFeedObj = srcFeed;
     const fav = srcFeedObj ? feedFaviconURL(srcFeedObj) : (() => { try { const u = new URL(x.url).origin + "/favicon.ico"; return failedFavicons().has(u) ? "" : u; } catch { return ""; } })();
-    const thumb = feedCardImage(srcFeed) && x.image ? `<img class="article-thumb" src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+    const thumb = feedCardImage(srcFeed) && x.image && !state.settings.blockExternalImages ? `<img class="article-thumb" src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">` : "";
     const rt = readingTimeText(x);
     const snoozeNote = state.view === "snoozed" && x.snoozedUntil ? ` · <span>Snoozed until ${esc(fmtDateTime(new Date(x.snoozedUntil)))}</span>` : "";
     const cardMark = fav
@@ -2563,6 +2565,34 @@ async function loadFullText(item) {
    excerpt with W (or the More menu). In-memory only: the fetched full
    text stays stored on the item, so toggling back on is instant. */
 const fullOffIds = new Set();
+/* Per-article image override (#265): ids the user explicitly loaded
+   images for in this session. In-memory only — a reload re-blocks
+   them, so the override is temporary unless the setting changes. */
+const imagesAllowedIds = new Set();
+/* Strip the request-making attributes off every image in a root
+   element, keeping the URLs in data attributes so a per-article
+   "Load images" can restore them. Returns how many were blocked. */
+function blockImages(root) {
+  let n = 0;
+  for (const im of root.querySelectorAll("img")) {
+    const src = im.getAttribute("src");
+    if (src) { im.setAttribute("data-blocked-src", src); im.removeAttribute("src"); n++; }
+    else if (im.getAttribute("data-blocked-src")) { n++; }
+    const srcset = im.getAttribute("srcset");
+    if (srcset) { im.setAttribute("data-blocked-srcset", srcset); im.removeAttribute("srcset"); }
+    im.classList.add("blocked-img");
+  }
+  return n;
+}
+function restoreImages(root) {
+  for (const im of root.querySelectorAll("img.blocked-img")) {
+    const src = im.getAttribute("data-blocked-src");
+    if (src) im.setAttribute("src", src);
+    const srcset = im.getAttribute("data-blocked-srcset");
+    if (srcset) im.setAttribute("srcset", srcset);
+    im.classList.remove("blocked-img");
+  }
+}
 const loadingFullTextIds = new Set();
 /* Whether the reader is showing fetched full text, and whether the feed
    content already IS the full article (nothing to load or toggle). */
@@ -2762,13 +2792,43 @@ function renderReader(x) {
     const hero = document.createElement("p");
     hero.className = "reader-hero";
     const img = document.createElement("img");
-    img.src = heroSrc;
+    // Setting src on a detached img still starts the request, so a
+    // blocked hero keeps its URL in a data attribute instead.
+    if (state.settings.blockExternalImages && !imagesAllowedIds.has(x.id)) {
+      img.setAttribute("data-blocked-src", heroSrc);
+      img.classList.add("blocked-img");
+    } else {
+      img.src = heroSrc;
+    }
     img.alt = "";
     img.loading = "lazy";
     hero.appendChild(img);
     bodyToUse.prepend(hero);
   }
   bodyEl.append(...bodyToUse.childNodes);
+  // External images (#265): when blocking is on, strip the images'
+  // request attributes so nothing is fetched, and offer a per-article
+  // override. The stored content keeps its URLs, so this only affects
+  // what is displayed.
+  let blockedCount = 0;
+  if (state.settings.blockExternalImages && !imagesAllowedIds.has(x.id)) {
+    blockedCount = blockImages(bodyEl);
+    if (blockedCount) {
+      const bar = document.createElement("p");
+      bar.className = "blocked-images-bar";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quiet";
+      btn.textContent = `Load images (${blockedCount} blocked)`;
+      btn.onclick = () => {
+        imagesAllowedIds.add(x.id);
+        restoreImages(bodyEl);
+        bar.remove();
+      };
+      bar.appendChild(btn);
+      bodyEl.prepend(bar);
+    }
+  }
   // Highlights (#116): mark the saved passages back into the text.
   applyHighlights(bodyEl, highlightsFor(x.id));
   $("#reader").classList.add("open");
@@ -4289,6 +4349,7 @@ function showSettings() {
   $("#backgroundSyncToggle").checked = !!state.settings.backgroundSync;
   $("#notifyNewToggle").checked = !!state.settings.notifyNew;
   $("#disableExternalExtractionToggle").checked = !!state.settings.disableExternalExtraction;
+  $("#blockExternalImagesToggle").checked = !!state.settings.blockExternalImages;
   $("#shortcutCoachingToggle").checked = !!state.settings.shortcutCoaching;
   $("#shortcutBarToggle").checked = state.settings.shortcutBar !== false;
   $("#retentionDaysSelect").value = String(state.settings.retentionDays || 0);

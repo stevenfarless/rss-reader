@@ -1372,3 +1372,67 @@ test("blocking third-party extraction sends no requests to reader services", asy
   // The reader still shows the feed summary, not full text.
   await expect(page.locator(".reader-body")).toContainText("The feed summary.");
 });
+
+test("blocking external images prevents requests until the per-article override", async ({ page }) => {
+  await page.goto("/");
+  // Count requests for the article's images.
+  let imageHits = 0;
+  await page.route("**/example.test/*.jpg", async route => { imageHits++; await route.abort(); });
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "image-article", feedId: "image-feed", feedTitle: "Image Feed",
+        title: "Image article", url: "https://example.test/image-article",
+        guid: "image-article", canonical: "https://example.test/image-article",
+        summary: "Text with a picture.", content: '<p>Text with a picture.</p><p><img src="https://example.test/pic.jpg" alt="a picture"></p>', author: "Tester",
+        published: now, image: "https://example.test/thumb.jpg", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "image-feed", url: "https://example.test/feed.xml", title: "Image Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    const settings = JSON.parse(localStorage.getItem("rss-reader.settings.v1") || "{}");
+    settings.blockExternalImages = true;
+    localStorage.setItem("rss-reader.settings.v1", JSON.stringify(settings));
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Image article");
+  // No thumbnail request in the list while blocking is on.
+  expect(imageHits).toBe(0);
+  expect(await page.locator(".article-thumb").count()).toBe(0);
+  await page.locator('[data-item="image-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Image article");
+  // The text is there, the image was never requested, and the override
+  // button names how many were blocked.
+  await expect(page.locator(".reader-body")).toContainText("Text with a picture.");
+  expect(imageHits).toBe(0);
+  await expect(page.locator(".blocked-images-bar")).toContainText("Load images (1 blocked)");
+  expect(await page.locator(".reader-body img").count()).toBe(1);
+  // The per-article override loads just this article's images.
+  const imageRequest = page.waitForRequest("**/example.test/pic.jpg");
+  await page.locator(".blocked-images-bar button").click();
+  await imageRequest;
+  await page.waitForFunction(() => {
+    const imgs = document.querySelectorAll(".reader-body img");
+    return imgs.length === 1 && imgs[0].getAttribute("src") === "https://example.test/pic.jpg";
+  });
+  expect(imageHits).toBe(1);
+  await expect(page.locator(".blocked-images-bar")).toHaveCount(0);
+  // The setting persisted and the checkbox reflects it.
+  await page.locator("#settings").click();
+  await expect(page.locator("#blockExternalImagesToggle")).toBeChecked();
+  await page.locator("#settingsDialog .x").click();
+});
