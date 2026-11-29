@@ -2314,3 +2314,83 @@ test("Sync: queue, saved searches, rules, and tags push to the cloud; a remote q
   }), syncKey2);
   await expect(page.locator("#queueCount")).toHaveText("2");
 });
+
+test("Sync: notes and highlights push to the cloud; a remote note appears locally", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.addInitScript(() => {
+    const feeds = [
+      { id: "feed-a", url: "https://example.com/a.xml", title: "Feed A", site: "https://example.com", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+    ];
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify(feeds));
+  });
+  await page.goto("/");
+  // Seed two articles into IndexedDB, then reload once so the app loads them.
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("rss-reader-cache");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const tx = db.transaction("items", "readwrite");
+    const store = tx.objectStore("items");
+    for (const n of [1, 2]) {
+      store.put({
+        id: "feed-a|https://example.com/article-" + n, feedId: "feed-a", feedTitle: "Feed A",
+        title: "Article " + (n === 1 ? "One" : "Two"), url: "https://example.com/article-" + n, guid: "https://example.com/article-" + n,
+        canonical: "https://example.com/article-" + n, summary: "Article " + n + ".", content: "<p>Article " + n + " is worth reading.</p>",
+        author: "", published: new Date().toISOString(), image: "", enclosure: null,
+        read: false, readAt: null, saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: [],
+      });
+    }
+    await new Promise((resolve) => { tx.oncomplete = resolve; });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Article One");
+  // Sign in and upload (local has 1 feed; cloud is empty).
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#syncDialog")).toBeVisible();
+  await page.locator("#syncUpload").click();
+  await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+  // Close Settings and open Article One.
+  await page.locator("#settingsDialog .x").click();
+  await page.locator('[data-item="feed-a|https://example.com/article-1"]').click();
+  await expect(page.locator("#reader")).toContainText("Article One");
+  // Add a note to Article One.
+  await page.locator('[data-reader="note"]').click();
+  await expect(page.locator("#articleNoteDialog")).toBeVisible();
+  await page.locator("#articleNoteText").fill("Test note for sync.");
+  await page.locator("#articleNoteSave").click();
+  await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/notes").length)).toBe(1);
+  // Highlight a passage in Article One.
+  await page.evaluate(() => {
+    const p = document.querySelector("#body p");
+    const range = document.createRange();
+    range.selectNodeContents(p);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  });
+  await expect(page.locator("#hlBtn")).toBeVisible();
+  await page.locator("#hlBtn").click();
+  await expect(page.locator("#hlDialog")).toBeVisible();
+  await expect(page.locator("#hlQuote")).toContainText("worth reading");
+  await page.locator("#hlSave").click();
+  await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/highlights").length)).toBe(1);
+  // A remote note for Article Two appears locally.
+  const syncKey2 = await page.evaluate(() => {
+    const s = "https://example.com/article-2";
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h + ":" + s.length;
+  });
+  await page.evaluate((k) => window.__cloud.set("users/u1/notes/" + k, {
+    url: "https://example.com/article-2", note: "Remote note.", updatedAt: Date.now(),
+  }), syncKey2);
+  await expect.poll(() => page.evaluate(() => {
+    const notes = JSON.parse(localStorage.getItem("rss-reader.notes.v1") || "{}");
+    return notes["feed-a|https://example.com/article-2"] || "";
+  })).toBe("Remote note.");
+});
