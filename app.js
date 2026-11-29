@@ -45,13 +45,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.24";
+const APP_VERSION = "1.10.25";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false }
+  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -494,6 +494,7 @@ function validateSettings(d) {
   const lh = pick("#lineHeightSelect", d.lineHeight); if (lh) next.lineHeight = lh;
   if (typeof d.ttsRate === "number" && d.ttsRate >= 0.5 && d.ttsRate <= 2) next.ttsRate = d.ttsRate;
   if (typeof d.ttsVoice === "string") next.ttsVoice = d.ttsVoice;
+  if (typeof d.ttsMarkRead === "boolean") next.ttsMarkRead = d.ttsMarkRead;
   const prog = pick("#progressSelect", d.progressPosition); if (prog) next.progressPosition = prog;
   const mbar = pick("#mobileBarSelect", d.mobileReaderBar); if (mbar) next.mobileReaderBar = mbar;
   const preset = pick("#shortcutPresetSelect", d.shortcutPreset); if (preset) next.shortcutPreset = preset;
@@ -732,6 +733,8 @@ function readSettingsFromDialog() {
     theme: $("#themeSelect").value, width: $("#widthSelect").value, size: $("#sizeSelect").value,
     readerFont: $("#fontSelect").value, lineHeight: $("#lineHeightSelect").value,
     ttsRate: state.settings.ttsRate || 1,
+    ttsVoice: state.settings.ttsVoice || "",
+    ttsMarkRead: $("#ttsMarkReadToggle").checked,
     hideDuplicates: $("#hideDuplicatesToggle").checked,
     progressPosition: $("#progressSelect").value,
     mobileReaderBar: $("#mobileBarSelect").value,
@@ -3049,6 +3052,11 @@ function updateTTSUI() {
 function speakChunk() {
   if (!tts || tts.paused) return;
   if (tts.index >= tts.chunks.length) {
+    const session = tts;
+    if (state.settings.ttsMarkRead) {
+      const x = state.items.find(i => i.id === session.itemId);
+      if (x && !x.read) { x.read = true; x.readAt = Date.now(); put(x); renderNav(); }
+    }
     stopTTS();
     toast("Finished reading.");
     return;
@@ -4493,6 +4501,7 @@ function showSettings() {
   $("#cardExcerptSelect").value = state.settings.cardExcerpt || "full";
   $("#cardImageToggle").checked = state.settings.cardImage !== false;
   $("#hideDuplicatesToggle").checked = state.settings.hideDuplicates !== false;
+  $("#ttsMarkReadToggle").checked = !!state.settings.ttsMarkRead;
   $("#backgroundSyncToggle").checked = !!state.settings.backgroundSync;
   $("#notifyNewToggle").checked = !!state.settings.notifyNew;
   $("#disableExternalExtractionToggle").checked = !!state.settings.disableExternalExtraction;

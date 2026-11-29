@@ -1685,3 +1685,96 @@ test("TTS sleep timer stops listening at expiry and can be cancelled", async ({ 
   await expect(page.locator("#toast")).toContainText("Sleep timer finished");
   await expect(page.locator("#ttsSleepLeft")).toHaveCount(0);
 });
+
+test("TTS marks an article read only when narration reaches the end", async ({ page }) => {
+  await page.addInitScript(() => {
+    const voices = [{ name: "Test Voice", lang: "en-US" }];
+    const synth = {
+      getVoices: () => voices,
+      speak: utterance => setTimeout(() => utterance.onend && utterance.onend(), 10),
+      cancel: () => {}, pause: () => {}, resume: () => {},
+      get speaking() { return false; },
+      addEventListener: () => {}
+    };
+    Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) { this.text = text; this.rate = 1; this.voice = null; this.onend = null; this.onerror = null; }
+    };
+  });
+  const seed = async (id, title, body, markRead) => {
+    await page.evaluate(async ({ id, title, body, markRead }) => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("rss-reader-cache");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const now = new Date().toISOString();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("items", "readwrite");
+        tx.objectStore("items").put({
+          id, feedId: "mr-feed", feedTitle: "Mark Read Feed",
+          title, url: "https://example.test/" + id,
+          guid: id, canonical: "https://example.test/" + id,
+          summary: "Short.", content: body, author: "",
+          published: now, image: "", enclosure: "", read: false, readAt: null,
+          saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+        });
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+        id: "mr-feed", url: "https://example.test/feed.xml", title: "Mark Read Feed",
+        site: "https://example.test/", added: now, lastAttempt: Date.now(),
+        lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+      }]));
+      const settings = JSON.parse(localStorage.getItem("rss-reader.settings.v1") || "{}");
+      settings.ttsMarkRead = markRead;
+      localStorage.setItem("rss-reader.settings.v1", JSON.stringify(settings));
+      db.close();
+    }, { id, title, body, markRead });
+  };
+  const readState = async id => page.evaluate(async id => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const item = await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readonly");
+      const req = tx.objectStore("items").get(id);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return !!item?.read;
+  }, id);
+  await page.goto("/");
+  // Completion with the setting on marks the article read. Opening it
+  // marks it read first, so mark it unread, then listen to the end.
+  await seed("mr-short", "Short listen", "<p>A short paragraph to listen to.</p>", true);
+  await page.reload();
+  await page.locator('[data-item="mr-short"]').click();
+  await page.locator('[data-reader="read"]').click();
+  await expect.poll(() => readState("mr-short")).toBe(false);
+  await page.locator('[data-reader="listen"]').click();
+  await expect(page.locator("#toast")).toContainText("Finished reading.", { timeout: 10000 });
+  await expect.poll(() => readState("mr-short")).toBe(true);
+  // Stopping early leaves it unread, even with the setting on.
+  await seed("mr-long", "Long listen", "<p>" + "A long paragraph to listen to. ".repeat(400) + "</p>", true);
+  await page.reload();
+  await page.locator('[data-item="mr-long"]').click();
+  await page.locator('[data-reader="read"]').click();
+  await page.locator('[data-reader="listen"]').click();
+  await expect(page.locator("#ttsBar")).toBeVisible();
+  await page.locator('[data-tts="pause"]').click();
+  await page.locator('[data-tts="stop"]').click();
+  await expect.poll(() => readState("mr-long")).toBe(false);
+  // With the setting off, finishing leaves it unread.
+  await seed("mr-off", "Off listen", "<p>A short paragraph to listen to.</p>", false);
+  await page.reload();
+  await page.locator('[data-item="mr-off"]').click();
+  await page.locator('[data-reader="read"]').click();
+  await page.locator('[data-reader="listen"]').click();
+  await expect(page.locator("#toast")).toContainText("Finished reading.", { timeout: 10000 });
+  await expect.poll(() => readState("mr-off")).toBe(false);
+});
