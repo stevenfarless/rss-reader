@@ -1973,3 +1973,33 @@ test("Mobile sidebar scrolls as a whole (feed list is not a nested scroller)", a
   });
   expect(feedsNested).toBe(false);
 });
+
+test("Mobile sidebar last feed is not cut off by the bottom navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const now = new Date().toISOString();
+    const feeds = Array.from({ length: 20 }, (_, i) => ({
+      id: "mfeed-" + i, url: "https://example.test/feed" + i + ".xml",
+      title: "Mobile Feed " + (i + 1), site: "https://example.test/",
+      added: now, lastAttempt: Date.now(), lastSuccess: Date.now(),
+      error: "", via: "direct", wpRoot: "", group: ""
+    }));
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify(feeds));
+  });
+  await page.reload();
+  await page.locator("#menu").click();
+  await expect(page.locator("#sidebar.open")).toBeVisible();
+  const sidebar = page.locator("#sidebar");
+  // Scroll the drawer to the very bottom.
+  await sidebar.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  // The last feed row must sit fully above the bottom navigation bar.
+  const boxes = await page.evaluate(() => {
+    const rows = document.querySelectorAll("#feeds .feed-row");
+    const last = rows[rows.length - 1].getBoundingClientRect();
+    const nav = document.querySelector("#mobileNavigation").getBoundingClientRect();
+    return { lastBottom: last.bottom, navTop: nav.top, lastTitle: rows[rows.length - 1].textContent.trim() };
+  });
+  expect(boxes.lastTitle).toContain("Mobile Feed 20");
+  expect(boxes.lastBottom).toBeLessThanOrEqual(boxes.navTop);
+});
