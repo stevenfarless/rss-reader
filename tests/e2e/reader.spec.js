@@ -977,3 +977,103 @@ test("mobile reader ignores vertical scrolling and left-edge navigation gestures
   });
   await expect(reader).toHaveClass(/open/);
 });
+
+
+test("reading position is saved and restored, and a changed article starts at the top", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const longBody = Array.from({ length: 60 }, (_, i) => `<p>Paragraph ${i + 1} of a long deterministic article for reading-position testing.</p>`).join("");
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "long-article",
+        feedId: "fixture-feed",
+        title: "Long Article",
+        url: "https://example.test/long",
+        published: new Date().toISOString(),
+        content: longBody,
+        summary: "A long article.",
+        read: false, saved: false, queued: false, queueOrder: 0, tags: []
+      });
+      tx.objectStore("items").put({
+        id: "short-article",
+        feedId: "fixture-feed",
+        title: "Short Article",
+        url: "https://example.test/short",
+        published: new Date().toISOString(),
+        content: "A short article.",
+        summary: "A short article.",
+        read: false, saved: false, queued: false, queueOrder: 0, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "fixture-feed",
+      url: "https://example.test/feed.xml",
+      title: "Fixture Feed",
+      site: "https://example.test/",
+      added: new Date().toISOString(),
+      lastAttempt: Date.now(),
+      lastSuccess: Date.now(),
+      error: "",
+      via: "direct",
+      wpRoot: "",
+      group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Long Article");
+  await page.locator('[data-item="long-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Long Article");
+  // Scroll partway down and let the debounced save (500ms) fire.
+  await page.evaluate(() => { document.querySelector("#reader").scrollTop = 400; });
+  await page.waitForTimeout(700);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.readingPositions.v1") || "{}"));
+  expect(saved["long-article"]?.scrollTop).toBeGreaterThan(0);
+  // Switch to another article, then back: the saved position is restored.
+  await page.locator('[data-item="short-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Short Article");
+  await page.locator('[data-item="long-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Long Article");
+  const restored = await page.evaluate(() => document.querySelector("#reader").scrollTop);
+  expect(restored).toBeGreaterThan(0);
+  // "Start from beginning" clears the position and scrolls to the top.
+  await expect(page.locator("[data-reader-restart]")).toBeVisible();
+  await page.locator("[data-reader-restart]").click();
+  expect(await page.evaluate(() => document.querySelector("#reader").scrollTop)).toBe(0);
+  const cleared = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.readingPositions.v1") || "{}"));
+  expect(cleared["long-article"]).toBeUndefined();
+  // A changed article body makes the saved position stale.
+  await page.evaluate(() => { document.querySelector("#reader").scrollTop = 400; });
+  await page.waitForTimeout(700);
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      const req = tx.objectStore("items").get("long-article");
+      req.onsuccess = () => {
+        const item = req.result;
+        item.content = "<p>Completely different replacement text.</p>";
+        tx.objectStore("items").put(item);
+      };
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await page.locator('[data-item="long-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Long Article");
+  expect(await page.evaluate(() => document.querySelector("#reader").scrollTop)).toBe(0);
+});

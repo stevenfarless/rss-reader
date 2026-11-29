@@ -45,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.12";
+const APP_VERSION = "1.10.13";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -965,6 +965,43 @@ function bindSplitters() {
     }
     renderShortcutBar();
   });
+}
+
+/* Reading position (#256): where the user stopped in each article,
+   keyed by article id. The value carries the scroll offset and a hash
+   of the article body, so a position is only restored when the content
+   is the same one it was saved against. */
+const RP = "rss-reader.readingPositions.v1";
+let readingPositionsCache = null;
+function readingPositions() {
+  if (readingPositionsCache) return readingPositionsCache;
+  try { readingPositionsCache = JSON.parse(localStorage.getItem(RP) || "{}") || {}; } catch { readingPositionsCache = {}; }
+  return readingPositionsCache;
+}
+function saveReadingPositionNow() {
+  const id = state.selected;
+  if (!id) return;
+  const reader = $("#reader");
+  if (!reader || !reader.dataset.openId || reader.dataset.openId !== id) return;
+  const x = state.items.find(i => i.id === id);
+  if (!x) return;
+  const pos = readingPositions();
+  // Do not store a position at the very top (nothing to resume), and
+  // drop the entry once the article is finished (scrolled to the end).
+  const max = reader.scrollHeight - reader.clientHeight;
+  if (reader.scrollTop <= 0 || (max > 0 && reader.scrollTop >= max - 2)) { delete pos[id]; }
+  else pos[id] = { scrollTop: Math.round(reader.scrollTop), hash: contentHash(readerBodyHTML(x).body), savedAt: Date.now() };
+  try { localStorage.setItem(RP, JSON.stringify(pos)); } catch {}
+}
+let readingPositionTimer = null;
+function scheduleReadingPositionSave() {
+  clearTimeout(readingPositionTimer);
+  readingPositionTimer = setTimeout(saveReadingPositionNow, 500);
+}
+function clearReadingPosition(id) {
+  const pos = readingPositions();
+  delete pos[id || state.selected];
+  try { localStorage.setItem(RP, JSON.stringify(pos)); } catch {}
 }
 
 /* Reading progress (#92): thin bar at the bottom of the reader, filled
@@ -2550,6 +2587,9 @@ async function unsnoozeItem(x) {
   toast("Back in your lists.");
 }
 function renderReader(x) {
+  // Switching articles saves where the reader stopped in the outgoing
+  // one (#256) before its scroll position is replaced.
+  if (state.selected && state.selected !== x.id) saveReadingPositionNow();
   // Re-rendering the same article (a save/read toggle, a tag change)
   // must not stop playback: only stop TTS when the article changes.
   if (tts?.itemId !== x.id) stopTTS();
@@ -2665,10 +2705,39 @@ function renderReader(x) {
   applyHighlights(bodyEl, highlightsFor(x.id));
   $("#reader").classList.add("open");
   document.body.classList.add("reader-open");
-  // A fresh article starts at the top; a re-render of the same article
-  // (a save/read toggle, a tag change) keeps its scroll position.
+  // A fresh article restores where the reader stopped (#256), when
+  // the saved position still matches this article's content; a
+  // re-render of the same article (a save/read toggle, a tag change)
+  // keeps its scroll position. Otherwise it starts at the top.
   $("#reader").dataset.openId = x.id;
-  $("#reader").scrollTop = wasOpen ? prevScroll : 0;
+  let restoredPosition = false;
+  if (wasOpen) {
+    $("#reader").scrollTop = prevScroll;
+  } else {
+    const saved = readingPositions()[x.id];
+    const maxScroll = $("#reader").scrollHeight - $("#reader").clientHeight;
+    const target = resolveReadingPosition(saved, contentHash(body), maxScroll);
+    if (target != null) { $("#reader").scrollTop = target; restoredPosition = true; }
+    else $("#reader").scrollTop = 0;
+  }
+  $("#reader").dataset.restoredPosition = restoredPosition ? "1" : "";
+  // A restored position (#256) gets a clear way back to the beginning:
+  // the button clears the saved position and scrolls to the top.
+  if (restoredPosition) {
+    // Pinned to the top of the reader pane (sticky), not inside the
+    // article header — the header scrolls away, and a reader at a
+    // restored deep position could not reach the button otherwise.
+    const reader = $("#reader");
+    if (reader && !reader.querySelector("[data-reader-restart]")) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "reader-restart";
+      b.setAttribute("data-reader-restart", "");
+      b.title = "Start from the beginning (clears the saved position)";
+      b.textContent = "↟ Start from beginning";
+      reader.insertBefore(b, reader.firstChild);
+    }
+  }
   updateReadProgress();
   bindAudioPlayer(x);
   // Restore a playing episode across the re-render (see above): the
@@ -3093,6 +3162,7 @@ function closeReader() {
   document.body.classList.remove("focus-mode", "reader-open");
   updateFocusButton();
   stopTTS();
+  saveReadingPositionNow();
   const wasOpen = $("#reader").classList.contains("open") || !!state.selected;
   $("#reader").classList.remove("open");
   delete $("#reader").dataset.openId;
@@ -5284,6 +5354,18 @@ function bind() {
   $("#removeQueue").onclick = removeVisibleFromQueue;
   bindSplitters();
   $("#reader").addEventListener("scroll", updateReadProgress, { passive: true });
+  // Reading position (#256): save where the reader stopped, debounced
+  // so a scroll does not write on every frame.
+  $("#reader").addEventListener("scroll", scheduleReadingPositionSave, { passive: true });
+  // "Start from beginning" (#256): clear the saved position for the
+  // open article and scroll back to the top.
+  $("#reader").addEventListener("click", e => {
+    const b = e.target.closest("[data-reader-restart]");
+    if (!b) return;
+    clearReadingPosition();
+    $("#reader").scrollTop = 0;
+    b.remove();
+  });
   // Highlights (#116): the button follows the selection in the article
   // body, and hides when the reader scrolls (its position is by
   // viewport, so a scroll would leave it in the wrong place).
