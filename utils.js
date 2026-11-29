@@ -323,6 +323,28 @@ function isShortcutCoachPointerEvent(event, activation, now = Date.now(), maxAge
   );
 }
 
+/* Reading position (#256): a cheap deterministic hash of an
+   article's body text, so a saved scroll position can be ignored when
+   the content changed substantially. */
+function contentHash(text) {
+  const s = String(text || "");
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h + ":" + s.length;
+}
+
+/* Reading position (#256): decide whether a saved scroll position is
+   still usable for the article now open. Returns the scrollTop to
+   restore, or null to start at the top. A position is stale when
+   there is none, when the content hash differs (the article changed),
+   or when there is nothing scrollable; a position past the end (the
+   article shrank) is clamped to the end instead of discarded. */
+function resolveReadingPosition(saved, currentHash, maxScroll) {
+  if (!saved || typeof saved.scrollTop !== "number" || saved.hash !== currentHash) return null;
+  if (!(maxScroll > 0)) return null;
+  return Math.min(Math.max(0, saved.scrollTop), maxScroll);
+}
+
 /* Failure classification (#250): turn a fetch/parsing failure into
    a plain-language message that names the category when the browser
    can tell (timeout, CORS/network, HTTP status, no feed link,
@@ -353,5 +375,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition };
 }

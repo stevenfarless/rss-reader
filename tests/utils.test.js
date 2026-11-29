@@ -3,7 +3,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS,
   isInactiveFeed,
-  classifyError
+  classifyError,
+  contentHash,
+  resolveReadingPosition
 } = require("../utils.js");
 
 test("normalizeFeedUrl adds https to a bare address and upgrades http", () => {
@@ -243,4 +245,17 @@ test("classifyError names the failure category when the browser can tell", () =>
   assert.equal(classifyError(new Error("not a supported feed format"), false), "not a supported feed format", "unsupported format passes through");
   assert.equal(classifyError(new Error("something odd"), false), "something odd", "unknown errors pass through without a false category");
   assert.equal(classifyError(null, false), "Could not load this feed.", "empty error gets a generic message");
+});
+
+test("resolveReadingPosition restores only a matching, in-range position", () => {
+  const hash = contentHash("hello world");
+  assert.equal(resolveReadingPosition({ scrollTop: 120, hash }, hash, 500), 120, "matching hash restores");
+  assert.equal(resolveReadingPosition({ scrollTop: 900, hash }, hash, 500), 500, "past the end clamps to the end");
+  assert.equal(resolveReadingPosition({ scrollTop: 120, hash }, contentHash("different text"), 500), null, "changed content is stale");
+  assert.equal(resolveReadingPosition(null, hash, 500), null, "no saved position starts at top");
+  assert.equal(resolveReadingPosition({ scrollTop: 120 }, hash, 500), null, "a position without a hash is stale");
+  assert.equal(resolveReadingPosition({ scrollTop: 120, hash }, hash, 0), null, "nothing scrollable starts at top");
+  assert.equal(resolveReadingPosition({ scrollTop: -5, hash }, hash, 500), 0, "negative position clamps to top");
+  assert.equal(contentHash("abc"), contentHash("abc"), "hash is deterministic");
+  assert.notEqual(contentHash("abc"), contentHash("abd"), "different text hashes differently");
 });
