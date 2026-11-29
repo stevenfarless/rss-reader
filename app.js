@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.34";
+const APP_VERSION = "1.10.35";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -149,6 +149,7 @@ function getArticleNote(id) { return articleNotes[id] || ""; }
 function setArticleNote(id, text) {
   if (text && text.trim()) articleNotes[id] = text.trim(); else delete articleNotes[id];
   try { localStorage.setItem(NK, JSON.stringify(articleNotes)); } catch {}
+  schedulePushNotesHighlights();
 }
 function articleNoteHTML(x) {
   const note = getArticleNote(x.id);
@@ -1750,6 +1751,20 @@ async function saveItems(feed, items) {
     // Rules (#109) run on new arrivals only.
     if (!old) applyRules(feed, freshItem);
     fresh.push(freshItem);
+    // A note or highlight that synced in before this article did.
+    const fk = articleSyncKey(freshItem);
+    if (pendingNotes.has(fk)) { articleNotes[freshItem.id] = pendingNotes.get(fk); pendingNotes.delete(fk); try { localStorage.setItem(NK, JSON.stringify(articleNotes)); } catch {} }
+    if (pendingHighlights.has(fk)) {
+      for (const d of pendingHighlights.get(fk)) {
+        if (!state.highlights.some(v => v.id === d.id)) {
+          const h = { id: d.id, itemId: freshItem.id, text: d.text || "", note: d.note || "", created: d.created || Date.now() };
+          state.highlights.push(h);
+          hlPut(h).catch(() => {});
+          highlightsCache.set(d.id, JSON.stringify({ itemKey: fk, url: freshItem.canonical || freshItem.url, text: h.text, note: h.note, created: h.created }));
+        }
+      }
+      pendingHighlights.delete(fk);
+    }
   }
   await putMany(fresh);
   // Mirror the writes in memory instead of re-reading the whole table
@@ -3288,11 +3303,13 @@ async function saveHighlight(itemId, text, note) {
   if (!h.text) return null;
   state.highlights.push(h);
   try { await hlPut(h); } catch (e) { state.highlights = state.highlights.filter(v => v.id !== h.id); toast("Could not save the highlight."); return null; }
+  schedulePushNotesHighlights();
   return h;
 }
 async function deleteHighlight(hlId) {
   state.highlights = state.highlights.filter(v => v.id !== hlId);
   try { await hlDelete(hlId); } catch {}
+  schedulePushNotesHighlights();
   render();
   if (state.selected) { const x = selectedItem(); if (x) renderReader(x); }
   toast("Highlight deleted.");
@@ -3302,6 +3319,7 @@ async function updateHighlightNote(hlId, note) {
   if (!h) return;
   h.note = (note || "").trim();
   try { await hlPut(h); } catch {}
+  schedulePushNotesHighlights();
   if (state.selected) { const x = selectedItem(); if (x) renderReader(x); }
   renderNav();
 }
@@ -6510,7 +6528,7 @@ async function runMigration(mode) {
   try {
     if (mode === "upload") {
       await pushAllFeeds(); await pushSettings(true); await pushFolders(true);
-      await pushCollections(); await pushArticleState();
+      await pushCollections(); await pushArticleState(); await pushNotesHighlights();
     } else if (mode === "download") {
       syncFromCloud = true;
       try {
@@ -6539,7 +6557,7 @@ async function runMigration(mode) {
       try { saveFeeds(); saveFolders(); syncFolders(); } finally { syncFromCloud = false; }
       render();
       await pushAllFeeds(); await pushSettings(true); await pushFolders(true);
-      await pushCollections(); await pushArticleState();
+      await pushCollections(); await pushArticleState(); await pushNotesHighlights();
     }
     enableSync();
     setSyncStatus("synced");
@@ -6776,7 +6794,70 @@ function enableSync() {
       if (changed) { renderNav(); render(); }
     } finally { syncFromCloud = false; }
   }, () => setSyncStatus("error"));
-  syncUnsubs = [feedsUnsub, settingsUnsub, foldersUnsub, readStateUnsub, savedUnsub, queueUnsub, searchesUnsub, rulesUnsub, tagsUnsub];
+  const notesUnsub = cloudColl("notes").onSnapshot(snap => {
+    if (!syncOn) return;
+    syncFromCloud = true;
+    try {
+      let changed = false;
+      snap.docChanges().forEach(change => {
+        const key = change.doc.id;
+        const d = change.doc.data() || {};
+        const item = state.items.find(x => articleSyncKey(x) === key);
+        if (change.type === "removed") {
+          if (item && articleNotes[item.id]) { delete articleNotes[item.id]; changed = true; }
+          pendingNotes.delete(key);
+          notesCache.delete(key);
+        } else {
+          const text = d.note || "";
+          const j = JSON.stringify(text);
+          if (item) {
+            if ((articleNotes[item.id] || "") !== text) { if (text) articleNotes[item.id] = text; else delete articleNotes[item.id]; changed = true; }
+            notesCache.set(key, j);
+          } else {
+            pendingNotes.set(key, text);
+          }
+        }
+      });
+      if (changed) { try { localStorage.setItem(NK, JSON.stringify(articleNotes)); } catch {} render(); }
+    } finally { syncFromCloud = false; }
+  }, () => setSyncStatus("error"));
+  const highlightsUnsub = cloudColl("highlights").onSnapshot(snap => {
+    if (!syncOn) return;
+    syncFromCloud = true;
+    try {
+      let changed = false;
+      snap.docChanges().forEach(change => {
+        const d = change.doc.data() || {};
+        const id = change.doc.id;
+        if (change.type === "removed") {
+          const i = state.highlights.findIndex(v => v.id === id);
+          if (i >= 0) { state.highlights.splice(i, 1); hlDelete(id).catch(() => {}); changed = true; }
+          highlightsCache.delete(id);
+          return;
+        }
+        const itemKey = d.itemKey || "";
+        const item = itemKey ? state.items.find(x => articleSyncKey(x) === itemKey) : null;
+        const doc = { itemKey, url: d.url || "", text: d.text || "", note: d.note || "", created: d.created || Date.now() };
+        const j = JSON.stringify(doc);
+        if (item) {
+          const i = state.highlights.findIndex(v => v.id === id);
+          const h = { id, itemId: item.id, text: doc.text, note: doc.note, created: doc.created };
+          if (i < 0) { state.highlights.push(h); changed = true; }
+          else if (highlightsCache.get(id) !== j) { state.highlights[i] = h; changed = true; }
+          hlPut(h).catch(() => {});
+          highlightsCache.set(id, j);
+        } else {
+          const arr = pendingHighlights.get(itemKey) || [];
+          const di = arr.findIndex(v => v.id === id);
+          const entry = { id, ...doc };
+          if (di < 0) arr.push(entry); else arr[di] = entry;
+          pendingHighlights.set(itemKey, arr);
+        }
+      });
+      if (changed) { renderNav(); render(); }
+    } finally { syncFromCloud = false; }
+  }, () => setSyncStatus("error"));
+  syncUnsubs = [feedsUnsub, settingsUnsub, foldersUnsub, readStateUnsub, savedUnsub, queueUnsub, searchesUnsub, rulesUnsub, tagsUnsub, notesUnsub, highlightsUnsub];
 }
 function disableSync() {
   syncOn = false;
@@ -6876,6 +6957,69 @@ async function pushRecordCollection(coll, records, cache, now) {
     if (!seen.has(id)) {
       await cloudDoc(coll, id).delete().catch(() => {});
       cache.delete(id);
+    }
+  }
+}
+/* Cloud sync (#217, stage 3c): highlights and article notes.
+   Notes are keyed by the article sync key: notes/{key} = {url, note,
+   updatedAt}. Highlights have their own stable id: highlights/{id} =
+   {itemKey, url, text, note, created, updatedAt}. A highlight or note
+   that arrives before its article is held in a pending map and applied
+   when the article is saved. */
+let notesCache = new Map(); // syncKey -> JSON of note text
+let highlightsCache = new Map(); // highlight id -> JSON
+let pendingNotes = new Map(); // syncKey -> note text
+let pendingHighlights = new Map(); // syncKey -> array of highlight docs
+function schedulePushNotesHighlights() {
+  if (!syncOn || syncFromCloud) return;
+  clearTimeout(syncPushTimer);
+  syncPushTimer = setTimeout(() => {
+    setSyncStatus("syncing", "Syncing\u2026");
+    pushNotesHighlights().then(() => { if (syncOn) setSyncStatus("synced"); }).catch(() => setSyncStatus("error"));
+  }, 1000);
+}
+async function pushNotesHighlights() {
+  if (!firebaseReady() || !fbUser) return;
+  const now = Date.now();
+  // Notes: one doc per article that has a note.
+  const noteKeys = new Set();
+  for (const [itemId, text] of Object.entries(articleNotes)) {
+    const item = state.items.find(x => x.id === itemId);
+    if (!item) continue;
+    const key = articleSyncKey(item);
+    noteKeys.add(key);
+    const j = JSON.stringify(text);
+    if (notesCache.get(key) !== j) {
+      await cloudDoc("notes", key).set({ url: item.canonical || item.url, note: text, updatedAt: now });
+      notesCache.set(key, j);
+    }
+  }
+  for (const key of [...notesCache.keys()]) {
+    if (!noteKeys.has(key)) {
+      const stillHas = state.items.some(x => articleSyncKey(x) === key && articleNotes[x.id]);
+      if (!stillHas) {
+        await cloudDoc("notes", key).delete().catch(() => {});
+        notesCache.delete(key);
+      }
+    }
+  }
+  // Highlights: one doc per highlight, keyed by the highlight's stable id.
+  const seen = new Set();
+  for (const h of state.highlights) {
+    seen.add(h.id);
+    const item = state.items.find(x => x.id === h.itemId);
+    const itemKey = item ? articleSyncKey(item) : "";
+    const doc = { itemKey, url: item ? (item.canonical || item.url) : "", text: h.text, note: h.note || "", created: h.created };
+    const j = JSON.stringify(doc);
+    if (highlightsCache.get(h.id) !== j) {
+      await cloudDoc("highlights", h.id).set({ ...doc, updatedAt: now });
+      highlightsCache.set(h.id, j);
+    }
+  }
+  for (const id of [...highlightsCache.keys()]) {
+    if (!seen.has(id)) {
+      await cloudDoc("highlights", id).delete().catch(() => {});
+      highlightsCache.delete(id);
     }
   }
 }
