@@ -323,6 +323,26 @@ function isShortcutCoachPointerEvent(event, activation, now = Date.now(), maxAge
   );
 }
 
+/* Failure classification (#250): turn a fetch/parsing failure into
+   a plain-language message that names the category when the browser
+   can tell (timeout, CORS/network, HTTP status, no feed link,
+   unsupported format) and does not claim certainty when it cannot.
+   `timeoutSeconds` is the fetch timeout, for the timeout message. */
+function classifyError(e, wasHttp, timeoutSeconds = 30) {
+  if (e && e.name === "AbortError") return "Timed out after " + timeoutSeconds + "s. The publisher did not respond in time.";
+  const msg = String((e && e.message) || e || "");
+  if (/Failed to fetch|NetworkError|Load failed|Network request failed/i.test(msg)) {
+    // The address was http: and was rewritten to https: for the fetch, so
+    // name the original scheme instead of blaming the rewritten one.
+    if (wasHttp) return "Could not be reached from this browser. This feed only serves http:, which a secure page cannot load. Try the site's https address, if it has one.";
+    return "Could not be reached from this browser. This usually means the publisher does not allow cross-origin requests (CORS), or the address uses http: on a secure page.";
+  }
+  if (/^HTTP \d+/.test(msg)) return "The publisher answered with " + msg + ".";
+  if (/No feed link found/i.test(msg)) return msg;
+  if (/not a supported/i.test(msg)) return msg;
+  return msg || "Could not load this feed.";
+}
+
 /* Publication-date inactivity (#251): a feed is inactive when
    fetches still succeed (no error, has a last success) but its newest
    article is older than `days`. Distinct from a retrieval failure
@@ -333,5 +353,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError };
 }

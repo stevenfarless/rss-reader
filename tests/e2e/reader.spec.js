@@ -274,6 +274,60 @@ test("feed health report identifies stale subscriptions", async ({ page }) => {
   await page.locator("#feedHealthDone").click();
 });
 
+test("retrying one failed feed does not refresh the others", async ({ page }) => {
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "example.test" && url.pathname === "/failing.xml") {
+      await route.fulfill({
+        status: 200,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/rss+xml",
+        body: "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Recovered Fixture</title><link>https://example.test/</link><description>Fixture feed</description><item><title>Fresh item</title><link>https://example.test/1</link><guid>1</guid><pubDate>Mon, 24 Nov 2026 12:00:00 GMT</pubDate></item></channel></rss>"
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto("/");
+  const before = await page.evaluate(() => {
+    const healthyAt = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      {
+        id: "failing-feed", url: "https://example.test/failing.xml", title: "Failing Fixture",
+        site: "https://example.test/", added: new Date().toISOString(),
+        lastAttempt: Date.now() - 60000, lastSuccess: Date.now() - 3600000,
+        error: "Could not be reached from this browser.", via: "direct", wpRoot: "", group: ""
+      },
+      {
+        id: "healthy-feed", url: "https://example.test/healthy.xml", title: "Healthy Fixture",
+        site: "https://example.test/", added: new Date().toISOString(),
+        lastAttempt: healthyAt, lastSuccess: healthyAt,
+        error: "", via: "direct", wpRoot: "", group: ""
+      }
+    ]));
+    return healthyAt;
+  });
+  await page.reload();
+  await page.locator("#settings").click();
+  await page.locator("#openFeedHealth").click();
+  await expect(page.locator("#feedHealthDialog")).toContainText("Failing Fixture");
+  await page.locator("[data-health-retry=\"failing-feed\"]").click();
+  // The failing feed recovers (its error clears and it gains a fresh
+  // success), while the healthy feed was never retried: its last
+  // attempt is unchanged.
+  await page.waitForFunction(() => {
+    const feeds = JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]");
+    const failing = feeds.find(f => f.id === "failing-feed");
+    return failing && !failing.error && failing.lastSuccess > Date.now() - 60000;
+  });
+  const after = await page.evaluate(() => {
+    const feeds = JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]");
+    return feeds.find(f => f.id === "healthy-feed").lastAttempt;
+  });
+  expect(after).toBe(before);
+  await page.locator("#feedHealthDone").click();
+});
+
 test("feed health report identifies inactive subscriptions and dismisses them", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => {
