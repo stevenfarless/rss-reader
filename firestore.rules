@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The caller is the signed-in owner of this user's data.
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+    // A write carries a map and stays within a sane field count.
+    function isSaneDoc() {
+      return request.resource.data is map
+        && request.resource.data.keys().size() <= 100;
+    }
+
+    // Top-level user document (profile / account metadata).
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isSaneDoc();
+      allow delete: if isOwner(userId);
+    }
+
+    // Per-user subcollections. Only these known collections exist;
+    // anything else under a user is denied.
+    match /users/{userId}/{collection}/{docId} {
+      allow read: if isOwner(userId)
+        && collection in ['feeds', 'folders', 'settings', 'savedSearches',
+                          'rules', 'tags', 'notes', 'highlights', 'queue',
+                          'readState', 'saved'];
+      allow create, update: if isOwner(userId)
+        && collection in ['feeds', 'folders', 'settings', 'savedSearches',
+                          'rules', 'tags', 'notes', 'highlights', 'queue',
+                          'readState', 'saved']
+        && isSaneDoc();
+      allow delete: if isOwner(userId)
+        && collection in ['feeds', 'folders', 'settings', 'savedSearches',
+                          'rules', 'tags', 'notes', 'highlights', 'queue',
+                          'readState', 'saved'];
+    }
+
+    // Deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
