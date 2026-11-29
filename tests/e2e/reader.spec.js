@@ -1938,3 +1938,38 @@ test("Reading goal shows today's progress, does not double-count, and resets", a
   await page.locator("#saveSettings").click();
   await expect(page.locator("#goalProgress")).toBeHidden();
 });
+
+test("Mobile sidebar scrolls as a whole (feed list is not a nested scroller)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const now = new Date().toISOString();
+    const feeds = Array.from({ length: 20 }, (_, i) => ({
+      id: "mfeed-" + i, url: "https://example.test/feed" + i + ".xml",
+      title: "Mobile Feed " + (i + 1), site: "https://example.test/",
+      added: now, lastAttempt: Date.now(), lastSuccess: Date.now(),
+      error: "", via: "direct", wpRoot: "", group: ""
+    }));
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify(feeds));
+  });
+  await page.reload();
+  // Open the mobile drawer.
+  await page.locator("#menu").click();
+  await expect(page.locator("#sidebar.open")).toBeVisible();
+  const sidebar = page.locator("#sidebar");
+  // The sidebar itself is the scroll container: its content is taller
+  // than the viewport, so it scrolls.
+  const scrollable = await sidebar.evaluate(el => el.scrollHeight > el.clientHeight);
+  expect(scrollable).toBe(true);
+  // Scrolling the sidebar actually moves it.
+  await sidebar.evaluate(el => { el.scrollTop = 200; });
+  expect(await sidebar.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  // The feed list is not a nested scroller on mobile: it has no
+  // overflow of its own (its height fits its content).
+  const feeds = page.locator("#feeds");
+  const feedsNested = await feeds.evaluate(el => {
+    const cs = getComputedStyle(el);
+    return cs.overflowY !== "visible" && el.scrollHeight > el.clientHeight;
+  });
+  expect(feedsNested).toBe(false);
+});
