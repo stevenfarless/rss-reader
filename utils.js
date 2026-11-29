@@ -345,6 +345,44 @@ function resolveReadingPosition(saved, currentHash, maxScroll) {
   return Math.min(Math.max(0, saved.scrollTop), maxScroll);
 }
 
+/* Empty states (#273): pick the copy and action for an empty article
+   list. The action names a button the app wires up: "add" opens Add a
+   feed, "clear" clears the search/filter, "all" switches to All
+   articles, "refresh" retries the feed(s), "activity" opens the
+   Activity Center, "none" shows no button. Loading, offline, and
+   failed states are distinct from a genuinely empty view. */
+function emptyStateFor(view, opts) {
+  const o = opts || {};
+  // A refresh in progress may still fill the list: say so, don't
+  // declare it empty.
+  if (o.refreshing) return { title: "Loading articles\u2026", text: "Feed updates are being retrieved.", action: "none" };
+  // A search or a time filter narrows the list: the empty state is
+  // about the narrowing, not the view.
+  if (o.query) return { title: "No articles match.", text: "No articles match \"" + o.query + "\".", action: "clear" };
+  if (o.filter && o.filter !== "all") return { title: "Nothing in this time range.", text: "No articles match the current filter.", action: "clear" };
+  // Offline with nothing cached: the view is empty because nothing
+  // could load, not because there is nothing to read. Only an
+  // explicit offline flag counts.
+  if (o.online === false && !o.hasArticles) return { title: "You\u2019re offline.", text: "Articles will load when you reconnect.", action: "refresh" };
+  // Every feed in this view failed: point at the diagnostics, not at
+  // an empty library.
+  if (o.viewFailed) return { title: "Feeds couldn\u2019t load.", text: "The feeds in this view failed to load. Check what went wrong.", action: "activity" };
+  switch (view) {
+    case "unread": return { title: "You\u2019re all caught up.", text: "No unread articles.", action: "all" };
+    case "saved": return { title: "Nothing saved yet.", text: "Save articles to read them later.", action: "all" };
+    case "queue": return { title: "Queue is empty.", text: "Add articles to your reading queue.", action: "all" };
+    case "snoozed": return { title: "Nothing snoozed.", text: "Snoozed articles return here when their time comes.", action: "none" };
+    case "tag": return { title: "No articles with this tag.", text: "No articles carry this tag.", action: "all" };
+    case "savedSearch": return { title: "No articles match this saved search.", text: "Nothing matches this saved search right now.", action: "all" };
+    case "feed": return { title: "No articles from this feed.", text: "This feed has no articles yet.", action: "refresh" };
+    case "folder": return { title: "No articles in this folder.", text: "This folder has no articles yet.", action: "all" };
+    case "highlights": return { title: "No highlights yet.", text: "Select text in an article to highlight it, with an optional note.", action: "none" };
+    default: return o.hasFeeds
+      ? { title: "Nothing to show.", text: "No articles in this view.", action: "all" }
+      : { title: "No articles yet.", text: "Add a feed to start reading.", action: "add" };
+  }
+}
+
 /* Failure classification (#250): turn a fetch/parsing failure into
    a plain-language message that names the category when the browser
    can tell (timeout, CORS/network, HTTP status, no feed link,
@@ -375,5 +413,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor };
 }

@@ -45,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.14";
+const APP_VERSION = "1.10.15";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -2214,11 +2214,37 @@ function renderList() {
     const rt = readingTimeText(x);
     const snoozeNote = state.view === "snoozed" && x.snoozedUntil ? ` · <span>Snoozed until ${esc(fmtDateTime(new Date(x.snoozedUntil)))}</span>` : "";
     return `<article class="article ${x.read ? "" : "unread"} ${x.id === state.selected ? "selected" : ""} ${selectedArticleIds.has(x.id) ? "multi-selected" : ""}" data-item="${esc(x.id)}" tabindex="0" role="button" aria-label="Open: ${esc(x.title)}"><button type="button" class="article-select" data-select-item="${esc(x.id)}" aria-label="Select: ${esc(x.title)}" aria-pressed="${selectedArticleIds.has(x.id)}" ${articleSelectionMode ? "" : "hidden"}>${selectedArticleIds.has(x.id) ? "✓" : ""}</button>${thumb}<div class="article-main"><h2>${esc(x.title)}</h2><div class="article-source">${fav ? `<img class="card-favicon" src="${esc(fav)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<span>${esc(feedTitle)}</span></div>${excerpt}<div class="article-bottom"><span>${showAuthor ? `${esc(x.author)} · ` : ""}<time datetime="${esc(d ? d.toISOString() : "")}" title="${esc(d ? d.toLocaleDateString() : "")}">${esc(relDate(d))}</time>${rt ? ` · <span>${rt}</span>` : ""}${snoozeNote}</span><span class="article-actions"><button data-action="read" data-id="${esc(x.id)}" title="Toggle read (m)" aria-label="${x.read ? "Mark unread" : "Mark read"}: ${esc(x.title)}" aria-pressed="${x.read}">${x.read ? "○" : "●"}</button><button data-action="save" data-id="${esc(x.id)}" title="Save (s)" aria-label="${x.saved ? "Unsave" : "Save"}: ${esc(x.title)}" aria-pressed="${x.saved}">${icon(x.saved ? "star-filled" : "star")}</button><button data-action="share" data-id="${esc(x.id)}" title="Share article" aria-label="Share: ${esc(x.title)}">${icon("share")}</button><button data-action="queue" data-id="${esc(x.id)}" title="${x.queued ? "Remove from queue" : "Add to queue"}" aria-label="${x.queued ? "Remove from queue" : "Add to queue"}: ${esc(x.title)}" aria-pressed="${!!x.queued}">${x.queued ? "☷" : "＋"}</button>${state.view === "queue" ? `<button class="text-btn" data-action="queue-up" data-id="${esc(x.id)}" title="Move earlier">↑</button><button class="text-btn" data-action="queue-down" data-id="${esc(x.id)}" title="Move later">↓</button>` : ""}${state.view === "snoozed" ? `<button class="text-btn" data-action="unsnooze" data-id="${esc(x.id)}" title="Bring back now" aria-label="Unsnooze: ${esc(x.title)}">Unsnooze</button>` : ""}</span></div></div></article>`;
-  }).join("") : (state.query || state.filter !== "all" ? `<div class="empty"><div class="empty-mark">R</div><h2>Nothing to show.</h2><p>No articles match${state.query ? " &quot;" + esc(state.query) + "&quot;" : ""}.</p><button class="primary" id="emptyClear">Clear search</button></div>` : '<div class="empty"><div class="empty-mark">R</div><h2>Nothing to show.</h2><p>Add a feed or change the current filter.</p><button class="primary" id="emptyAdd">Add a feed</button></div>');
+  }).join("") : (() => {
+    // Per-view empty states (#273): the copy and the action match the
+    // view, and loading, offline, and failed states are distinct from
+    // a genuinely empty view.
+    const relevantFeeds = state.view === "feed" ? state.feeds.filter(f => f.id === state.feed)
+      : state.view === "folder" ? state.feeds.filter(f => (f.group || "") === state.folder)
+      : state.feeds;
+    const viewFailed = relevantFeeds.length > 0 && relevantFeeds.every(f => f.error);
+    const st = emptyStateFor(state.view, {
+      query: state.query, filter: state.filter,
+      refreshing: state.feeds.some(f => f.refreshing),
+      online: navigator.onLine, hasArticles: state.items.length > 0,
+      hasFeeds: state.feeds.length > 0, viewFailed
+    });
+    const labels = { add: "Add a feed", clear: "Clear search", all: "Show all articles", refresh: "Refresh feeds", activity: "View activity" };
+    const btn = st.action === "none" ? "" : `<button class="primary" id="emptyAction" data-empty-action="${st.action}">${labels[st.action]}</button>`;
+    return `<div class="empty"><div class="empty-mark">R</div><h2>${esc(st.title)}</h2><p>${esc(st.text)}</p>${btn}</div>`;
+  })();
   const b = $("#emptyAdd");
   if (b) b.onclick = showFeed;
   const c = $("#emptyClear");
   if (c) c.onclick = () => { $("#search").value = ""; state.query = ""; state.filter = "all"; $("#searchClear").hidden = true; renderList(); $("#search").focus(); };
+  const act = $("#emptyAction");
+  if (act) act.onclick = () => {
+    const action = act.dataset.emptyAction;
+    if (action === "add") showFeed();
+    else if (action === "clear") { $("#search").value = ""; state.query = ""; state.filter = "all"; $("#searchClear").hidden = true; renderList(); $("#search").focus(); }
+    else if (action === "all") goView("all");
+    else if (action === "refresh") refresh();
+    else if (action === "activity") showActivityCenter();
+  };
   // Mark above/below act on the selected article in this list: without
   // a selection there is nothing above or below to mark. Mark visible
   // read is disabled when nothing visible is unread (#136 follow-up).
