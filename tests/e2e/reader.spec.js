@@ -1778,3 +1778,51 @@ test("TTS marks an article read only when narration reaches the end", async ({ p
   await expect(page.locator("#toast")).toContainText("Finished reading.", { timeout: 10000 });
   await expect.poll(() => readState("mr-off")).toBe(false);
 });
+
+test("Backup reminder shows when overdue, snoozes, and never touches the backup date", async ({ page }) => {
+  const DAY = 86400000;
+  const setState = async (daysAgo, snoozedUntil) => {
+    await page.evaluate(({ daysAgo, snoozedUntil, DAY }) => {
+      const settings = JSON.parse(localStorage.getItem("rss-reader.settings.v1") || "{}");
+      settings.backupReminderDays = 7;
+      localStorage.setItem("rss-reader.settings.v1", JSON.stringify(settings));
+      if (daysAgo == null) localStorage.removeItem("rss-reader.lastBackupExport.v1");
+      else localStorage.setItem("rss-reader.lastBackupExport.v1", new Date(Date.now() - daysAgo * DAY).toISOString());
+      localStorage.setItem("rss-reader.backupReminder.v1", JSON.stringify({ snoozedUntil: snoozedUntil || 0 }));
+    }, { daysAgo, snoozedUntil, DAY });
+  };
+  const lastBackup = () => page.evaluate(() => localStorage.getItem("rss-reader.lastBackupExport.v1"));
+  await page.goto("/");
+  // Overdue (10 days, interval 7) shows the banner with the day count.
+  await setState(10, 0);
+  await page.reload();
+  await expect(page.locator("#backupReminder")).toBeVisible();
+  await expect(page.locator("#backupReminder")).toContainText("10 days since your last complete backup");
+  const before = await lastBackup();
+  // "Remind me later" hides it, persists the snooze, and leaves the
+  // backup date alone.
+  await page.locator('[data-backup-reminder="later"]').click();
+  await expect(page.locator("#backupReminder")).toHaveCount(0);
+  expect(await lastBackup()).toBe(before);
+  const snoozedUntil = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.backupReminder.v1") || "{}").snoozedUntil || 0);
+  expect(snoozedUntil).toBeGreaterThan(Date.now());
+  // It stays hidden across a reload while snoozed.
+  await page.reload();
+  await expect(page.locator("#backupReminder")).toHaveCount(0);
+  // A fresh backup is not due, so no banner.
+  await setState(0, 0);
+  await page.reload();
+  await expect(page.locator("#backupReminder")).toHaveCount(0);
+  // Overdue again: dismissing also hides it without touching the date.
+  await setState(10, 0);
+  await page.reload();
+  await expect(page.locator("#backupReminder")).toBeVisible();
+  const before2 = await lastBackup();
+  await page.locator('[data-backup-reminder="dismiss"]').click();
+  await expect(page.locator("#backupReminder")).toHaveCount(0);
+  expect(await lastBackup()).toBe(before2);
+  // No backup at all is due when the reminder is on.
+  await setState(null, 0);
+  await page.reload();
+  await expect(page.locator("#backupReminder")).toContainText("not exported a complete backup yet");
+});
