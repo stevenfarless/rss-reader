@@ -45,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.11";
+const APP_VERSION = "1.10.12";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -3259,7 +3259,8 @@ function deleteFolder(name) {
   if (!pendingDelete || pendingDelete.kind !== "folder" || pendingDelete.name !== name) {
     pendingDelete = { kind: "folder", name };
     renderOrganize();
-    toast("Click Delete again to remove the folder.");
+    const n = state.feeds.filter(f => f.group === name).length;
+    toast("Click Delete again to remove the folder." + (n ? " Its " + n + " feed" + (n === 1 ? "" : "s") + " stay" + (n === 1 ? "s" : "") + " subscribed, just ungrouped." : ""));
     return;
   }
   pendingDelete = null;
@@ -3294,7 +3295,8 @@ async function deleteTag(name) {
   if (!pendingDelete || pendingDelete.kind !== "tag" || pendingDelete.name !== name) {
     pendingDelete = { kind: "tag", name };
     renderOrganize();
-    toast("Click Delete again to remove the tag.");
+    const n = state.items.filter(x => (x.tags || []).includes(name)).length;
+    toast("Click Delete again to remove the tag" + (n ? " from " + n + " article" + (n === 1 ? "" : "s") + "." : "."));
     return;
   }
   pendingDelete = null;
@@ -3337,7 +3339,8 @@ function requestUnsubscribe(id) {
     pendingDelete = { kind: "feed", id };
     renderNav();
     renderOrganize();
-    toast(`Click again to unsubscribe from “${f.title}”.`);
+    const n = state.items.filter(x => x.feedId === id && !x.saved).length;
+    toast(`Click again to unsubscribe from “${f.title}”.` + (n ? ` This removes ${n} article${n === 1 ? "" : "s"} (saved ones stay in Saved). Export a backup first if you want to keep them.` : " It has no articles to remove."));
     return;
   }
   unsubscribeFeed(id);

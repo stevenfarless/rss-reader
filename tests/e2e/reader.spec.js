@@ -328,6 +328,107 @@ test("retrying one failed feed does not refresh the others", async ({ page }) =>
   await page.locator("#feedHealthDone").click();
 });
 
+test("unsubscribe states how many articles it removes and keeps saved ones", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      const store = tx.objectStore("items");
+      const base = {
+        feedId: "doomed-feed", url: "https://example.test/article",
+        published: "2026-11-20T00:00:00.000Z", content: "x", summary: "x",
+        read: false, queued: false, saved: false, tags: []
+      };
+      store.put({ ...base, id: "doomed-1", title: "Doomed one" });
+      store.put({ ...base, id: "doomed-2", title: "Doomed two" });
+      store.put({ ...base, id: "doomed-saved", title: "Doomed saved", saved: true });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "doomed-feed", url: "https://example.test/doomed.xml", title: "Doomed Fixture",
+      site: "https://example.test/", added: new Date().toISOString(),
+      lastAttempt: Date.now(), lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+  });
+  await page.reload();
+  await page.locator("#settings").click();
+  await page.locator("#organize").click();
+  await page.locator("[data-org-unsub=\"doomed-feed\"]").click();
+  await expect(page.locator("#toast")).toContainText("removes 2 articles");
+  await expect(page.locator("#toast")).toContainText("Export a backup first");
+  // One click only arms it: canceling leaves the feed in place.
+  await expect(page.locator("#organizeBody")).toContainText("Doomed Fixture");
+  await page.locator("[data-org-unsub=\"doomed-feed\"]").click();
+  await page.waitForFunction(() => {
+    const feeds = JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]");
+    return !feeds.some(f => f.id === "doomed-feed");
+  });
+  // The saved article survives in Saved.
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readonly");
+      const req = tx.objectStore("items").get("doomed-saved");
+      req.onsuccess = () => resolve(!!req.result);
+      req.onerror = () => reject(req.error);
+    });
+  });
+  expect(saved).toBe(true);
+  await page.locator("#organizeDone").click();
+});
+
+test("deleting a tag states how many articles carry it", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      const store = tx.objectStore("items");
+      const base = {
+        feedId: "tag-feed", url: "https://example.test/article",
+        published: "2026-11-20T00:00:00.000Z", content: "x", summary: "x",
+        read: false, queued: false, saved: false, tags: ["doomed-tag"]
+      };
+      store.put({ ...base, id: "tagged-1", title: "Tagged one" });
+      store.put({ ...base, id: "tagged-2", title: "Tagged two" });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.tags.v1", JSON.stringify(["doomed-tag"]));
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "tag-feed", url: "https://example.test/tag.xml", title: "Tag Fixture",
+      site: "https://example.test/", added: new Date().toISOString(),
+      lastAttempt: Date.now(), lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+  });
+  await page.reload();
+  await page.locator("#settings").click();
+  await page.locator("#organize").click();
+  await page.locator("[data-org-delete-tag=\"doomed-tag\"]").click();
+  await expect(page.locator("#toast")).toContainText("from 2 articles");
+  await expect(page.locator("#organizeBody")).toContainText("doomed-tag");
+  await page.locator("[data-org-delete-tag=\"doomed-tag\"]").click();
+  await page.waitForFunction(() => {
+    const tags = JSON.parse(localStorage.getItem("rss-reader.tags.v1") || "[]");
+    return !tags.includes("doomed-tag");
+  });
+  await page.locator("#organizeDone").click();
+});
+
 test("feed health report identifies inactive subscriptions and dismisses them", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => {
