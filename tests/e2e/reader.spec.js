@@ -2079,19 +2079,19 @@ const FIREBASE_STUB = () => {
         : docs.map(d => ({ type: "added", doc: d })),
     };
   }
-  function notifyDoc(path) {
+  function notifyDoc(path, changeType) {
     const cbs = docListeners.get(path);
     if (cbs) cbs.forEach(cb => cb(docSnap(path)));
     const collPath = path.slice(0, path.lastIndexOf("/"));
     const ccbs = collListeners.get(collPath);
-    if (ccbs) ccbs.forEach(cb => cb(collSnap(collPath, path, "modified")));
+    if (ccbs) ccbs.forEach(cb => cb(collSnap(collPath, path, changeType || "modified")));
   }
   function docRef(path) {
     return {
       collection: (sub) => collRef(path + "/" + sub),
       get: async () => docSnap(path),
-      set: async (data) => { store.set(path, data); notifyDoc(path); },
-      delete: async () => { store.delete(path); notifyDoc(path); },
+      set: async (data) => { const isNew = !store.has(path); store.set(path, data); notifyDoc(path, isNew ? "added" : "modified"); },
+      delete: async () => { store.delete(path); notifyDoc(path, "removed"); },
       onSnapshot: (cb) => {
         if (!docListeners.has(path)) docListeners.set(path, new Set());
         docListeners.get(path).add(cb);
@@ -2120,7 +2120,8 @@ const FIREBASE_STUB = () => {
     firestore: () => ({ collection: (path) => collRef(path) }),
   };
   window.__cloud = {
-    set: (path, data) => { store.set(path, data); notifyDoc(path); },
+    set: (path, data) => { const isNew = !store.has(path); store.set(path, data); notifyDoc(path, isNew ? "added" : "modified"); },
+    delete: (path) => { store.delete(path); notifyDoc(path, "removed"); },
     get: (path) => store.get(path) || null,
     docs: (collPath) => {
       const out = [];
@@ -2175,4 +2176,71 @@ test("Sync: download brings cloud feeds onto an empty device", async ({ page }) 
   await page.locator("#syncDownload").click();
   await expect(page.locator("#feeds")).toContainText("Feed C");
   await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+});
+
+test("Sync: marking an article read and saved pushes to the cloud; a remote read marks it read", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.addInitScript(() => {
+    const feeds = [
+      { id: "feed-a", url: "https://example.com/a.xml", title: "Feed A", site: "https://example.com", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+    ];
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify(feeds));
+  });
+  await page.goto("/");
+  // Seed two articles into IndexedDB, then reload once so the app loads them.
+  // (The stubbed sign-in does not persist across a reload, so all seeding
+  // happens before signing in.)
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("rss-reader-cache");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const tx = db.transaction("items", "readwrite");
+    const store = tx.objectStore("items");
+    for (const n of [1, 2]) {
+      store.put({
+        id: "feed-a|https://example.com/article-" + n, feedId: "feed-a", feedTitle: "Feed A",
+        title: "Article " + (n === 1 ? "One" : "Two"), url: "https://example.com/article-" + n, guid: "https://example.com/article-" + n,
+        canonical: "https://example.com/article-" + n, summary: "Article " + n + ".", content: "<p>Article " + n + ".</p>",
+        author: "", published: new Date().toISOString(), image: "", enclosure: null,
+        read: false, readAt: null, saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: [],
+      });
+    }
+    await new Promise((resolve) => { tx.oncomplete = resolve; });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Article One");
+  await expect(page.locator("#articleList")).toContainText("Article Two");
+  // Sign in and upload (local has 1 feed; cloud is empty).
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#syncDialog")).toBeVisible();
+  await page.locator("#syncUpload").click();
+  await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+  // Close Settings so the article list is clickable again.
+  await page.locator("#settingsDialog .x").click();
+  // Open Article One (marks it read) and save it.
+  await page.locator('[data-item="feed-a|https://example.com/article-1"]').click();
+  await expect(page.locator("#reader")).toContainText("Article One");
+  await page.locator('[data-reader="save"]').click();
+  // The read and saved docs reach the cloud.
+  await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/readState").length)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/saved").length)).toBe(1);
+  // Only Article Two is unread now.
+  await expect(page.locator("#unreadCount")).toHaveText("1");
+  // Compute the sync key the same way the app does (hash of canonical URL).
+  const syncKey2 = await page.evaluate(() => {
+    const s = "https://example.com/article-2";
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h + ":" + s.length;
+  });
+  await page.evaluate((k) => window.__cloud.set("users/u1/readState/" + k, {
+    url: "https://example.com/article-2", read: true, readAt: Date.now(), updatedAt: Date.now(),
+  }), syncKey2);
+  // The remote read marks Article Two read locally.
+  await expect(page.locator("#unreadCount")).toHaveText("0");
 });

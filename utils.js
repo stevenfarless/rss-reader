@@ -326,6 +326,14 @@ function isShortcutCoachPointerEvent(event, activation, now = Date.now(), maxAge
 /* Reading position (#256): a cheap deterministic hash of an
    article's body text, so a saved scroll position can be ignored when
    the content changed substantially. */
+/* Article sync key (#217): a stable, cross-device identity for an
+   article, derived from its canonical URL. Feed ids are random per
+   device (crypto.randomUUID), so the local item id cannot be the sync
+   key; the canonical URL is the same everywhere. */
+function articleSyncKey(item) {
+  const url = (item && (item.canonical || item.url || item.guid)) || "";
+  return contentHash(canonicalUrl(url));
+}
 function contentHash(text) {
   const s = String(text || "");
   let h = 5381;
@@ -551,5 +559,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue, detectLanguage, languageName, LANG_NAMES, goalProgress };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue, detectLanguage, languageName, LANG_NAMES, goalProgress, articleSyncKey };
 }

@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.32";
+const APP_VERSION = "1.10.33";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -642,7 +642,7 @@ function runTx(mode, op, store = "items") {
   });
 }
 function dbAll() { return runTx("readonly", s => s.getAll()); }
-function put(item) { return runTx("readwrite", s => s.put(item)); }
+function put(item) { schedulePushArticleState(); return runTx("readwrite", s => s.put(item)); }
 function dbDelete(itemId) { return runTx("readwrite", s => s.delete(itemId)); }
 /* Highlights (#116) live in their own store, keyed by highlight id. */
 function hlAll() { return runTx("readonly", s => s.getAll(), "highlights"); }
@@ -664,7 +664,7 @@ function runBatch(mode, fn, store = "items") {
     attempt();
   });
 }
-function putMany(items) { return runBatch("readwrite", s => { for (const x of items) s.put(x); }); }
+function putMany(items) { schedulePushArticleState(); return runBatch("readwrite", s => { for (const x of items) s.put(x); }); }
 function deleteMany(ids) { return runBatch("readwrite", s => { for (const id of ids) s.delete(id); }); }
 /* Mirror the feed list and the sync-relevant settings into IndexedDB,
    where the service worker can read them for background refresh.
@@ -1739,7 +1739,10 @@ async function saveItems(feed, items) {
       published: d ? d.toISOString() : null,
       image: x.image || old?.image || "",
       enclosure: x.enclosure || old?.enclosure || null,
-      read: old?.read || false, readAt: old?.readAt || null, saved: old?.saved || false, queued: old?.queued || false, queueOrder: old?.queueOrder || 0,
+      read: old?.read || pendingRead.has(articleSyncKey({ canonical: old?.canonical || canonicalUrl(link), url: link, guid: x.guid || "" })) || false,
+      readAt: old?.readAt || pendingRead.get(articleSyncKey({ canonical: old?.canonical || canonicalUrl(link), url: link, guid: x.guid || "" })) || null,
+      saved: old?.saved || pendingSaved.has(articleSyncKey({ canonical: old?.canonical || canonicalUrl(link), url: link, guid: x.guid || "" })) || false,
+      queued: old?.queued || false, queueOrder: old?.queueOrder || 0,
       snoozedUntil: old?.snoozedUntil || null,
       tags: old?.tags || []
     };
@@ -6608,13 +6611,97 @@ function enableSync() {
       } finally { syncFromCloud = false; }
     }
   }, () => setSyncStatus("error"));
-  syncUnsubs = [feedsUnsub, settingsUnsub, foldersUnsub];
+  const readStateUnsub = cloudColl("readState").onSnapshot(snap => {
+    if (!syncOn) return;
+    syncFromCloud = true;
+    try {
+      let changed = false;
+      snap.docChanges().forEach(change => {
+        const key = change.doc.id;
+        const d = change.doc.data() || {};
+        const item = state.items.find(x => articleSyncKey(x) === key);
+        if (change.type === "removed") {
+          if (item && item.read) { item.read = false; item.readAt = null; put(item); changed = true; }
+          pendingRead.delete(key);
+          readCache.delete(key);
+        } else if (d.read) {
+          if (item) {
+            if (!item.read || item.readAt !== d.readAt) { item.read = true; item.readAt = d.readAt; put(item); changed = true; }
+            readCache.set(key, JSON.stringify({ read: true, readAt: d.readAt }));
+          } else {
+            pendingRead.set(key, d.readAt);
+          }
+        }
+      });
+      if (changed) { renderNav(); render(); }
+    } finally { syncFromCloud = false; }
+  }, () => setSyncStatus("error"));
+  const savedUnsub = cloudColl("saved").onSnapshot(snap => {
+    if (!syncOn) return;
+    syncFromCloud = true;
+    try {
+      let changed = false;
+      snap.docChanges().forEach(change => {
+        const key = change.doc.id;
+        const item = state.items.find(x => articleSyncKey(x) === key);
+        if (change.type === "removed") {
+          if (item && item.saved) { item.saved = false; put(item); changed = true; }
+          pendingSaved.delete(key);
+          savedCache.delete(key);
+        } else {
+          if (item) {
+            if (!item.saved) { item.saved = true; put(item); changed = true; }
+            savedCache.set(key, JSON.stringify({ saved: true }));
+          } else {
+            pendingSaved.add(key);
+          }
+        }
+      });
+      if (changed) { renderNav(); render(); }
+    } finally { syncFromCloud = false; }
+  }, () => setSyncStatus("error"));
+  syncUnsubs = [feedsUnsub, settingsUnsub, foldersUnsub, readStateUnsub, savedUnsub];
 }
 function disableSync() {
   syncOn = false;
   for (const u of syncUnsubs) { try { u(); } catch {} }
   syncUnsubs = [];
   setSyncStatus("off");
+}
+/* Cloud sync (#217, stage 3a): per-article read state and saved flags.
+   Articles are keyed by articleSyncKey (a hash of the canonical URL),
+   not by the local item id, because feed ids are random per device.
+   A doc exists only while the flag is set; clearing the flag deletes
+   the doc. A flag that arrives before its article does is held in a
+   pending set and applied when the article is saved. */
+let readCache = new Map(); // syncKey -> JSON {read, readAt}
+let savedCache = new Map(); // syncKey -> JSON {saved}
+let pendingRead = new Map(); // syncKey -> readAt
+let pendingSaved = new Set(); // syncKey
+let articlePushTimer = null;
+function schedulePushArticleState() {
+  if (!syncOn || syncFromCloud) return;
+  clearTimeout(articlePushTimer);
+  articlePushTimer = setTimeout(() => { pushArticleState().catch(() => setSyncStatus("error")); }, 1000);
+}
+async function pushArticleState() {
+  if (!firebaseReady() || !fbUser) return;
+  const now = Date.now();
+  for (const x of state.items) {
+    const key = articleSyncKey(x);
+    const rj = JSON.stringify({ read: !!x.read, readAt: x.readAt || null });
+    if (readCache.get(key) !== rj) {
+      if (x.read) await cloudDoc("readState", key).set({ url: x.canonical || x.url, read: true, readAt: x.readAt, updatedAt: now });
+      else await cloudDoc("readState", key).delete().catch(() => {});
+      readCache.set(key, rj);
+    }
+    const sj = JSON.stringify({ saved: !!x.saved });
+    if (savedCache.get(key) !== sj) {
+      if (x.saved) await cloudDoc("saved", key).set({ url: x.canonical || x.url, title: x.title || "", feedTitle: x.feedTitle || "", savedAt: now, updatedAt: now });
+      else await cloudDoc("saved", key).delete().catch(() => {});
+      savedCache.set(key, sj);
+    }
+  }
 }
 function initServiceWorker() {
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
