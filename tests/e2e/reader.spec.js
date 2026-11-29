@@ -1245,3 +1245,76 @@ test("a feed with a broken favicon falls back to initials and is not re-requeste
   await expect(page.locator('.feed-initials').first()).toBeVisible();
   expect(await page.locator('.feed-favicon').count()).toBe(0);
 });
+
+test("complex article content (wide table, code, footnotes, video) does not break the reader layout", async ({ page }) => {
+  await page.goto("/");
+  const complexContent = `
+    <p>An intro paragraph.</p>
+    <table><thead><tr><th>Column one</th><th>Column two</th><th>Column three</th><th>Column four</th><th>Column five</th><th>Column six</th></tr></thead>
+    <tbody><tr><td>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</td><td>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</td><td>cccccccccccccccccccccccccccccc</td><td>dddddddddddddddddddddddddddddd</td><td>eeeeeeeeeeeeeeeeeeeeeeeeeeeeee</td><td>ffffffffffffffffffffffffffffff</td></tr></tbody></table>
+    <pre><code>const veryLongLine = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";</code></pre>
+    <p>Text with a footnote.<sup id="fnref1"><a href="#fn1">1</a></sup></p>
+    <video width="640" height="360" controls src="https://example.test/video.mp4"></video>
+    <figure><img src="https://example.test/wide.jpg" alt="wide"><figcaption>A wide figure caption.</figcaption></figure>
+    <section class="footnotes"><ol><li id="fn1">The footnote text. <a href="#fnref1" class="footnote-backref">&#8617;</a></li></ol></section>`;
+  await page.evaluate(async (content) => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "complex-article", feedId: "complex-feed", feedTitle: "Complex Feed",
+        title: "Complex article", url: "https://example.test/article",
+        guid: "complex-article", canonical: "https://example.test/article",
+        summary: "An intro paragraph.", content, author: "Tester",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "complex-feed", url: "https://example.test/feed.xml", title: "Complex Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  }, complexContent);
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Complex article");
+  await page.locator('[data-item="complex-article"]').click();
+await expect(page.locator("#reader")).toBeVisible();
+  await expect(page.locator(".reader-body table")).toBeVisible();
+  await expect(page.locator(".reader-body pre")).toBeVisible();
+  await expect(page.locator(".reader-body video")).toBeVisible();
+  await expect(page.locator(".reader-body .footnotes")).toBeVisible();
+  // The reader itself never overflows horizontally, whatever the content.
+  const overflow = await page.evaluate(() => {
+    const reader = document.querySelector("#reader");
+    const body = document.querySelector(".reader-body");
+    const video = document.querySelector(".reader-body video");
+    const table = document.querySelector(".reader-body table");
+    return {
+      readerOverflow: reader.scrollWidth - reader.clientWidth,
+      bodyOverflow: body.scrollWidth - body.clientWidth,
+      videoWidth: video ? video.getBoundingClientRect().width : null,
+      bodyWidth: body.getBoundingClientRect().width,
+      // A wide table either scrolls inside itself or wraps its cells;
+      // either way it must not stick out past the body.
+      tableWidth: table ? table.getBoundingClientRect().width : null
+    };
+  });
+  expect(overflow.readerOverflow).toBeLessThanOrEqual(1);
+  expect(overflow.bodyOverflow).toBeLessThanOrEqual(1);
+  expect(overflow.videoWidth).toBeLessThanOrEqual(overflow.bodyWidth + 1);
+  // The wide table stays inside the body (scrolling internally or
+  // wrapping its cells) rather than pushing the reader out.
+  expect(overflow.tableWidth).toBeLessThanOrEqual(overflow.bodyWidth + 1);
+  // Footnote links are present and point at the footnote section.
+  await expect(page.locator('.reader-body sup a[href="#fn1"]')).toBeVisible();
+  await expect(page.locator('.reader-body .footnotes #fn1')).toBeVisible();
+});
