@@ -742,7 +742,7 @@ test("settings modal is usable on narrow screens and with keyboard input", async
   const dialog = page.locator("#settingsDialog");
   const content = page.locator("#settingsDialog .settings-scroll");
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator(".settings-section")).toHaveCount(5);
+  await expect(dialog.locator(".settings-section")).toHaveCount(6);
   await expect(page.locator('[data-settings-section="application"] #installAppSetting')).toHaveCount(1);
 
   const hasHorizontalOverflow = await content.evaluate(el => el.scrollWidth > el.clientWidth);
@@ -2002,4 +2002,46 @@ test("Mobile sidebar last feed is not cut off by the bottom navigation", async (
   });
   expect(boxes.lastTitle).toContain("Mobile Feed 20");
   expect(boxes.lastBottom).toBeLessThanOrEqual(boxes.navTop);
+});
+
+test("Account sign-in with Google and email, and sign-out", async ({ page }) => {
+  // Block the real Firebase SDK so the stub below is the only firebase.
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(() => {
+    let user = null;
+    const listeners = [];
+    const fire = (u) => { user = u; listeners.forEach(cb => cb(user)); };
+    const authObj = {
+      get currentUser() { return user; },
+      onAuthStateChanged(cb) { listeners.push(cb); cb(user); return () => {}; },
+      signInWithPopup() { fire({ uid: "u1", email: "test@example.com", displayName: "Test User" }); return Promise.resolve({ user }); },
+      signInWithEmailAndPassword(email) { fire({ uid: "u2", email, displayName: null }); return Promise.resolve({ user }); },
+      createUserWithEmailAndPassword(email) { fire({ uid: "u3", email, displayName: null }); return Promise.resolve({ user }); },
+      signOut() { fire(null); return Promise.resolve(); },
+    };
+    function GoogleAuthProvider() {}
+    window.firebase = {
+      apps: [],
+      initializeApp() { const app = {}; window.firebase.apps.push(app); return app; },
+      app() { return window.firebase.apps[0]; },
+      auth: Object.assign(() => authObj, { GoogleAuthProvider }),
+      firestore: () => ({}),
+    };
+  });
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await expect(page.locator("#authStatus")).toContainText("Not signed in");
+  // Google sign-in
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as test@example.com");
+  // Sign out
+  await page.locator("#authSignOutBtn").click();
+  await expect(page.locator("#authStatus")).toContainText("Not signed in");
+  // Email sign-in via the dialog
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("secret123");
+  await page.locator("#authSignIn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  await expect(page.locator("#authDialog")).toBeHidden();
 });

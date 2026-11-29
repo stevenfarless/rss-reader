@@ -36,7 +36,7 @@ test("settings are grouped into labelled, non-empty sections", () => {
   assert.ok(settingsDialog);
   const sections = [...settingsDialog.matchAll(/<section class="settings-section" data-settings-section="([^"]+)" aria-labelledby="([^"]+)">([\s\S]*?)<\/section>/g)];
   assert.deepEqual(sections.map(section => section[1]), [
-    "appearance", "reading", "feeds", "data", "application"
+    "appearance", "reading", "feeds", "account", "data", "application"
   ]);
   for (const section of sections) {
     assert.ok(section[3].includes('id="' + section[2] + '"'));

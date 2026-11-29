@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.30";
+const APP_VERSION = "1.10.31";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -4608,6 +4608,7 @@ function showSettings() {
   if (st) st.textContent = updateBannerShown ? "A new version is available. Reload to update." : "";
   refreshSyncCapability();
   renderToolbarOrderList();
+  updateAuthUI();
   $("#settingsDialog").showModal();
 }
 function showHelp() { renderHelpRows(); $("#helpDialog").showModal(); }
@@ -5968,6 +5969,21 @@ function bind() {
   $("#checkUpdates").onclick = checkForUpdates;
   $("#settingsFile").onchange = e => { if (e.target.files[0]) importSettings(e.target.files[0]); e.target.value = ""; };
   $("#exportBackup").onclick = exportCompleteBackup; $("#importBackup").onclick = () => $("#backupFile").click();
+  $("#authGoogleBtn").onclick = signInWithGoogle;
+  $("#authEmailBtn").onclick = () => { const e = $("#authError"); if (e) e.textContent = ""; $("#authDialog").showModal(); };
+  $("#authSignOutBtn").onclick = signOutFirebase;
+  $("#authCancel").onclick = () => $("#authDialog").close();
+  $("#authSignIn").onclick = async () => {
+    const email = $("#authEmail").value.trim(), password = $("#authPassword").value;
+    if (!email || !password) { $("#authError").textContent = "Enter your email and password."; return; }
+    if (await signInWithEmail(email, password)) $("#authDialog").close();
+  };
+  $("#authCreate").onclick = async () => {
+    const email = $("#authEmail").value.trim(), password = $("#authPassword").value;
+    if (!email || !password) { $("#authError").textContent = "Enter your email and password."; return; }
+    if (password.length < 6) { $("#authError").textContent = "Use a password of at least 6 characters."; return; }
+    if (await createAccountWithEmail(email, password)) $("#authDialog").close();
+  };
   $("#backupFile").onchange = e => { if (e.target.files[0]) importCompleteBackup(e.target.files[0]); e.target.value = ""; };
   $("#exportAnnotationsJSON").onclick = () => exportAnnotations("json"); $("#exportAnnotationsMarkdown").onclick = () => exportAnnotations("markdown");
   $("#previewCleanup").onclick = previewRetentionCleanup; $("#openStats").onclick = showReadingStats;
@@ -6263,6 +6279,95 @@ async function checkForUpdates() {
     }
   }, 1500);
 }
+/* Firebase account sync (#217): the Firebase SDK loads from the
+   Google CDN. If it fails to load (offline, blocked), or the app is
+   used without an account, everything here is a no-op and the reader
+   works locally exactly as before. The web apiKey below is a client
+   identifier, not a secret; security comes from the Firestore rules
+   (firestore.rules in the repo root). */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyChPQmV2SMXv_BEdNzD64iBZZK6ta6sGfI",
+  authDomain: "rss-reader-8a16d.firebaseapp.com",
+  projectId: "rss-reader-8a16d",
+  storageBucket: "rss-reader-8a16d.firebasestorage.app",
+  messagingSenderId: "22422388261",
+  appId: "1:22422388261:web:6eea9add8b98b51f24c9cc"
+};
+let fbApp = null, fbAuth = null, fbDb = null;
+let fbUser = null; // the signed-in Firebase user, or null
+function firebaseReady() {
+  return !!(window.firebase && fbApp && fbAuth);
+}
+function initFirebase() {
+  if (!window.firebase || !window.firebase.apps) return;
+  try {
+    fbApp = window.firebase.apps.length ? window.firebase.app() : window.firebase.initializeApp(FIREBASE_CONFIG);
+    fbAuth = window.firebase.auth();
+    fbDb = window.firebase.firestore();
+    fbAuth.onAuthStateChanged(user => { fbUser = user || null; updateAuthUI(); });
+  } catch (e) {
+    fbApp = fbAuth = fbDb = null;
+  }
+}
+function updateAuthUI() {
+  const status = $("#authStatus"), googleBtn = $("#authGoogleBtn"),
+    emailBtn = $("#authEmailBtn"), signOutBtn = $("#authSignOutBtn");
+  if (!status) return;
+  if (!firebaseReady()) {
+    status.textContent = "Sync is unavailable (the account service could not be reached). Your data stays in this browser.";
+    if (googleBtn) googleBtn.disabled = true;
+    if (emailBtn) emailBtn.disabled = true;
+    if (signOutBtn) signOutBtn.hidden = true;
+    return;
+  }
+  if (googleBtn) googleBtn.disabled = false;
+  if (emailBtn) emailBtn.disabled = false;
+  if (fbUser) {
+    status.textContent = "Signed in as " + (fbUser.email || fbUser.displayName || "your account") + ".";
+    if (googleBtn) googleBtn.hidden = true;
+    if (emailBtn) emailBtn.hidden = true;
+    if (signOutBtn) signOutBtn.hidden = false;
+  } else {
+    status.textContent = "Not signed in.";
+    if (googleBtn) googleBtn.hidden = false;
+    if (emailBtn) emailBtn.hidden = false;
+    if (signOutBtn) signOutBtn.hidden = true;
+  }
+}
+async function signInWithGoogle() {
+  if (!firebaseReady()) { toast("Sync is unavailable right now."); return; }
+  try {
+    await fbAuth.signInWithPopup(new window.firebase.auth.GoogleAuthProvider());
+  } catch (e) {
+    toast("Google sign-in failed: " + (e && e.message ? e.message : "unknown error"));
+  }
+}
+async function signInWithEmail(email, password) {
+  if (!firebaseReady()) { toast("Sync is unavailable right now."); return false; }
+  try {
+    await fbAuth.signInWithEmailAndPassword(email, password);
+    return true;
+  } catch (e) {
+    const err = $("#authError");
+    if (err) err.textContent = e && e.message ? e.message : "Sign-in failed.";
+    return false;
+  }
+}
+async function createAccountWithEmail(email, password) {
+  if (!firebaseReady()) { toast("Sync is unavailable right now."); return false; }
+  try {
+    await fbAuth.createUserWithEmailAndPassword(email, password);
+    return true;
+  } catch (e) {
+    const err = $("#authError");
+    if (err) err.textContent = e && e.message ? e.message : "Could not create the account.";
+    return false;
+  }
+}
+async function signOutFirebase() {
+  if (!firebaseReady()) return;
+  try { await fbAuth.signOut(); } catch (e) { toast("Sign-out failed."); }
+}
 function initServiceWorker() {
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
     .then(reg => {
@@ -6313,6 +6418,7 @@ async function init() {
     catch (e) { if (attempt === 0) await new Promise(r => setTimeout(r, 600)); }
   }
   bind();
+  initFirebase();
   applySettings();
   if (opened) {
     try {
