@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.36";
+const APP_VERSION = "1.10.37";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -6001,6 +6001,19 @@ function bind() {
   $("#authGoogleBtn").onclick = signInWithGoogle;
   $("#authEmailBtn").onclick = () => { const e = $("#authError"); if (e) e.textContent = ""; $("#authDialog").showModal(); };
   $("#authSignOutBtn").onclick = signOutFirebase;
+  $("#authDeleteBtn").onclick = () => {
+    if (!fbUser) return;
+    const b = $("#authDeleteBtn");
+    if (b.dataset.armed === "1") {
+      b.dataset.armed = "";
+      b.textContent = "Delete account & cloud data";
+      deleteCloudAccount();
+    } else {
+      b.dataset.armed = "1";
+      b.textContent = "Sure? This deletes your cloud data.";
+      setTimeout(() => { if (b.dataset.armed === "1") { b.dataset.armed = ""; b.textContent = "Delete account & cloud data"; } }, 5000);
+    }
+  };
   $("#authCancel").onclick = () => $("#authDialog").close();
   $("#authSignIn").onclick = async () => {
     const email = $("#authEmail").value.trim(), password = $("#authPassword").value;
@@ -6340,6 +6353,8 @@ function initFirebase() {
       if (fbUser && !was) maybeStartSync();
       if (!fbUser && was) disableSync();
     });
+    window.addEventListener("online", () => { if (syncOn && fbUser) retrySyncNow(); });
+    window.addEventListener("offline", () => { if (syncOn) setSyncStatus("offline"); });
   } catch (e) {
     fbApp = fbAuth = fbDb = null;
   }
@@ -6357,16 +6372,19 @@ function updateAuthUI() {
   }
   if (googleBtn) googleBtn.disabled = false;
   if (emailBtn) emailBtn.disabled = false;
+  const delBtn = $("#authDeleteBtn");
   if (fbUser) {
     status.textContent = "Signed in as " + (fbUser.email || fbUser.displayName || "your account") + ".";
     if (googleBtn) googleBtn.hidden = true;
     if (emailBtn) emailBtn.hidden = true;
     if (signOutBtn) signOutBtn.hidden = false;
+    if (delBtn) delBtn.hidden = false;
   } else {
     status.textContent = "Not signed in.";
     if (googleBtn) googleBtn.hidden = false;
     if (emailBtn) emailBtn.hidden = false;
     if (signOutBtn) signOutBtn.hidden = true;
+    if (delBtn) delBtn.hidden = true;
   }
 }
 async function signInWithGoogle() {
@@ -6438,9 +6456,20 @@ function feedFromCloud(d) {
 function setSyncStatus(s, msg) {
   syncStatus = s;
   const el = $("#syncStatusLine");
-  if (el) el.textContent = msg || ({ off: "Sync is off.", synced: "Synced.", syncing: "Syncing\u2026", error: "Sync error \u2014 your data stays on this device." })[s] || "";
+  if (el) el.textContent = msg || ({ off: "Sync is off.", synced: "Synced.", syncing: "Syncing\u2026", error: "Sync error \u2014 your data stays on this device.", offline: "Offline \u2014 changes will sync when you are back online." })[s] || "";
   const btn = $("#syncStartBtn");
   if (btn) btn.hidden = !(fbUser && !syncOn);
+}
+/* When connectivity returns, flush any changes that failed to push while
+   offline. The push caches are only updated after a successful write, so
+   a failed write is retried automatically by the next push. */
+function retrySyncNow() {
+  if (!syncOn || !fbUser) return;
+  if (typeof navigator !== "undefined" && !navigator.onLine) { setSyncStatus("offline"); return; }
+  setSyncStatus("syncing", "Syncing\u2026");
+  Promise.all([pushAll(), pushCollections(), pushArticleState(), pushNotesHighlights()])
+    .then(() => { if (syncOn) setSyncStatus("synced"); })
+    .catch(() => setSyncStatus("error"));
 }
 function syncDismissedUid() { try { return localStorage.getItem(SYNC_DISMISSED) || ""; } catch { return ""; } }
 function setSyncDismissed(uid) { try { localStorage.setItem(SYNC_DISMISSED, uid); } catch {} }
@@ -6587,9 +6616,15 @@ function enableSync() {
           const j = JSON.stringify(feedSyncData(d));
           const local = state.feeds.find(f => f.id === id);
           if (!local) {
-            state.feeds.push(feedFromCloud(d));
-            feedPushCache.set(id, j); feedMeta.set(id, at);
-            changed = true;
+            // A feed added independently on two devices before syncing has
+            // two different ids for the same URL; do not show it twice.
+            if (state.feeds.some(f => f.url === d.url)) {
+              feedPushCache.set(id, j); feedMeta.set(id, at);
+            } else {
+              state.feeds.push(feedFromCloud(d));
+              feedPushCache.set(id, j); feedMeta.set(id, at);
+              changed = true;
+            }
           } else if (at > (feedMeta.get(id) || 0) && feedPushCache.get(id) !== j) {
             Object.assign(local, feedSyncData(d));
             feedPushCache.set(id, j); feedMeta.set(id, at);
@@ -7021,6 +7056,41 @@ async function pushNotesHighlights() {
       await cloudDoc("highlights", id).delete().catch(() => {});
       highlightsCache.delete(id);
     }
+  }
+}
+/* Delete the account and all of its cloud data (#217, stage 4). This
+   removes every document under users/{uid} in Firestore, then deletes
+   the Firebase Auth user. Local data on this device is untouched (the
+   app keeps working locally). Firebase may require a recent sign-in to
+   delete the account; if so the user is asked to sign in again first. */
+async function deleteCloudAccount() {
+  if (!firebaseReady() || !fbUser) return;
+  const colls = ["feeds", "folders", "settings", "savedSearches", "rules", "tags", "notes", "highlights", "queue", "readState", "saved"];
+  setSyncStatus("syncing", "Deleting your cloud data\u2026");
+  try {
+    for (const c of colls) {
+      const snap = await cloudColl(c).get();
+      const ids = [];
+      snap.forEach(doc => ids.push(doc.id));
+      for (const id of ids) await cloudDoc(c, id).delete().catch(() => {});
+    }
+    try {
+      await fbUser.delete();
+    } catch (e) {
+      if (e && e.code === "auth/requires-recent-login") {
+        toast("Please sign in again, then delete your account.");
+        setSyncStatus("error");
+        return;
+      }
+      throw e;
+    }
+    disableSync();
+    updateAuthUI();
+    setSyncStatus("off");
+    toast("Your account and cloud data were deleted. This device keeps its local copy.");
+  } catch (e) {
+    setSyncStatus("error");
+    toast("Could not delete your cloud data: " + (e && e.message ? e.message : "unknown error"));
   }
 }
 function initServiceWorker() {

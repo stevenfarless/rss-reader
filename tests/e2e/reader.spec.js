@@ -2053,9 +2053,9 @@ const FIREBASE_STUB = () => {
   const authObj = {
     get currentUser() { return user; },
     onAuthStateChanged(cb) { listeners.push(cb); cb(user); return () => {}; },
-    signInWithPopup() { fire({ uid: "u1", email: "test@example.com", displayName: "Test User" }); return Promise.resolve({ user }); },
-    signInWithEmailAndPassword(email) { fire({ uid: "u2", email, displayName: null }); return Promise.resolve({ user }); },
-    createUserWithEmailAndPassword(email) { fire({ uid: "u3", email, displayName: null }); return Promise.resolve({ user }); },
+    signInWithPopup() { fire({ uid: "u1", email: "test@example.com", displayName: "Test User", delete: async () => { fire(null); } }); return Promise.resolve({ user }); },
+    signInWithEmailAndPassword(email) { fire({ uid: "u2", email, displayName: null, delete: async () => { fire(null); } }); return Promise.resolve({ user }); },
+    createUserWithEmailAndPassword(email) { fire({ uid: "u3", email, displayName: null, delete: async () => { fire(null); } }); return Promise.resolve({ user }); },
     signOut() { fire(null); return Promise.resolve(); },
   };
   function GoogleAuthProvider() {}
@@ -2393,4 +2393,39 @@ test("Sync: notes and highlights push to the cloud; a remote note appears locall
     const notes = JSON.parse(localStorage.getItem("rss-reader.notes.v1") || "{}");
     return notes["feed-a|https://example.com/article-2"] || "";
   })).toBe("Remote note.");
+});
+
+test("Sync: a duplicate feed URL is not added twice; deleting the account clears the cloud", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.addInitScript(() => {
+    const feeds = [
+      { id: "feed-a", url: "https://example.com/a.xml", title: "Feed A", site: "https://example.com", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+    ];
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify(feeds));
+  });
+  await page.goto("/");
+  await expect(page.locator("#articleList")).toBeVisible();
+  // Sign in and upload (local has 1 feed; cloud is empty).
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#syncDialog")).toBeVisible();
+  await page.locator("#syncUpload").click();
+  await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+  // A remote feed with the same URL but a different id does not duplicate.
+  await page.evaluate(() => window.__cloud.set("users/u1/feeds/feed-other", {
+    id: "feed-other", url: "https://example.com/a.xml", title: "Feed A (other device)", site: "https://example.com",
+    added: "2026-01-01T00:00:00.000Z", group: "", customTitle: "", autoFull: false, cardExcerpt: "auto", cardImage: "auto",
+    sort: "newest", muted: false, wpRoot: "", via: "feed", refreshMinutes: 0, updatedAt: Date.now(),
+  }));
+  await page.waitForTimeout(500);
+  const feedCount = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]").length);
+  expect(feedCount).toBe(1);
+  // Delete the account (two-step confirm) and confirm the cloud is empty.
+  await expect(page.locator("#authDeleteBtn")).toBeVisible();
+  await page.locator("#authDeleteBtn").click();
+  await expect(page.locator("#authDeleteBtn")).toContainText("Sure?");
+  await page.locator("#authDeleteBtn").click();
+  await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/feeds").length)).toBe(0);
+  await expect(page.locator("#authStatus")).toContainText("Not signed in.");
 });
