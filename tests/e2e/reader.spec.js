@@ -2045,3 +2045,134 @@ test("Account sign-in with Google and email, and sign-out", async ({ page }) => 
   await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
   await expect(page.locator("#authDialog")).toBeHidden();
 });
+
+const FIREBASE_STUB = () => {
+  let user = null;
+  const listeners = [];
+  const fire = (u) => { user = u; listeners.forEach(cb => cb(user)); };
+  const authObj = {
+    get currentUser() { return user; },
+    onAuthStateChanged(cb) { listeners.push(cb); cb(user); return () => {}; },
+    signInWithPopup() { fire({ uid: "u1", email: "test@example.com", displayName: "Test User" }); return Promise.resolve({ user }); },
+    signInWithEmailAndPassword(email) { fire({ uid: "u2", email, displayName: null }); return Promise.resolve({ user }); },
+    createUserWithEmailAndPassword(email) { fire({ uid: "u3", email, displayName: null }); return Promise.resolve({ user }); },
+    signOut() { fire(null); return Promise.resolve(); },
+  };
+  function GoogleAuthProvider() {}
+  const store = new Map();
+  const collListeners = new Map();
+  const docListeners = new Map();
+  function docSnap(path) {
+    const data = store.get(path);
+    return { exists: data !== undefined, id: path.split("/").pop(), data: () => (data === undefined ? null : data) };
+  }
+  function collSnap(collPath, changedPath, changeType) {
+    const docs = [];
+    for (const [k, v] of store) {
+      if (k.startsWith(collPath + "/") && !k.slice(collPath.length + 1).includes("/")) docs.push({ id: k.split("/").pop(), data: () => v });
+    }
+    return {
+      docs,
+      forEach: (fn) => docs.forEach(fn),
+      docChanges: () => changedPath
+        ? [{ type: changeType, doc: { id: changedPath.split("/").pop(), data: () => store.get(changedPath) } }]
+        : docs.map(d => ({ type: "added", doc: d })),
+    };
+  }
+  function notifyDoc(path) {
+    const cbs = docListeners.get(path);
+    if (cbs) cbs.forEach(cb => cb(docSnap(path)));
+    const collPath = path.slice(0, path.lastIndexOf("/"));
+    const ccbs = collListeners.get(collPath);
+    if (ccbs) ccbs.forEach(cb => cb(collSnap(collPath, path, "modified")));
+  }
+  function docRef(path) {
+    return {
+      collection: (sub) => collRef(path + "/" + sub),
+      get: async () => docSnap(path),
+      set: async (data) => { store.set(path, data); notifyDoc(path); },
+      delete: async () => { store.delete(path); notifyDoc(path); },
+      onSnapshot: (cb) => {
+        if (!docListeners.has(path)) docListeners.set(path, new Set());
+        docListeners.get(path).add(cb);
+        cb(docSnap(path));
+        return () => docListeners.get(path).delete(cb);
+      },
+    };
+  }
+  function collRef(path) {
+    return {
+      doc: (id) => docRef(path + "/" + id),
+      get: async () => collSnap(path),
+      onSnapshot: (cb) => {
+        if (!collListeners.has(path)) collListeners.set(path, new Set());
+        collListeners.get(path).add(cb);
+        cb(collSnap(path));
+        return () => collListeners.get(path).delete(cb);
+      },
+    };
+  }
+  window.firebase = {
+    apps: [],
+    initializeApp() { const app = {}; window.firebase.apps.push(app); return app; },
+    app() { return window.firebase.apps[0]; },
+    auth: Object.assign(() => authObj, { GoogleAuthProvider }),
+    firestore: () => ({ collection: (path) => collRef(path) }),
+  };
+  window.__cloud = {
+    set: (path, data) => { store.set(path, data); notifyDoc(path); },
+    get: (path) => store.get(path) || null,
+    docs: (collPath) => {
+      const out = [];
+      for (const [k, v] of store) if (k.startsWith(collPath + "/") && !k.slice(collPath.length + 1).includes("/")) out.push({ id: k.split("/").pop(), data: v });
+      return out;
+    },
+  };
+};
+
+test("Sync: sign-in offers migration, upload sends feeds to the cloud, remote feed is pulled in", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.addInitScript(() => {
+    const feeds = [
+      { id: "feed-a", url: "https://example.com/a.xml", title: "Feed A", site: "https://example.com", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+      { id: "feed-b", url: "https://example.com/b.xml", title: "Feed B", site: "https://example.com", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+    ];
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify(feeds));
+    localStorage.setItem("rss-reader.folders.v1", JSON.stringify(["Tech"]));
+  });
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#syncDialog")).toBeVisible();
+  await expect(page.locator("#syncPreview")).toContainText("This device: 2 feeds, 1 folder. Cloud: 0 feeds, 0 folders.");
+  await page.locator("#syncUpload").click();
+  await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/feeds").length)).toBe(2);
+  await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+  // A feed added to the cloud from another device is pulled into the list.
+  await page.evaluate(() => window.__cloud.set("users/u1/feeds/feed-remote", {
+    id: "feed-remote", url: "https://example.com/remote.xml", title: "Feed Remote", site: "https://example.com",
+    added: "2026-01-02T00:00:00.000Z", group: "", via: "feed", updatedAt: Date.now(),
+  }));
+  await expect(page.locator("#feeds")).toContainText("Feed Remote");
+});
+
+test("Sync: download brings cloud feeds onto an empty device", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.evaluate(() => {
+    window.__cloud.set("users/u1/feeds/feed-c", {
+      id: "feed-c", url: "https://example.com/c.xml", title: "Feed C", site: "https://example.com",
+      added: "2026-01-02T00:00:00.000Z", group: "", via: "feed", updatedAt: Date.now(),
+    });
+    window.__cloud.set("users/u1/folders/main", { names: ["News"], updatedAt: Date.now() });
+  });
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#syncDialog")).toBeVisible();
+  await expect(page.locator("#syncPreview")).toContainText("Cloud: 1 feed, 1 folder.");
+  await page.locator("#syncDownload").click();
+  await expect(page.locator("#feeds")).toContainText("Feed C");
+  await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+});

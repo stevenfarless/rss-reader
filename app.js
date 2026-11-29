@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.31";
+const APP_VERSION = "1.10.32";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -570,8 +570,9 @@ function saveFeeds() {
   local(K, state.feeds);
   local(K + ".bak", state.feeds);
   mirrorSync();
+  schedulePush();
 }
-function saveFolders() { local(KF, state.folders); }
+function saveFolders() { local(KF, state.folders); schedulePush(); }
 function saveTags() { local(KT, state.tags); }
 function saveSavedSearches() { local(KS, state.savedSearches); }
 function saveRules() { local(KR, state.rules); }
@@ -776,6 +777,7 @@ function readSettingsFromDialog() {
 function applySettingsFromDialog(runSync) {
   state.settings = readSettingsFromDialog();
   local(S, state.settings);
+  schedulePush();
   applySettings();
   mirrorSync();
   maybeShowBackupReminder();
@@ -5969,6 +5971,11 @@ function bind() {
   $("#checkUpdates").onclick = checkForUpdates;
   $("#settingsFile").onchange = e => { if (e.target.files[0]) importSettings(e.target.files[0]); e.target.value = ""; };
   $("#exportBackup").onclick = exportCompleteBackup; $("#importBackup").onclick = () => $("#backupFile").click();
+  $("#syncStartBtn").onclick = () => { try { localStorage.removeItem(SYNC_DISMISSED); } catch {} maybeStartSync(); };
+  $("#syncUpload").onclick = () => runMigration("upload");
+  $("#syncDownload").onclick = () => runMigration("download");
+  $("#syncMerge").onclick = () => runMigration("merge");
+  $("#syncCancel").onclick = () => { $("#syncDialog").close(); pendingCloud = null; if (fbUser) setSyncDismissed(fbUser.uid); setSyncStatus("off"); };
   $("#authGoogleBtn").onclick = signInWithGoogle;
   $("#authEmailBtn").onclick = () => { const e = $("#authError"); if (e) e.textContent = ""; $("#authDialog").showModal(); };
   $("#authSignOutBtn").onclick = signOutFirebase;
@@ -6304,7 +6311,13 @@ function initFirebase() {
     fbApp = window.firebase.apps.length ? window.firebase.app() : window.firebase.initializeApp(FIREBASE_CONFIG);
     fbAuth = window.firebase.auth();
     fbDb = window.firebase.firestore();
-    fbAuth.onAuthStateChanged(user => { fbUser = user || null; updateAuthUI(); });
+    fbAuth.onAuthStateChanged(user => {
+      const was = fbUser;
+      fbUser = user || null;
+      updateAuthUI();
+      if (fbUser && !was) maybeStartSync();
+      if (!fbUser && was) disableSync();
+    });
   } catch (e) {
     fbApp = fbAuth = fbDb = null;
   }
@@ -6367,6 +6380,241 @@ async function createAccountWithEmail(email, password) {
 async function signOutFirebase() {
   if (!firebaseReady()) return;
   try { await fbAuth.signOut(); } catch (e) { toast("Sign-out failed."); }
+}
+/* Cloud sync (#217, stage 2): settings, feeds, folders. Local storage
+   stays primary; the cloud is a copy. Nothing is uploaded until the
+   user picks a migration direction after signing in; continuous sync
+   starts only after that choice. Only the subscription fields of a
+   feed are synced (health fields like lastAttempt and lastSuccess are
+   per-device and would churn on every refresh). */
+const SYNC_FEED_FIELDS = ["id","url","title","site","added","group","customTitle","autoFull","cardExcerpt","cardImage","sort","muted","wpRoot","via","refreshMinutes"];
+const SYNC_DISMISSED = "rss-reader.syncDismissed.v1";
+let syncOn = false;
+let syncStatus = "off"; // off | synced | syncing | error
+let syncUnsubs = [];
+let syncFromCloud = false; // suppress push while applying a remote change
+let feedPushCache = new Map(); // feedId -> JSON of synced fields last pushed/pulled
+let feedMeta = new Map(); // feedId -> updatedAt millis last seen
+let settingsPushCache = "";
+let settingsMetaAt = 0;
+let foldersPushCache = "";
+let foldersMetaAt = 0;
+let syncPushTimer = null;
+let pendingCloud = null;
+function cloudDoc(coll, docId) { return fbDb.collection("users").doc(fbUser.uid).collection(coll).doc(docId); }
+function cloudColl(coll) { return fbDb.collection("users").doc(fbUser.uid).collection(coll); }
+function feedSyncData(f) {
+  const d = {};
+  for (const k of SYNC_FEED_FIELDS) if (f[k] !== undefined) d[k] = f[k];
+  return d;
+}
+function feedSyncJSON(f) { return JSON.stringify(feedSyncData(f)); }
+function feedFromCloud(d) {
+  const base = feedSyncData(d);
+  return { ...base, error: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: base.via || "", lastAttempted: [base.via || "feed"], consecutiveFailures: 0 };
+}
+function setSyncStatus(s, msg) {
+  syncStatus = s;
+  const el = $("#syncStatusLine");
+  if (el) el.textContent = msg || ({ off: "Sync is off.", synced: "Synced.", syncing: "Syncing\u2026", error: "Sync error \u2014 your data stays on this device." })[s] || "";
+  const btn = $("#syncStartBtn");
+  if (btn) btn.hidden = !(fbUser && !syncOn);
+}
+function syncDismissedUid() { try { return localStorage.getItem(SYNC_DISMISSED) || ""; } catch { return ""; } }
+function setSyncDismissed(uid) { try { localStorage.setItem(SYNC_DISMISSED, uid); } catch {} }
+async function readCloudProfile() {
+  const feeds = new Map();
+  const snap = await cloudColl("feeds").get();
+  snap.forEach(doc => { const d = doc.data() || {}; if (!d.deleted) feeds.set(doc.id, d); });
+  let settings = null, settingsAt = 0;
+  const sDoc = await cloudDoc("settings", "main").get();
+  if (sDoc.exists) { const d = sDoc.data() || {}; settings = d; settingsAt = d.updatedAt || 0; }
+  let folders = null, foldersAt = 0;
+  const fDoc = await cloudDoc("folders", "main").get();
+  if (fDoc.exists) { const d = fDoc.data() || {}; folders = Array.isArray(d.names) ? d.names : []; foldersAt = d.updatedAt || 0; }
+  return { feeds, settings, settingsAt, folders, foldersAt };
+}
+async function maybeStartSync() {
+  if (!firebaseReady() || !fbUser || syncOn) return;
+  if (syncDismissedUid() === fbUser.uid) { setSyncStatus("off"); return; }
+  setSyncStatus("syncing", "Checking the cloud\u2026");
+  let cloud;
+  try { cloud = await readCloudProfile(); }
+  catch (e) { setSyncStatus("error"); return; }
+  const localFeeds = state.feeds.length, localFolders = state.folders.length;
+  const cloudFeeds = cloud.feeds.size, cloudFolders = (cloud.folders || []).length;
+  const localHas = localFeeds > 0 || localFolders > 0;
+  const cloudHas = cloudFeeds > 0 || cloudFolders > 0 || !!cloud.settings;
+  if (!localHas && !cloudHas) { enableSync(); setSyncStatus("synced", "Synced. Nothing to sync yet."); return; }
+  pendingCloud = cloud;
+  const p = $("#syncPreview");
+  if (p) p.textContent = "This device: " + localFeeds + " feed" + (localFeeds === 1 ? "" : "s") + ", " + localFolders + " folder" + (localFolders === 1 ? "" : "s") + ". Cloud: " + cloudFeeds + " feed" + (cloudFeeds === 1 ? "" : "s") + ", " + cloudFolders + " folder" + (cloudFolders === 1 ? "" : "s") + ".";
+  $("#syncUpload").disabled = !localHas;
+  $("#syncDownload").disabled = !cloudHas;
+  $("#syncDialog").showModal();
+}
+async function pushAllFeeds() {
+  if (!firebaseReady() || !fbUser) return;
+  const now = Date.now();
+  const seen = new Set();
+  for (const f of state.feeds) {
+    seen.add(f.id);
+    const j = feedSyncJSON(f);
+    if (feedPushCache.get(f.id) !== j) {
+      await cloudDoc("feeds", f.id).set({ ...feedSyncData(f), updatedAt: now });
+      feedPushCache.set(f.id, j);
+      feedMeta.set(f.id, now);
+    }
+  }
+  for (const id of [...feedPushCache.keys()]) {
+    if (!seen.has(id)) {
+      await cloudDoc("feeds", id).set({ deleted: true, updatedAt: now });
+      feedPushCache.delete(id); feedMeta.delete(id);
+    }
+  }
+}
+async function pushSettings(force) {
+  if (!firebaseReady() || !fbUser) return;
+  const j = JSON.stringify(state.settings);
+  if (!force && settingsPushCache === j) return;
+  const now = Date.now();
+  await cloudDoc("settings", "main").set({ ...state.settings, updatedAt: now });
+  settingsPushCache = j; settingsMetaAt = now;
+}
+async function pushFolders(force) {
+  if (!firebaseReady() || !fbUser) return;
+  const j = JSON.stringify(state.folders);
+  if (!force && foldersPushCache === j) return;
+  const now = Date.now();
+  await cloudDoc("folders", "main").set({ names: state.folders, updatedAt: now });
+  foldersPushCache = j; foldersMetaAt = now;
+}
+async function pushAll() { await pushAllFeeds(); await pushSettings(); await pushFolders(); }
+function schedulePush() {
+  if (!syncOn || syncFromCloud) return;
+  clearTimeout(syncPushTimer);
+  syncPushTimer = setTimeout(() => {
+    setSyncStatus("syncing", "Syncing\u2026");
+    pushAll().then(() => { if (syncOn) setSyncStatus("synced"); }).catch(() => setSyncStatus("error"));
+  }, 1000);
+}
+async function runMigration(mode) {
+  $("#syncDialog").close();
+  const cloud = pendingCloud; pendingCloud = null;
+  if (!cloud || !fbUser) return;
+  setSyncStatus("syncing", "Syncing\u2026");
+  try {
+    if (mode === "upload") {
+      await pushAllFeeds(); await pushSettings(true); await pushFolders(true);
+    } else if (mode === "download") {
+      syncFromCloud = true;
+      try {
+        state.feeds = [...cloud.feeds.values()].map(d => feedFromCloud(d));
+        feedPushCache = new Map([...cloud.feeds.entries()].map(([id, d]) => [id, JSON.stringify(feedSyncData(d))]));
+        feedMeta = new Map([...cloud.feeds.entries()].map(([id, d]) => [id, d.updatedAt || 0]));
+        if (cloud.settings) {
+          const { updatedAt, ...rest } = cloud.settings;
+          state.settings = { ...state.settings, ...validateSettings(rest) };
+          settingsPushCache = JSON.stringify(rest); settingsMetaAt = cloud.settingsAt || 0;
+        }
+        if (cloud.folders) {
+          state.folders = [...new Set(cloud.folders)].sort((a, b) => a.localeCompare(b));
+          foldersPushCache = JSON.stringify(state.folders); foldersMetaAt = cloud.foldersAt || 0;
+        }
+      } finally { syncFromCloud = false; }
+      saveFeeds(); saveFolders(); local(S, state.settings); applySettings(); syncFolders(); render();
+    } else { // merge: union feeds by URL (local wins on a shared URL), union folders, local settings win.
+      const byUrl = new Map();
+      for (const f of state.feeds) byUrl.set(f.url, f);
+      for (const d of cloud.feeds.values()) {
+        if (!byUrl.has(d.url)) { const nf = feedFromCloud(d); state.feeds.push(nf); byUrl.set(d.url, nf); }
+      }
+      state.folders = [...new Set([...state.folders, ...(cloud.folders || [])])].sort((a, b) => a.localeCompare(b));
+      syncFromCloud = true;
+      try { saveFeeds(); saveFolders(); syncFolders(); } finally { syncFromCloud = false; }
+      render();
+      await pushAllFeeds(); await pushSettings(true); await pushFolders(true);
+    }
+    enableSync();
+    setSyncStatus("synced");
+    toast("Sync is on. Your feeds, folders, and settings now sync across devices.");
+  } catch (e) {
+    setSyncStatus("error");
+    toast("Sync could not start: " + (e && e.message ? e.message : "unknown error"));
+  }
+}
+function enableSync() {
+  if (!firebaseReady() || !fbUser || syncOn) return;
+  syncOn = true;
+  const feedsUnsub = cloudColl("feeds").onSnapshot(snap => {
+    if (!syncOn) return;
+    syncFromCloud = true;
+    try {
+      let changed = false;
+      snap.docChanges().forEach(change => {
+        const d = change.doc.data() || {};
+        const id = change.doc.id;
+        if (d.deleted) {
+          const i = state.feeds.findIndex(f => f.id === id);
+          if (i >= 0) { state.feeds.splice(i, 1); changed = true; }
+          feedPushCache.delete(id); feedMeta.delete(id);
+        } else {
+          const at = d.updatedAt || 0;
+          const j = JSON.stringify(feedSyncData(d));
+          const local = state.feeds.find(f => f.id === id);
+          if (!local) {
+            state.feeds.push(feedFromCloud(d));
+            feedPushCache.set(id, j); feedMeta.set(id, at);
+            changed = true;
+          } else if (at > (feedMeta.get(id) || 0) && feedPushCache.get(id) !== j) {
+            Object.assign(local, feedSyncData(d));
+            feedPushCache.set(id, j); feedMeta.set(id, at);
+            changed = true;
+          }
+        }
+      });
+      if (changed) { saveFeeds(); render(); }
+    } finally { syncFromCloud = false; }
+  }, () => setSyncStatus("error"));
+  const settingsUnsub = cloudDoc("settings", "main").onSnapshot(doc => {
+    if (!syncOn || !doc.exists) return;
+    const d = doc.data() || {};
+    const at = d.updatedAt || 0;
+    const { updatedAt, ...rest } = d;
+    const j = JSON.stringify(rest);
+    if (at > settingsMetaAt && settingsPushCache !== j) {
+      syncFromCloud = true;
+      try {
+        state.settings = { ...state.settings, ...validateSettings(rest) };
+        local(S, state.settings); applySettings();
+        settingsPushCache = j; settingsMetaAt = at;
+        render();
+      } finally { syncFromCloud = false; }
+    }
+  }, () => setSyncStatus("error"));
+  const foldersUnsub = cloudDoc("folders", "main").onSnapshot(doc => {
+    if (!syncOn || !doc.exists) return;
+    const d = doc.data() || {};
+    const at = d.updatedAt || 0;
+    const names = Array.isArray(d.names) ? d.names : [];
+    const j = JSON.stringify(names);
+    if (at > foldersMetaAt && foldersPushCache !== j) {
+      syncFromCloud = true;
+      try {
+        state.folders = [...new Set(names)].sort((a, b) => a.localeCompare(b));
+        saveFolders(); syncFolders();
+        foldersPushCache = j; foldersMetaAt = at;
+        render();
+      } finally { syncFromCloud = false; }
+    }
+  }, () => setSyncStatus("error"));
+  syncUnsubs = [feedsUnsub, settingsUnsub, foldersUnsub];
+}
+function disableSync() {
+  syncOn = false;
+  for (const u of syncUnsubs) { try { u(); } catch {} }
+  syncUnsubs = [];
+  setSyncStatus("off");
 }
 function initServiceWorker() {
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
