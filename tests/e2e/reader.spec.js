@@ -1613,3 +1613,75 @@ test("TTS voice falls back to the default when the saved voice is unavailable", 
   expect(settings.ttsRate).toBe(1.5);
   await page.locator('[data-tts="stop"]').click();
 });
+
+test("TTS sleep timer stops listening at expiry and can be cancelled", async ({ page }) => {
+  await page.addInitScript(() => {
+    const voices = [{ name: "Test Voice", lang: "en-US" }];
+    const synth = {
+      getVoices: () => voices,
+      speak: utterance => setTimeout(() => utterance.onend && utterance.onend(), 10),
+      cancel: () => {}, pause: () => {}, resume: () => {},
+      get speaking() { return false; },
+      addEventListener: () => {}
+    };
+    Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) { this.text = text; this.rate = 1; this.voice = null; this.onend = null; this.onerror = null; }
+    };
+  });
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    // A long article, so it does not finish on its own before the timer.
+    const body = "<p>" + "A long paragraph to listen to. ".repeat(400) + "</p>";
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "sleep-article", feedId: "sleep-feed", feedTitle: "Sleep Feed",
+        title: "Sleep article", url: "https://example.test/sleep-article",
+        guid: "sleep-article", canonical: "https://example.test/sleep-article",
+        summary: "A long article.", content: body, author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "sleep-feed", url: "https://example.test/feed.xml", title: "Sleep Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Sleep article");
+  await page.locator('[data-item="sleep-article"]').click();
+  await page.locator('[data-reader="listen"]').click();
+  await expect(page.locator("#ttsBar")).toBeVisible();
+  // A 5-minute timer shows its countdown; turning it off cancels it.
+  await page.locator("#ttsSleep").selectOption("5");
+  await expect(page.locator("#ttsSleepLeft")).toContainText("left");
+  await page.locator("#ttsSleep").selectOption("0");
+  await expect(page.locator("#ttsSleepLeft")).toHaveCount(0);
+  // A ~1-second timer (set through the same select) stops listening at
+  // expiry, and no timer is left running.
+  await page.evaluate(() => {
+    const sel = document.querySelector("#ttsSleep");
+    const opt = document.createElement("option");
+    opt.value = "0.02";
+    opt.textContent = "test";
+    sel.appendChild(opt);
+    sel.value = "0.02";
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(page.locator("#ttsSleepLeft")).toContainText("left");
+  await expect(page.locator("#ttsBar")).toBeHidden({ timeout: 10000 });
+  await expect(page.locator("#toast")).toContainText("Sleep timer finished");
+  await expect(page.locator("#ttsSleepLeft")).toHaveCount(0);
+});
