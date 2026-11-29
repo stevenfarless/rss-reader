@@ -480,6 +480,34 @@ function detectLanguage(text) {
 }
 function languageName(code) { return LANG_NAMES[code] || code || ""; }
 
+/* Reading goals (#269): progress for today, derived from read
+   timestamps so it is consistent across sessions. An article counts
+   once: its readAt is a single timestamp, and reopening it does not
+   change readAt, so it cannot inflate the count. resetAtMs zeroes
+   progress without touching read state (only articles read after the
+   reset count). Minutes use the same estimate as the reader, about
+   200 words per minute, at least 1 minute for articles of 40+ words.
+   Returns { done, target, pct, met }. */
+function goalProgress(items, type, target, resetAtMs, nowMs) {
+  const now = nowMs || Date.now();
+  if (!type || type === "off" || !target || target <= 0) return { done: 0, target: target || 0, pct: 0, met: false };
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const cutoff = Math.max(today.getTime(), resetAtMs || 0);
+  const todayRead = (items || []).filter(x => x.read && x.readAt && x.readAt >= cutoff);
+  let done = 0;
+  if (type === "articles") {
+    done = todayRead.length;
+  } else if (type === "minutes") {
+    for (const x of todayRead) {
+      const text = String(x.fullContent || x.content || x.summary || "").replace(/<[^>]*>/g, " ");
+      const words = text.split(/\s+/).filter(Boolean).length;
+      if (words >= 40) done += Math.max(1, Math.round(words / 200));
+    }
+  }
+  return { done, target, pct: Math.min(100, Math.round((done / target) * 100)), met: done >= target };
+}
+
 const VIA_LABELS = { feed: "Direct", wp: "WordPress API", proxy: "rss2json", allorigins: "AllOrigins" };
 function viaLabel(via) { return VIA_LABELS[via] || String(via || ""); }
 function formatAttempted(attempted) {
@@ -523,5 +551,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue, detectLanguage, languageName, LANG_NAMES };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue, detectLanguage, languageName, LANG_NAMES, goalProgress };
 }

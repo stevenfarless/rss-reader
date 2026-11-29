@@ -61,6 +61,7 @@
 <details class="sidebar-section feeds-section" id="feedsSection" open><summary><span>YOUR FEEDS</span><span class="section-chevron" aria-hidden="true">⌄</span></summary><div class="feeds-content"><div class="feed-head"><span class="side-label">YOUR FEEDS</span><button type="button" id="toggleAllFolders" class="all-folders-toggle" data-toggle-all-folders hidden aria-label="Collapse all folders" title="Collapse all folders">Collapse all</button></div><div id="feeds" class="feeds"><p class="muted">Your feeds will appear here.</p></div></div></details>
 <div class="feed-head" id="tagsHead"><span class="side-label">TAGS</span></div><div id="tags" class="tag-list"><p class="muted">Tag articles from the reader to find them here.</p></div>
 <div class="feed-head" id="savedSearchesHead"><span class="side-label">SAVED SEARCHES</span></div><div id="savedSearches" class="tag-list"><p class="muted">Save a search to keep it here.</p></div>
+<div id="goalProgress" class="goal-progress" hidden></div>
 </aside>
 <div class="splitter" id="splitSide" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" aria-valuemin="180" aria-valuemax="420" aria-valuenow="230" tabindex="0"></div>
 <div id="scrim" class="scrim" aria-hidden="true"></div>
@@ -122,6 +123,7 @@
       <p class="setting-help">After each click or tap on an action, show its keyboard shortcut when available.</p>
       <label class="setting">Show keyboard shortcut bar<input id="shortcutBarToggle" type="checkbox" checked></label>
       <p class="setting-help">Show common shortcuts for the active keyboard preset along the bottom of the screen.</p>
+      <div class="setting goal-setting"><label for="goalTypeSelect">Daily reading goal</label><div class="goal-control"><select id="goalTypeSelect"><option value="off">Off</option><option value="articles">Articles per day</option><option value="minutes">Minutes per day</option></select><input id="goalTargetInput" type="number" min="1" max="1000" value="5" aria-label="Daily goal target"></div><p class="setting-help">Articles counts each article marked read today, once — reopening one does not count it again. Minutes counts the estimated reading time (about 200 words per minute) of the articles marked read today. Progress shows quietly at the bottom of the sidebar, with no notification when the goal is reached.</p><button type="button" id="goalResetBtn" class="quiet">Reset today's progress</button></div>
     </section>
 
     <section class="settings-section" data-settings-section="feeds" aria-labelledby="settingsFeedsTitle">

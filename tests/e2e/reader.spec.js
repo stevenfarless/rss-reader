@@ -1878,3 +1878,63 @@ test("Language detection shows the language and filters the list", async ({ page
   await page.locator("#langFilter").selectOption("all");
   await expect(page.locator("#articleList")).toContainText("English article");
 });
+
+test("Reading goal shows today's progress, does not double-count, and resets", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date();
+    const today = new Date(now.getTime() - 3600000); // 1 hour ago, today
+    const seed = (id, title, readAt) => new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id, feedId: "goal-feed", feedTitle: "Goal Feed",
+        title, url: "https://example.test/" + id,
+        guid: id, canonical: "https://example.test/" + id,
+        summary: "Short.", content: "<p>A short article.</p>", author: "",
+        published: today.toISOString(), image: "", enclosure: "",
+        read: !!readAt, readAt: readAt ? readAt.getTime() : null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    await seed("goal-a", "Goal article one", today);
+    await seed("goal-b", "Goal article two", today);
+    await seed("goal-c", "Goal article unread", null);
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "goal-feed", url: "https://example.test/feed.xml", title: "Goal Feed",
+      site: "https://example.test/", added: today.toISOString(), lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    const settings = JSON.parse(localStorage.getItem("rss-reader.settings.v1") || "{}");
+    settings.goalType = "articles";
+    settings.goalTarget = 2;
+    settings.goalResetAt = 0;
+    localStorage.setItem("rss-reader.settings.v1", JSON.stringify(settings));
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#goalProgress")).toBeVisible();
+  await expect(page.locator("#goalProgress")).toContainText("Today: 2 of 2 articles");
+  await expect(page.locator("#goalProgress")).toContainText("Goal reached");
+  // Reopening an article that is already read does not inflate the count.
+  await page.locator('[data-item="goal-a"]').click();
+  await expect(page.locator("#goalProgress")).toContainText("Today: 2 of 2 articles");
+  // Resetting today's progress zeroes it without changing read state.
+  await page.locator("#settings").click();
+  await page.locator("#goalResetBtn").click();
+  await expect(page.locator("#toast")).toContainText("progress was reset");
+  await page.locator("#settingsDialog .x").click();
+  await expect(page.locator("#goalProgress")).toContainText("Today: 0 of 2 articles");
+  await expect(page.locator("#goalProgress")).not.toContainText("Goal reached");
+  // Turning the goal off hides the progress line.
+  await page.locator("#settings").click();
+  await page.locator("#goalTypeSelect").selectOption("off");
+  await page.locator("#saveSettings").click();
+  await expect(page.locator("#goalProgress")).toBeHidden();
+});

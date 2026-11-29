@@ -46,13 +46,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.27";
+const APP_VERSION = "1.10.28";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0 }
+  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -497,6 +497,9 @@ function validateSettings(d) {
   if (typeof d.ttsVoice === "string") next.ttsVoice = d.ttsVoice;
   if (typeof d.ttsMarkRead === "boolean") next.ttsMarkRead = d.ttsMarkRead;
   if ([0, 7, 14, 30, 60, 90].includes(d.backupReminderDays)) next.backupReminderDays = d.backupReminderDays;
+  if (["off", "articles", "minutes"].includes(d.goalType)) next.goalType = d.goalType;
+  if (typeof d.goalTarget === "number" && d.goalTarget >= 1 && d.goalTarget <= 1000) next.goalTarget = Math.round(d.goalTarget);
+  if (typeof d.goalResetAt === "number" && d.goalResetAt >= 0) next.goalResetAt = d.goalResetAt;
   const prog = pick("#progressSelect", d.progressPosition); if (prog) next.progressPosition = prog;
   const mbar = pick("#mobileBarSelect", d.mobileReaderBar); if (mbar) next.mobileReaderBar = mbar;
   const preset = pick("#shortcutPresetSelect", d.shortcutPreset); if (preset) next.shortcutPreset = preset;
@@ -748,6 +751,9 @@ function readSettingsFromDialog() {
     disableExternalExtraction: $("#disableExternalExtractionToggle").checked,
     blockExternalImages: $("#blockExternalImagesToggle").checked,
     backupReminderDays: Number($("#backupReminderSelect").value) || 0,
+    goalType: $("#goalTypeSelect").value,
+    goalTarget: Math.max(1, Math.round(Number($("#goalTargetInput").value) || 5)),
+    goalResetAt: state.settings.goalResetAt || 0,
     shortcutCoaching: $("#shortcutCoachingToggle").checked,
     shortcutCoachingExplicit: true,
     shortcutBar: $("#shortcutBarToggle").checked,
@@ -773,6 +779,7 @@ function applySettingsFromDialog(runSync) {
   applySettings();
   mirrorSync();
   maybeShowBackupReminder();
+  renderGoalProgress();
   if (runSync) applyBackgroundSync();
   // Card options apply to the list; the progress bar's place is set
   // when an article opens, so re-render both at once.
@@ -1992,7 +1999,23 @@ function saveCollapsedFolders() { try { localStorage.setItem(COLLAPSED_FOLDERS_K
 /* Counts in the sidebar cap at 999+, like Inoreader and Orpington (#177). */
 function fmtCount(n) { return n > 999 ? "999+" : String(n); }
 
+/* Reading goal progress (#269): a quiet line at the bottom of the
+   sidebar, shown only while a goal is set. No toast or notification
+   when the goal is reached — the line simply reads "Goal reached". */
+function renderGoalProgress() {
+  const el = $("#goalProgress");
+  if (!el) return;
+  const type = state.settings.goalType || "off";
+  if (type === "off") { el.hidden = true; el.innerHTML = ""; return; }
+  const target = state.settings.goalTarget || 5;
+  const { done, pct, met } = goalProgress(state.items, type, target, state.settings.goalResetAt || 0, Date.now());
+  const unit = type === "articles" ? "articles" : "minutes";
+  el.hidden = false;
+  el.innerHTML = `<span>Today: ${done} of ${target} ${unit}${met ? " · Goal reached" : ""}</span><span class="goal-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`;
+}
+
 function renderNav() {
+  renderGoalProgress();
   updateActivityIndicator();
   const shown = countableItems();
   $("#allCount").textContent = fmtCount(shown.length);
@@ -4564,6 +4587,8 @@ function showSettings() {
   $("#hideDuplicatesToggle").checked = state.settings.hideDuplicates !== false;
   $("#ttsMarkReadToggle").checked = !!state.settings.ttsMarkRead;
   const br = $("#backupReminderSelect"); if (br) br.value = String(state.settings.backupReminderDays || 0);
+  const gt = $("#goalTypeSelect"); if (gt) gt.value = state.settings.goalType || "off";
+  const gtg = $("#goalTargetInput"); if (gtg) gtg.value = String(state.settings.goalTarget || 5);
   $("#backgroundSyncToggle").checked = !!state.settings.backgroundSync;
   $("#notifyNewToggle").checked = !!state.settings.notifyNew;
   $("#disableExternalExtractionToggle").checked = !!state.settings.disableExternalExtraction;
@@ -5924,6 +5949,12 @@ function bind() {
     } finally { b.disabled = false; }
   };
   $("#saveSettings").onclick = () => applySettingsFromDialog(true);
+  $("#goalResetBtn").onclick = () => {
+    state.settings.goalResetAt = Date.now();
+    local(S, state.settings);
+    renderGoalProgress();
+    toast("Today's reading goal progress was reset.");
+  };
   $("#shortcutHelp").onclick = showHelp;
   // Settings apply live (#162): a change to any control saves and applies
   // at once, so closing with × keeps the change. The background-sync
