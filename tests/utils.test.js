@@ -351,3 +351,42 @@ test("detectLanguage: short text and mixed language are unknown", () => {
   assert.equal(detectLanguage("The government said the prices will fall and le gouvernement a dit que les prix vont baisser pour les familles").lang, null, "mixed English/French, no clear winner");
   assert.equal(detectLanguage("A short note.").lang, null, "too short");
 });
+
+const { goalProgress } = require("../utils.js");
+test("goalProgress: articles count once per day, reopening does not inflate", () => {
+  const now = new Date("2026-11-29T12:00:00").getTime();
+  const today = new Date("2026-11-29T09:00:00").getTime();
+  const yesterday = new Date("2026-11-28T09:00:00").getTime();
+  const items = [
+    { id: "a", read: true, readAt: today },
+    { id: "b", read: true, readAt: today },
+    { id: "c", read: true, readAt: yesterday },
+    { id: "d", read: false, readAt: null },
+  ];
+  assert.deepEqual(goalProgress(items, "articles", 5, 0, now), { done: 2, target: 5, pct: 40, met: false });
+  assert.deepEqual(goalProgress(items, "articles", 2, 0, now), { done: 2, target: 2, pct: 100, met: true });
+  // Off returns zero progress.
+  assert.deepEqual(goalProgress(items, "off", 5, 0, now), { done: 0, target: 5, pct: 0, met: false });
+});
+test("goalProgress: reset zeroes progress without touching read state", () => {
+  const now = new Date("2026-11-29T12:00:00").getTime();
+  const morning = new Date("2026-11-29T09:00:00").getTime();
+  const resetAt = new Date("2026-11-29T11:00:00").getTime();
+  const items = [
+    { id: "a", read: true, readAt: morning },
+    { id: "b", read: true, readAt: now },
+  ];
+  assert.equal(goalProgress(items, "articles", 5, resetAt, now).done, 1, "only the article read after the reset counts");
+});
+test("goalProgress: minutes sum the estimated reading time of articles read today", () => {
+  const now = new Date("2026-11-29T12:00:00").getTime();
+  const today = new Date("2026-11-29T09:00:00").getTime();
+  const body400 = "<p>" + "word ".repeat(400) + "</p>"; // 400 words = 2 min
+  const body100 = "<p>" + "word ".repeat(100) + "</p>"; // 100 words = 1 min
+  const items = [
+    { id: "a", read: true, readAt: today, content: body400 },
+    { id: "b", read: true, readAt: today, content: body100 },
+    { id: "c", read: true, readAt: today, content: "<p>Too short.</p>" },
+  ];
+  assert.deepEqual(goalProgress(items, "minutes", 30, 0, now), { done: 3, target: 30, pct: 10, met: false });
+});
