@@ -1436,3 +1436,31 @@ test("blocking external images prevents requests until the per-article override"
   await expect(page.locator("#blockExternalImagesToggle")).toBeChecked();
   await page.locator("#settingsDialog .x").click();
 });
+
+test("feed diagnostics distinguish attempted providers from the one that succeeded", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const now = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "diag-feed", url: "https://example.test/feed.xml", title: "Diag Feed",
+      site: "https://example.test/", added: new Date().toISOString(),
+      lastAttempt: now, lastSuccess: now - 3600000, error: "Feed timed out",
+      lastError: "Feed timed out", lastErrorAt: now, via: "proxy", wpRoot: "",
+      group: "", retrievalPath: "proxy",
+      lastAttempted: ["feed", "proxy", "allorigins"], consecutiveFailures: 2
+    }]));
+  });
+  await page.reload();
+  // The failed feed shows a "!" button; its dialog names what was tried
+  // and which provider returned usable content. Click it via evaluate:
+  // hovering the row grows the feed button's padding, which can shift
+  // the small "!" button under Playwright's pointer.
+  await expect(page.locator('[data-feed="diag-feed"]')).toBeVisible();
+  await page.evaluate(() => document.querySelector('[data-feed-err="diag-feed"]').click());
+  await expect(page.locator("#feedErrorDialog")).toBeVisible();
+  await expect(page.locator("#feedErrorText")).toContainText("Attempted: Direct \u2192 rss2json \u2192 AllOrigins");
+  await expect(page.locator("#feedErrorText")).toContainText("Retrieved via: rss2json");
+  // No URL or request data is shown — only provider names.
+  await expect(page.locator("#feedErrorText")).not.toContainText("example.test");
+  await expect(page.locator("#feedErrorText")).not.toContainText("https://");
+});

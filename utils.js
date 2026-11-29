@@ -387,6 +387,15 @@ function emptyStateFor(view, opts) {
    shown when the publisher exposes no usable favicon. One or two
    uppercase letters: the first letters of the first two words, or the
    first two letters of a single word. */
+/* Retrieval providers (#266): the services a feed load can go
+   through. Only these names are stored or shown — never a URL or
+   request data — so diagnostics carry no sensitive content. */
+const VIA_LABELS = { feed: "Direct", wp: "WordPress API", proxy: "rss2json", allorigins: "AllOrigins" };
+function viaLabel(via) { return VIA_LABELS[via] || String(via || ""); }
+function formatAttempted(attempted) {
+  if (!Array.isArray(attempted) || !attempted.length) return "";
+  return attempted.map(viaLabel).join(" \u2192 ");
+}
 function initialsFor(title) {
   const words = String(title || "").trim().split(/\s+/).filter(Boolean);
   if (!words.length) return "?";
@@ -424,5 +433,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted };
 }
