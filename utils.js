@@ -383,6 +383,17 @@ function emptyStateFor(view, opts) {
   }
 }
 
+/* Favicon fallback (#274): initials from a feed title, for the badge
+   shown when the publisher exposes no usable favicon. One or two
+   uppercase letters: the first letters of the first two words, or the
+   first two letters of a single word. */
+function initialsFor(title) {
+  const words = String(title || "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "?";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
 /* Failure classification (#250): turn a fetch/parsing failure into
    a plain-language message that names the category when the browser
    can tell (timeout, CORS/network, HTTP status, no feed link,
@@ -413,5 +424,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor };
+  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor };
 }

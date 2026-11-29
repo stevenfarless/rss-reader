@@ -1210,3 +1210,38 @@ test("empty states name the view and offer the matching action", async ({ page }
   await page.locator("#emptyAction").click();
   await expect(page.locator("#articleList")).toContainText("Already Read");
 });
+
+test("a feed with a broken favicon falls back to initials and is not re-requested", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "broken-favicon-feed",
+      url: "https://example.test/feed.xml",
+      title: "Broken Favicon Feed",
+      site: "https://example.test/",
+      added: new Date().toISOString(),
+      lastAttempt: Date.now(),
+      lastSuccess: Date.now(),
+      error: "",
+      via: "direct",
+      wpRoot: "",
+      group: ""
+    }]));
+  });
+  await page.reload();
+  // The favicon at example.test/favicon.ico cannot load: the img is
+  // hidden, the initials badge underneath shows, and the failure is
+  // recorded.
+  await expect(page.locator('.feed-initials').first()).toBeVisible();
+  await expect(page.locator('.feed-initials').first()).toHaveText("BF");
+  await page.waitForFunction(() => {
+    const failed = JSON.parse(localStorage.getItem("rss-reader.failedFavicons.v1") || "[]");
+    return failed.includes("https://example.test/favicon.ico");
+  });
+  await expect(page.locator('.feed-favicon').first()).toBeHidden();
+  // After a reload the known-failed favicon is not rendered at all:
+  // the initials badge is the only mark, with no <img> to re-request.
+  await page.reload();
+  await expect(page.locator('.feed-initials').first()).toBeVisible();
+  expect(await page.locator('.feed-favicon').count()).toBe(0);
+});
