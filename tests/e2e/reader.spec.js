@@ -403,7 +403,6 @@ test("backup restore can replace the existing profile", async ({ page }) => {
   }])));
   await page.reload();
   await page.locator("#settings").click();
-  page.once("dialog", dialog => dialog.accept());
   await page.locator("#backupFile").setInputFiles({
     name: "replace-backup.json",
     mimeType: "application/json",
@@ -415,6 +414,9 @@ test("backup restore can replace the existing profile", async ({ page }) => {
       highlights: []
     }))
   });
+  await expect(page.locator("#restorePreviewDialog")).toBeVisible();
+  await expect(page.locator("#restorePreviewDetails")).toContainText("Feeds");
+  await page.locator("#restorePreviewReplace").click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]").length === 0);
   const restoredFeeds = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]"));
   expect(restoredFeeds).toHaveLength(0);
@@ -437,11 +439,6 @@ test("backup restore can merge subscriptions without replacing the current profi
   }])));
   await page.reload();
   await page.locator("#settings").click();
-  let prompt = 0;
-  page.on("dialog", dialog => {
-    if (prompt++ === 0) dialog.dismiss();
-    else dialog.accept();
-  });
   await page.locator("#backupFile").setInputFiles({
     name: "merge-backup.json",
     mimeType: "application/json",
@@ -468,6 +465,9 @@ test("backup restore can merge subscriptions without replacing the current profi
       highlights: []
     }))
   });
+  await expect(page.locator("#restorePreviewDialog")).toBeVisible();
+  await expect(page.locator("#restorePreviewDetails")).toContainText("Feeds");
+  await page.locator("#restorePreviewMerge").click();
   await page.waitForFunction(() => {
     const feeds = JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]");
     return feeds.some(feed => feed.title === "Existing Feed") && feeds.some(feed => feed.title === "Backup Feed");
