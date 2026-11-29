@@ -1138,3 +1138,75 @@ test("muted feeds are excluded from bulk refresh and OPML does not carry muted s
   expect(opml).toContain("Muted Feed");
   await expect(page.locator("text=OPML does not carry the muted state")).toBeVisible();
 });
+
+test("empty states name the view and offer the matching action", async ({ page }) => {
+  await page.goto("/");
+  // No feeds at all: All articles offers Add a feed.
+  await expect(page.locator("#articleList")).toContainText("No articles yet.");
+  await expect(page.locator("#emptyAction")).toHaveText("Add a feed");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "read-article",
+        feedId: "fixture-feed",
+        title: "Already Read",
+        url: "https://example.test/read",
+        published: new Date().toISOString(),
+        content: "An article that is already read.",
+        summary: "An article that is already read.",
+        read: true,
+        saved: false,
+        queued: false,
+        queueOrder: 0,
+        tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "fixture-feed",
+      url: "https://example.test/feed.xml",
+      title: "Fixture Feed",
+      site: "https://example.test/",
+      added: new Date().toISOString(),
+      lastAttempt: Date.now(),
+      lastSuccess: Date.now(),
+      error: "",
+      via: "direct",
+      wpRoot: "",
+      group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  // Unread is empty (the only article is read): congratulatory copy.
+  await page.locator('#librarySection .nav[data-view="unread"]').click();
+  await expect(page.locator("#articleList")).toContainText("You’re all caught up.");
+  await expect(page.locator("#emptyAction")).toHaveText("Show all articles");
+  // Saved is empty: its own copy, and the action returns to All.
+  // Saved lives inside the collapsed "More library" details.
+  await page.locator("#libraryMore summary").click();
+  await page.locator('#librarySection .nav[data-view="saved"]').click();
+  await expect(page.locator("#articleList")).toContainText("Nothing saved yet.");
+  await page.locator("#emptyAction").click();
+  await expect(page.locator("#articleList")).toContainText("Already Read");
+  // Queue is empty: its own copy.
+  await page.locator('#librarySection .nav[data-view="queue"]').click();
+  await expect(page.locator("#articleList")).toContainText("Queue is empty.");
+  // A search with no matches: the search copy and Clear search.
+  await page.locator("#search").fill("zzz-no-match");
+  await expect(page.locator("#articleList")).toContainText("No articles match.");
+  await expect(page.locator("#emptyAction")).toHaveText("Clear search");
+  await page.locator("#emptyAction").click();
+  // Clearing returns to the Queue view (still empty), and its own
+  // action then returns to All.
+  await expect(page.locator("#articleList")).toContainText("Queue is empty.");
+  await page.locator("#emptyAction").click();
+  await expect(page.locator("#articleList")).toContainText("Already Read");
+});

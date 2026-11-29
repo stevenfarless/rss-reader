@@ -5,7 +5,8 @@ const { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleM
   isInactiveFeed,
   classifyError,
   contentHash,
-  resolveReadingPosition
+  resolveReadingPosition,
+  emptyStateFor
 } = require("../utils.js");
 
 test("normalizeFeedUrl adds https to a bare address and upgrades http", () => {
@@ -258,4 +259,20 @@ test("resolveReadingPosition restores only a matching, in-range position", () =>
   assert.equal(resolveReadingPosition({ scrollTop: -5, hash }, hash, 500), 0, "negative position clamps to top");
   assert.equal(contentHash("abc"), contentHash("abc"), "hash is deterministic");
   assert.notEqual(contentHash("abc"), contentHash("abd"), "different text hashes differently");
+});
+
+test("emptyStateFor distinguishes views and loading/offline/failed states", () => {
+  assert.equal(emptyStateFor("unread", {}).title, "You\u2019re all caught up.", "unread is congratulatory");
+  assert.equal(emptyStateFor("saved", {}).action, "all", "saved offers All articles");
+  assert.equal(emptyStateFor("queue", {}).title, "Queue is empty.", "queue names itself");
+  assert.equal(emptyStateFor("snoozed", {}).action, "none", "snoozed has no action");
+  assert.equal(emptyStateFor("tag", {}).title, "No articles with this tag.", "tag names itself");
+  assert.equal(emptyStateFor("all", { hasFeeds: false }).action, "add", "no feeds offers Add a feed");
+  assert.equal(emptyStateFor("all", { hasFeeds: true }).title, "Nothing to show.", "feeds but no articles is generic");
+  assert.equal(emptyStateFor("all", { query: "nasa" }).action, "clear", "search offers Clear");
+  assert.equal(emptyStateFor("all", { filter: "today" }).title, "Nothing in this time range.", "time filter names itself");
+  assert.equal(emptyStateFor("all", { refreshing: true }).title, "Loading articles\u2026", "refreshing is a loading state");
+  assert.equal(emptyStateFor("all", { online: false, hasArticles: false }).title, "You\u2019re offline.", "offline with nothing cached is distinct");
+  assert.equal(emptyStateFor("feed", { viewFailed: true }).action, "activity", "failed view points at diagnostics");
+  assert.equal(emptyStateFor("all", { online: false, hasArticles: true }).action, "add", "offline with cached articles is a normal empty view");
 });
