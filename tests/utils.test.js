@@ -2,7 +2,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS,
-  isInactiveFeed
+  isInactiveFeed,
+  classifyError
 } = require("../utils.js");
 
 test("normalizeFeedUrl adds https to a bare address and upgrades http", () => {
@@ -231,4 +232,15 @@ test("isInactiveFeed flags a feed whose newest article is older than the thresho
   assert.equal(isInactiveFeed({ ...base, lastPublished: now - 100 * day, lastSuccess: 0 }, now, 90), false, "no successful fetch is not inactive");
   assert.equal(isInactiveFeed({ ...base, lastPublished: null }, now, 90), false, "no published date is not inactive");
   assert.equal(isInactiveFeed({ ...base, lastPublished: now - 100 * day }, now, 120), false, "threshold is honored");
+});
+
+test("classifyError names the failure category when the browser can tell", () => {
+  assert.equal(classifyError({ name: "AbortError" }, false, 30), "Timed out after 30s. The publisher did not respond in time.", "timeout");
+  assert.match(classifyError(new Error("Failed to fetch"), false), /cross-origin requests \(CORS\)/, "CORS/network");
+  assert.match(classifyError(new Error("Failed to fetch"), true), /only serves http:/, "http-only address is named");
+  assert.equal(classifyError(new Error("HTTP 404"), false), "The publisher answered with HTTP 404.", "HTTP status");
+  assert.equal(classifyError(new Error("No feed link found on that page"), false), "No feed link found on that page", "no feed link passes through");
+  assert.equal(classifyError(new Error("not a supported feed format"), false), "not a supported feed format", "unsupported format passes through");
+  assert.equal(classifyError(new Error("something odd"), false), "something odd", "unknown errors pass through without a false category");
+  assert.equal(classifyError(null, false), "Could not load this feed.", "empty error gets a generic message");
 });

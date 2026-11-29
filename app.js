@@ -45,7 +45,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.10";
+const APP_VERSION = "1.10.11";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -995,21 +995,6 @@ function dateSortKey(x) {
 }
 
 /* ---------- error classification ---------- */
-function classifyError(e, wasHttp) {
-  if (e && e.name === "AbortError") return "Timed out after " + (FETCH_TIMEOUT_MS / 1000) + "s. The publisher did not respond in time.";
-  const msg = String((e && e.message) || e || "");
-  if (/Failed to fetch|NetworkError|Load failed|Network request failed/i.test(msg)) {
-    // The address was http: and was rewritten to https: for the fetch, so
-    // name the original scheme instead of blaming the rewritten one.
-    if (wasHttp) return "Could not be reached from this browser. This feed only serves http:, which a secure page cannot load. Try the site's https address, if it has one.";
-    return "Could not be reached from this browser. This usually means the publisher does not allow cross-origin requests (CORS), or the address uses http: on a secure page.";
-  }
-  if (/^HTTP \d+/.test(msg)) return "The publisher answered with " + msg + ".";
-  if (/No feed link found/i.test(msg)) return msg;
-  if (/not a supported/i.test(msg)) return msg;
-  return msg || "Could not load this feed.";
-}
-
 /* ---------- fetching ---------- */
 async function fetchWithTimeout(url, opts = {}, ms = FETCH_TIMEOUT_MS) {
   const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(ms) });
@@ -1533,7 +1518,7 @@ async function addDiscoveredFeed(index) {
     $("#feedSearchStatus").textContent = "Added " + x.title + ".";
   } catch (e) {
     if (b) { b.disabled = false; b.textContent = "Add"; }
-    $("#feedError").textContent = classifyError(e);
+    $("#feedError").textContent = classifyError(e, false, FETCH_TIMEOUT_MS / 1000);
   }
 }
 
@@ -1571,7 +1556,7 @@ async function addFeed(raw) {
   } catch (e) {
     // The subscription itself is saved; a storage failure must not leave
     // an invisible feed that blocks re-adding. Show it with its error.
-    feed.error = classifyError(e);
+    feed.error = classifyError(e, false, FETCH_TIMEOUT_MS / 1000);
     saveFeeds();
     render();
     toast("Feed added, but its articles failed to save. Refresh to retry.");
@@ -1726,7 +1711,7 @@ async function refreshFeed(f) {
     f.lastSuccess = Date.now();
     return true;
   } catch (e) {
-    f.error = e?.name === "QuotaExceededError" ? "Browser storage is full. Use Settings > Storage management to remove older articles, then retry." : classifyError(e); f.lastError = f.error; f.lastErrorAt = Date.now();
+    f.error = e?.name === "QuotaExceededError" ? "Browser storage is full. Use Settings > Storage management to remove older articles, then retry." : classifyError(e, false, FETCH_TIMEOUT_MS / 1000); f.lastError = f.error; f.lastErrorAt = Date.now();
     f.consecutiveFailures = (Number(f.consecutiveFailures) || 0) + 1;
     const backoff = Math.min(24 * 60 * 60 * 1000, 5 * 60 * 1000 * (2 ** Math.min(8, f.consecutiveFailures - 1)));
     f.nextRetryAt = Date.now() + backoff;
@@ -5488,7 +5473,7 @@ function bind() {
       await addFeed(q);
       $("#feedDialog").close();
     } catch (err) {
-      $("#feedError").textContent = classifyError(err, /^http:/i.test(q));
+      $("#feedError").textContent = classifyError(err, /^http:/i.test(q), FETCH_TIMEOUT_MS / 1000);
       // Direct add failed: fall back to directory search, which can
       // surface the site's feeds even when a direct fetch cannot.
       // An already-subscribed feed needs no search.
