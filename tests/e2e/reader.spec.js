@@ -33,6 +33,48 @@ test("Dracula theme applies the spec background and accent", async ({ page }) =>
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(40, 42, 54)");
 });
 
+test("cards default to no preview text and no thumbnails", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "default-card-article", feedId: "default-card-feed", feedTitle: "Default Card Feed",
+        title: "Default card article", url: "https://example.test/default-card-article",
+        guid: "default-card-article", canonical: "https://example.test/default-card-article",
+        summary: "A summary that should not show as a preview.", content: "<p>A summary that should not show as a preview.</p>", author: "",
+        published: now, image: "https://example.test/thumb.jpg", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "default-card-feed", url: "https://example.test/feed.xml", title: "Default Card Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    // Fresh profile: no saved settings, so the new defaults apply.
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Default card article");
+  // Minimal card: no excerpt paragraph and no thumbnail.
+  await expect(page.locator('[data-item="default-card-article"] p')).toHaveCount(0);
+  await expect(page.locator('[data-item="default-card-article"] .article-thumb')).toHaveCount(0);
+  // Settings shows the new defaults, and the options are still there.
+  await page.locator("#settings").click();
+  await expect(page.locator("#cardExcerptSelect")).toHaveValue("none");
+  await expect(page.locator("#cardImageToggle")).not.toBeChecked();
+  await expect(page.locator("#cardExcerptSelect option")).toHaveCount(3);
+});
+
 test("collapsing the sidebar shifts the article list and reader left without widening the list", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => {

@@ -46,13 +46,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.43";
+const APP_VERSION = "1.10.44";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "full", cardImage: true, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
+  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -432,7 +432,7 @@ function cutBeforeTitleEl(body, title) {
 const feedDisplayTitle = f => (f?.customTitle || "").trim() ? f.customTitle.trim() : (f?.title || "");
 /* Per-feed card layout (#183): an override wins, otherwise the global
    setting. "global" means no override. */
-const feedCardExcerpt = f => (f?.cardExcerpt && f.cardExcerpt !== "global") ? f.cardExcerpt : (state.settings.cardExcerpt || "full");
+const feedCardExcerpt = f => (f?.cardExcerpt && f.cardExcerpt !== "global") ? f.cardExcerpt : (state.settings.cardExcerpt || "none");
 const feedCardImage = f => f?.cardImage === "hide" ? false : f?.cardImage === "show" ? true : (state.settings.cardImage !== false);
 /* The sort for the current view (#183): a feed's own sort wins when
    viewing that feed, otherwise the global sort. */
@@ -4605,7 +4605,7 @@ function showSettings() {
   $("#progressSelect").value = state.settings.progressPosition || "bottom";
   $("#mobileBarSelect").value = state.settings.mobileReaderBar || "bottom";
   $("#shortcutPresetSelect").value = state.settings.shortcutPreset || "inoreader";
-  $("#cardExcerptSelect").value = state.settings.cardExcerpt || "full";
+  $("#cardExcerptSelect").value = state.settings.cardExcerpt || "none";
   $("#cardImageToggle").checked = state.settings.cardImage !== false;
   $("#hideDuplicatesToggle").checked = state.settings.hideDuplicates !== false;
   $("#ttsMarkReadToggle").checked = !!state.settings.ttsMarkRead;
@@ -5231,7 +5231,7 @@ const QUICK_SETTINGS = [
 ];
 function quickSettingCommands() {
   return QUICK_SETTINGS.flatMap(setting => {
-    const defaults = { cardImage:true, hideDuplicates:true, shortcutBar:true, globalRefreshMinutes:30 };
+    const defaults = { cardImage:false, hideDuplicates:true, shortcutBar:true, globalRefreshMinutes:30 };
     const current = state.settings[setting.key] ?? defaults[setting.key];
     const currentLabel = setting.choices.find(([value]) => value === current)?.[1] || String(current);
     return setting.choices.map(([value,label]) => [
