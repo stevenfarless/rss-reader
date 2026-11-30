@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.63";
+const APP_VERSION = "1.10.64";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -6298,6 +6298,15 @@ function bind() {
     const e = $("#authError"); if (e) e.textContent = ""; $("#authDialog").showModal();
   };
   $("#authSignOutBtn").onclick = showSignOutDialog;
+  $("#authChangeEmailBtn").onclick = showChangeEmailDialog;
+  $("#authChangePasswordBtn").onclick = showChangePasswordDialog;
+  $("#authForgotBtn").onclick = sendPasswordReset;
+  $("#changeEmailCancel").onclick = () => $("#changeEmailDialog").close();
+  $("#changeEmailClose").onclick = () => $("#changeEmailDialog").close();
+  $("#changeEmailSave").onclick = changeEmail;
+  $("#changePasswordCancel").onclick = () => $("#changePasswordDialog").close();
+  $("#changePasswordClose").onclick = () => $("#changePasswordDialog").close();
+  $("#changePasswordSave").onclick = changePassword;
   $("#signOutCancel").onclick = () => $("#signOutDialog").close();
   $("#signOutClose").onclick = () => $("#signOutDialog").close();
   // Remove all feeds (#346): two confirmations — the dialog, then
@@ -6688,6 +6697,14 @@ function updateAuthUI() {
     if (emailBtn) emailBtn.hidden = true;
     if (signOutBtn) signOutBtn.hidden = false;
     if (delBtn) delBtn.hidden = false;
+    // Account management (#352): change email is for everyone; change
+    // password only for email/password accounts, since a Google account
+    // has no password here.
+    const changeEmailBtn = $("#authChangeEmailBtn"), changePasswordBtn = $("#authChangePasswordBtn"),
+      passwordNote = $("#authPasswordNote"), hasPassword = authHasPasswordProvider();
+    if (changeEmailBtn) changeEmailBtn.hidden = false;
+    if (changePasswordBtn) changePasswordBtn.hidden = !hasPassword;
+    if (passwordNote) passwordNote.hidden = hasPassword;
     // The rail button at the base of the sidebar becomes the way to sign
     // out (#342): it is the one place a signed-in user can reach it.
     if (railLabel) railLabel.textContent = "Sign out";
@@ -6699,6 +6716,11 @@ function updateAuthUI() {
     if (emailBtn) emailBtn.hidden = false;
     if (signOutBtn) signOutBtn.hidden = true;
     if (delBtn) delBtn.hidden = true;
+    const changeEmailBtn = $("#authChangeEmailBtn"), changePasswordBtn = $("#authChangePasswordBtn"),
+      passwordNote = $("#authPasswordNote");
+    if (changeEmailBtn) changeEmailBtn.hidden = true;
+    if (changePasswordBtn) changePasswordBtn.hidden = true;
+    if (passwordNote) passwordNote.hidden = true;
     if (railLabel) railLabel.textContent = "Sign in";
     if (railBtn) { railBtn.title = "Sign in to sync"; railBtn.setAttribute("aria-label", "Sign in to sync"); }
     if (railAvatar) railAvatar.textContent = "\u25cb";
@@ -6732,6 +6754,109 @@ async function createAccountWithEmail(email, password) {
     const err = $("#authError");
     if (err) err.textContent = e && e.message ? e.message : "Could not create the account.";
     return false;
+  }
+}
+/* Account management (#352). Firebase requires a recent sign-in for
+   sensitive changes, so change email and change password re-authenticate
+   first: with the current password for email/password accounts, and with
+   a Google sign-in popup for Google accounts. */
+function authHasPasswordProvider() {
+  return !!fbUser && Array.isArray(fbUser.providerData) && fbUser.providerData.some(p => p && p.providerId === "password");
+}
+async function reauthWithPassword(password) {
+  const cred = window.firebase.auth.EmailAuthProvider.credential(fbUser.email, password);
+  await fbUser.reauthenticateWithCredential(cred);
+}
+async function reauthWithGoogle() {
+  await fbUser.reauthenticateWithPopup(new window.firebase.auth.GoogleAuthProvider());
+}
+function showChangeEmailDialog() {
+  const d = $("#changeEmailDialog");
+  if (!d || !fbUser) return;
+  const current = $("#changeEmailCurrent"), pwWrap = $("#changeEmailPasswordWrap"),
+    googleNote = $("#changeEmailGoogleNote"), err = $("#changeEmailError");
+  if (current) current.textContent = "Current email: " + (fbUser.email || "your account") + ".";
+  const hasPassword = authHasPasswordProvider();
+  if (pwWrap) pwWrap.hidden = !hasPassword;
+  if (googleNote) googleNote.hidden = hasPassword;
+  if (err) err.textContent = "";
+  $("#changeEmailNew").value = "";
+  $("#changeEmailPassword").value = "";
+  d.showModal();
+}
+async function changeEmail() {
+  const err = $("#changeEmailError"), newEmail = $("#changeEmailNew").value.trim();
+  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) { err.textContent = "Enter a valid email address."; return; }
+  if (fbUser.email && newEmail.toLowerCase() === fbUser.email.toLowerCase()) { err.textContent = "That is already your email address."; return; }
+  const save = $("#changeEmailSave");
+  save.disabled = true;
+  try {
+    if (authHasPasswordProvider()) {
+      const password = $("#changeEmailPassword").value;
+      if (!password) { err.textContent = "Enter your current password."; return; }
+      try { await reauthWithPassword(password); }
+      catch (e) { err.textContent = "Your current password is incorrect."; return; }
+    } else {
+      try { await reauthWithGoogle(); }
+      catch (e) { err.textContent = "Google sign-in was cancelled or failed."; return; }
+    }
+    await fbUser.updateEmail(newEmail);
+    await fbUser.sendEmailVerification().catch(() => {});
+    $("#changeEmailDialog").close();
+    updateAuthUI();
+    toast("Email changed to " + newEmail + ". A verification email was sent.");
+  } catch (e) {
+    if (e && e.code === "auth/email-already-in-use") err.textContent = "That email is already used by another account.";
+    else if (e && e.code === "auth/invalid-email") err.textContent = "That email address is not valid.";
+    else if (e && e.code === "auth/requires-recent-login") err.textContent = "Please sign in again, then try changing your email.";
+    else err.textContent = e && e.message ? e.message : "Could not change your email.";
+  } finally {
+    save.disabled = false;
+  }
+}
+function showChangePasswordDialog() {
+  const d = $("#changePasswordDialog");
+  if (!d || !fbUser) return;
+  const err = $("#changePasswordError");
+  if (err) err.textContent = "";
+  $("#changePasswordCurrent").value = "";
+  $("#changePasswordNew").value = "";
+  $("#changePasswordConfirm").value = "";
+  d.showModal();
+}
+async function changePassword() {
+  const err = $("#changePasswordError"),
+    current = $("#changePasswordCurrent").value,
+    next = $("#changePasswordNew").value,
+    confirm = $("#changePasswordConfirm").value;
+  if (!current) { err.textContent = "Enter your current password."; return; }
+  if (!next || next.length < 6) { err.textContent = "Use a new password of at least 6 characters."; return; }
+  if (next !== confirm) { err.textContent = "The new passwords do not match."; return; }
+  if (next === current) { err.textContent = "The new password is the same as the current one."; return; }
+  const save = $("#changePasswordSave");
+  save.disabled = true;
+  try {
+    try { await reauthWithPassword(current); }
+    catch (e) { err.textContent = "Your current password is incorrect."; return; }
+    await fbUser.updatePassword(next);
+    $("#changePasswordDialog").close();
+    toast("Password changed.");
+  } catch (e) {
+    if (e && e.code === "auth/weak-password") err.textContent = "Choose a stronger password (at least 6 characters).";
+    else if (e && e.code === "auth/requires-recent-login") err.textContent = "Please sign in again, then try changing your password.";
+    else err.textContent = e && e.message ? e.message : "Could not change your password.";
+  } finally {
+    save.disabled = false;
+  }
+}
+async function sendPasswordReset() {
+  const email = $("#authEmail").value.trim(), err = $("#authError");
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter your email address above first."; return; }
+  try {
+    await fbAuth.sendPasswordResetEmail(email);
+    toast("Password reset email sent to " + email + ".");
+  } catch (e) {
+    err.textContent = e && e.message ? e.message : "Could not send the reset email.";
   }
 }
 /* Sign out (#342): confirm first, then remove the local profile from
