@@ -1116,6 +1116,77 @@ test("narrow mobile viewport keeps the reader within the screen", async ({ brows
   await context.close();
 });
 
+test("the page itself never zooms or shifts sideways on mobile", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    serviceWorkers: "block",
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  // The viewport locks the scale, so pinch and double-tap zoom cannot
+  // happen; the page pins touch to vertical panning, so a sideways
+  // swipe cannot shift it.
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded", timeout: 10000 });
+  await expect(page.locator("#heading")).toBeVisible({ timeout: 10000 });
+  const meta = await page.locator('meta[name="viewport"]').getAttribute("content");
+  expect(meta).toContain("maximum-scale=1");
+  expect(meta).toContain("user-scalable=no");
+  const touch = await page.evaluate(() => ({
+    html: getComputedStyle(document.documentElement).touchAction,
+    body: getComputedStyle(document.body).touchAction,
+  }));
+  expect(touch.html).toBe("pan-y");
+  expect(touch.body).toBe("pan-y");
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
+  // The reader's own horizontal scrolling still works: a wide table
+  // inside an article scrolls sideways on its own, even though the
+  // page cannot.
+  await page.addInitScript(() => {
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "wide-feed-1", url: "https://example.test/wide.xml", title: "Wide Feed", site: "https://example.test/", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+    ]));
+  });
+  await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded", timeout: 10000 });
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      const wideRow = "<tr>" + "<td>Column</td>".repeat(20) + "</tr>";
+      tx.objectStore("items").put({
+        id: "wide-feed-1|wide1", feedId: "wide-feed-1", feedTitle: "Wide Feed",
+        title: "Wide table", url: "https://example.test/wide1", guid: "wide1",
+        canonical: "https://example.test/wide1", summary: "A wide table.", content: "<table>" + wideRow + "</table>",
+        author: "", published: new Date().toISOString(), image: "", enclosure: null,
+        read: false, readAt: null, saved: false, queued: false, queueOrder: 0,
+        snoozedUntil: null, tags: [],
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Wide table");
+  await page.locator("#articleList").getByText("Wide table").click();
+  const table = page.locator("#body table").first();
+  await expect(table).toBeVisible();
+  const canScroll = await table.evaluate((el) => {
+    if (el.scrollWidth <= el.clientWidth) return false;
+    el.scrollLeft = 40;
+    return el.scrollLeft === 40;
+  });
+  expect(canScroll).toBe(true);
+  await context.close();
+});
+
 test("service worker installs and serves the shell after network loss", async ({ browser }) => {
   const context = await browser.newContext({ serviceWorkers: "allow" });
   const page = await context.newPage();
