@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.66";
+const APP_VERSION = "1.10.67";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -6819,7 +6819,7 @@ async function changeEmail() {
     });
     $("#changeEmailDialog").close();
     updateAuthUI();
-    toast("A verification email was sent to " + newEmail + ". Open the link in it, then confirm the change in this app.");
+    toast("A verification email was sent to " + newEmail + ". Open the link in it to confirm the change.");
   } catch (e) {
     if (e && e.code === "auth/email-already-in-use") err.textContent = "That email is already used by another account.";
     else if (e && e.code === "auth/invalid-email") err.textContent = "That email address is not valid.";
