@@ -103,6 +103,9 @@ test("Alucard theme applies the spec background and accent", async ({ page }) =>
   // mockup: Background #FFFBEB, primary accent Pink #A3144D, structural
   // borders Selection #CFCFDE, links Cyan #036A96.
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 251, 235)");
+  // The sidebar is a soft warm tint (Background Lighter), not the flat grey
+  // Background Dark — that read as a dull grey block.
+  await expect(page.locator(".sidebar")).toHaveCSS("background-color", "rgb(236, 233, 223)");
   await expect(page.locator(".rail-btn.active")).toHaveCSS("color", "rgb(163, 20, 77)");
   await expect(page.locator(".sidebar")).toHaveCSS("border-right-color", "rgb(207, 207, 222)");
   await page.locator("#saveSettings").click();
