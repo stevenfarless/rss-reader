@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.42";
+const APP_VERSION = "1.10.43";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -842,7 +842,7 @@ function applySettings() {
   // Keep the browser chrome (status bar, task switcher) on the same
   // color as the theme, so the theme never flashes the wrong color.
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = t === "light" ? "#f4f2ec" : t === "white" ? "#ffffff" : "#000000";
+  if (meta) meta.content = t === "light" ? "#f4f2ec" : t === "white" ? "#ffffff" : t === "dracula" ? "#282a36" : "#000000";
   document.documentElement.dataset.width = state.settings.width;
   document.documentElement.dataset.size = state.settings.size;
   // Reader typography (#111): serif/comfortable are the defaults, so
