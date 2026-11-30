@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.58";
+const APP_VERSION = "1.10.59";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -6086,8 +6086,14 @@ function bind() {
   $("#syncCancel").onclick = () => { $("#syncDialog").close(); pendingCloud = null; if (fbUser) setSyncDismissed(fbUser.uid); setSyncStatus("off"); };
   $("#authGoogleBtn").onclick = signInWithGoogle;
   $("#authEmailBtn").onclick = () => { const e = $("#authError"); if (e) e.textContent = ""; $("#authDialog").showModal(); };
-  $("#railSignIn").onclick = () => { const e = $("#authError"); if (e) e.textContent = ""; $("#authDialog").showModal(); };
-  $("#authSignOutBtn").onclick = signOutFirebase;
+  $("#railSignIn").onclick = () => {
+    if (fbUser) { showSignOutDialog(); return; }
+    const e = $("#authError"); if (e) e.textContent = ""; $("#authDialog").showModal();
+  };
+  $("#authSignOutBtn").onclick = showSignOutDialog;
+  $("#signOutCancel").onclick = () => $("#signOutDialog").close();
+  $("#signOutClose").onclick = () => $("#signOutDialog").close();
+  $("#signOutConfirm").onclick = async () => { $("#signOutDialog").close(); await signOutFirebase(); };
   $("#authDeleteBtn").onclick = () => {
     if (!fbUser) return;
     const b = $("#authDeleteBtn");
@@ -6457,18 +6463,29 @@ function updateAuthUI() {
   if (googleBtn) googleBtn.disabled = false;
   if (emailBtn) emailBtn.disabled = false;
   const delBtn = $("#authDeleteBtn");
+  const railBtn = $("#railSignIn"),
+    railLabel = railBtn ? railBtn.querySelector(".rail-signin-label") : null,
+    railAvatar = railBtn ? railBtn.querySelector(".rail-avatar") : null;
   if (fbUser) {
     status.textContent = "Signed in as " + (fbUser.email || fbUser.displayName || "your account") + ".";
     if (googleBtn) googleBtn.hidden = true;
     if (emailBtn) emailBtn.hidden = true;
     if (signOutBtn) signOutBtn.hidden = false;
     if (delBtn) delBtn.hidden = false;
+    // The rail button at the base of the sidebar becomes the way to sign
+    // out (#342): it is the one place a signed-in user can reach it.
+    if (railLabel) railLabel.textContent = "Sign out";
+    if (railBtn) { railBtn.title = "Sign out"; railBtn.setAttribute("aria-label", "Sign out"); }
+    if (railAvatar) railAvatar.textContent = (fbUser.email || fbUser.displayName || "U").trim().charAt(0).toUpperCase();
   } else {
     status.textContent = "Not signed in.";
     if (googleBtn) googleBtn.hidden = false;
     if (emailBtn) emailBtn.hidden = false;
     if (signOutBtn) signOutBtn.hidden = true;
     if (delBtn) delBtn.hidden = true;
+    if (railLabel) railLabel.textContent = "Sign in";
+    if (railBtn) { railBtn.title = "Sign in to sync"; railBtn.setAttribute("aria-label", "Sign in to sync"); }
+    if (railAvatar) railAvatar.textContent = "\u25cb";
   }
 }
 async function signInWithGoogle() {
@@ -6501,9 +6518,66 @@ async function createAccountWithEmail(email, password) {
     return false;
   }
 }
+/* Sign out (#342): confirm first, then remove the local profile from
+   this device so the next person to use it (or the next account to sign
+   in) does not see this account's private feeds. The cloud copy is
+   untouched, so signing back in restores everything. */
+function showSignOutDialog() {
+  const d = $("#signOutDialog"), text = $("#signOutText");
+  if (!d) return;
+  if (text) text.textContent = syncOn
+    ? "Your feeds, folders, and settings are backed up to your account. Signing out removes them from this device. Sign in again to get them back."
+    : "Your feeds are only on this device and are not backed up to an account. Signing out removes them from this device, and they cannot be recovered.";
+  d.showModal();
+}
+async function clearLocalProfile() {
+  // Sync is already stopped by signOutFirebase; stop it again here so a
+  // direct call is safe too, and drop every cached cloud record so a
+  // later sign-in starts from a clean slate.
+  disableSync();
+  feedPushCache.clear(); feedMeta.clear();
+  settingsPushCache = ""; settingsMetaAt = 0;
+  foldersPushCache = ""; foldersMetaAt = 0;
+  readCache.clear(); savedCache.clear(); queueCache.clear(); tagsCache.clear();
+  notesCache.clear(); highlightsCache.clear();
+  globalTagsCache = ""; globalTagsMetaAt = 0;
+  pendingRead.clear(); pendingSaved.clear(); pendingQueue.clear();
+  pendingTags.clear(); pendingNotes.clear(); pendingHighlights.clear();
+  // Articles and highlights in IndexedDB.
+  try {
+    if (db) {
+      const tx = db.transaction(["items", "highlights"], "readwrite");
+      tx.objectStore("items").clear();
+      tx.objectStore("highlights").clear();
+      await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error("Clear aborted.")); });
+    }
+  } catch (e) { /* the localStorage keys below are removed regardless */ }
+  // Profile keys in localStorage. Settings stay: they are device
+  // preferences, not private feed data.
+  for (const k of [K, K + ".bak", KF, KT, KS, KR, LR, LB, BR, DI, NK, FF, RP, COLLAPSED_FOLDERS_KEY, SYNC_DISMISSED, SYNC_ENABLED, SESSION_KEY]) {
+    try { localStorage.removeItem(k); } catch {}
+  }
+  // In-memory state back to an empty profile. The reader pane is closed
+  // without navigating (closeReader would call history.back()).
+  state.feeds = []; state.items = []; state.highlights = [];
+  state.folders = []; state.tags = []; state.savedSearches = []; state.rules = [];
+  articleNotes = {};
+  state.view = "all"; state.feed = null; state.folder = null; state.tag = null;
+  state.savedSearch = null; state.selected = null; state.query = ""; state.filter = "all"; state.sort = "newest";
+  try { stopTTS(); } catch {}
+  document.body.classList.remove("focus-mode", "reader-open");
+  $("#reader").classList.remove("open");
+  delete $("#reader").dataset.openId;
+  render();
+}
 async function signOutFirebase() {
   if (!firebaseReady()) return;
-  try { await fbAuth.signOut(); } catch (e) { toast("Sign-out failed."); }
+  // Stop sync and cancel pending pushes before signing out, so the local
+  // clear below can never be pushed to the cloud as deletions.
+  disableSync();
+  try { await fbAuth.signOut(); } catch (e) { toast("Sign-out failed."); return; }
+  await clearLocalProfile();
+  toast("Signed out. Your feeds were removed from this device.");
 }
 /* Cloud sync (#217, stage 2): settings, feeds, folders. Local storage
    stays primary; the cloud is a copy. Nothing is uploaded until the
@@ -6987,6 +7061,11 @@ function enableSync() {
 }
 function disableSync() {
   syncOn = false;
+  // Cancel pending pushes: a push scheduled before sign-out must not run
+  // after the local profile is cleared, or it would push the empty state
+  // to the cloud as deletions.
+  clearTimeout(syncPushTimer);
+  clearTimeout(articlePushTimer);
   try { localStorage.removeItem(SYNC_ENABLED); } catch {}
   for (const u of syncUnsubs) { try { u(); } catch {} }
   syncUnsubs = [];

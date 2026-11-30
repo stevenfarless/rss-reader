@@ -2606,8 +2606,11 @@ test("Account sign-in with Google and email, and sign-out", async ({ page }) => 
   // Google sign-in
   await page.locator("#authGoogleBtn").click();
   await expect(page.locator("#authStatus")).toContainText("Signed in as test@example.com");
-  // Sign out
+  // Sign out asks for confirmation first.
   await page.locator("#authSignOutBtn").click();
+  await expect(page.locator("#signOutDialog")).toBeVisible();
+  await expect(page.locator("#signOutText")).toContainText("not backed up");
+  await page.locator("#signOutConfirm").click();
   await expect(page.locator("#authStatus")).toContainText("Not signed in");
   // Email sign-in via the dialog
   await page.locator("#authEmailBtn").click();
@@ -2748,6 +2751,110 @@ test("Sync: once set up, signing in does not re-show the migration dialog", asyn
   // No migration dialog: sync resumes silently.
   await expect(page.locator("#syncDialog")).toBeHidden();
   await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+});
+
+test("Sign-out from the rail clears the local profile", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.addInitScript(() => {
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "seed-feed", url: "https://example.test/feed.xml", title: "Seed Feed", site: "https://example.test/", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+    ]));
+  });
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "seed-feed|a1", feedId: "seed-feed", feedTitle: "Seed Feed",
+        title: "Seed article", url: "https://example.test/a1", guid: "a1",
+        canonical: "https://example.test/a1", summary: "S.", content: "<p>Seed.</p>",
+        author: "", published: new Date().toISOString(), image: "", enclosure: "",
+        read: false, readAt: null, saved: false, queued: false, queueOrder: 0,
+        snoozedUntil: null, tags: [],
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#feeds")).toContainText("Seed Feed");
+  // Sign in. The migration dialog appears (local has a feed, the cloud
+  // does not); decline it, so sync stays off and there is no cloud copy.
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#syncDialog")).toBeVisible();
+  await page.locator("#syncCancel").click();
+  await page.locator("#settingsDialog .x").click();
+  // The rail button at the base of the sidebar now offers sign-out.
+  await expect(page.locator("#railSignIn .rail-signin-label")).toHaveText("Sign out");
+  await expect(page.locator("#railSignIn")).toHaveAttribute("aria-label", "Sign out");
+  // Signing out warns the feeds are not backed up, then clears the
+  // profile from this device.
+  await page.locator("#railSignIn").click();
+  await expect(page.locator("#signOutDialog")).toBeVisible();
+  await expect(page.locator("#signOutText")).toContainText("not backed up");
+  await page.locator("#signOutConfirm").click();
+  await expect(page.locator("#toast")).toContainText("Signed out");
+  await expect(page.locator("#railSignIn .rail-signin-label")).toHaveText("Sign in");
+  await expect(page.locator("#feeds")).not.toContainText("Seed Feed");
+  const feeds = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "null"));
+  expect(feeds).toBeNull();
+  const itemCount = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const count = await new Promise((resolve, reject) => {
+      const req = db.transaction("items", "readonly").objectStore("items").count();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return count;
+  });
+  expect(itemCount).toBe(0);
+});
+
+test("Sign-out with sync set up keeps the cloud copy", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.addInitScript(() => {
+    // Sync was already set up for this account on this device.
+    localStorage.setItem("rss-reader.syncEnabled.v1", "u1");
+  });
+  await page.goto("/");
+  // A feed already in the cloud, as if another device had uploaded it.
+  await page.evaluate(() => window.__cloud.set("users/u1/feeds/cloud-feed", {
+    id: "cloud-feed", url: "https://example.com/cloud.xml", title: "Cloud Feed",
+    site: "https://example.com", added: "2026-01-02T00:00:00.000Z", group: "",
+    via: "feed", updatedAt: Date.now(),
+  }));
+  // Sign in: sync resumes silently and the cloud feed is pulled in.
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+  await expect(page.locator("#feeds")).toContainText("Cloud Feed");
+  await page.locator("#settingsDialog .x").click();
+  // Signing out says the profile is backed up, and the local clear must
+  // not push deletions to the cloud.
+  await page.locator("#railSignIn").click();
+  await expect(page.locator("#signOutDialog")).toBeVisible();
+  await expect(page.locator("#signOutText")).toContainText("backed up to your account");
+  await page.locator("#signOutConfirm").click();
+  await expect(page.locator("#toast")).toContainText("Signed out");
+  await expect(page.locator("#feeds")).not.toContainText("Cloud Feed");
+  const feeds = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "null"));
+  expect(feeds).toBeNull();
+  const cloudFeeds = await page.evaluate(() => window.__cloud.docs("users/u1/feeds").length);
+  expect(cloudFeeds).toBe(1);
 });
 
 test("Sync: download brings cloud feeds onto an empty device", async ({ page }) => {
