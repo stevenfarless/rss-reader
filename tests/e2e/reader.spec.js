@@ -2922,11 +2922,12 @@ test("Account sign-in with Google and email, and sign-out", async ({ page }) => 
       signOut() { fire(null); return Promise.resolve(); },
     };
     function GoogleAuthProvider() {}
+    function EmailAuthProvider() {}
     window.firebase = {
       apps: [],
       initializeApp() { const app = {}; window.firebase.apps.push(app); return app; },
       app() { return window.firebase.apps[0]; },
-      auth: Object.assign(() => authObj, { GoogleAuthProvider }),
+      auth: Object.assign(() => authObj, { GoogleAuthProvider, EmailAuthProvider }),
       firestore: () => ({}),
     };
   });
@@ -2954,16 +2955,37 @@ test("Account sign-in with Google and email, and sign-out", async ({ page }) => 
 const FIREBASE_STUB = () => {
   let user = null;
   const listeners = [];
+  const calls = [];
+  window.__authCalls = calls;
   const fire = (u) => { user = u; listeners.forEach(cb => cb(user)); };
+  // A stub Auth user with the account-management methods (#352). The
+  // password the test signs in with is "correct-password"; reauth with
+  // anything else fails, the way a wrong current password does.
+  const makeUser = (uid, email, providerId) => ({
+    uid, email, displayName: null,
+    providerData: [{ providerId, email }],
+    delete: async () => { fire(null); },
+    updateEmail: async (newEmail) => { calls.push({ method: "updateEmail", email: newEmail }); user.email = newEmail; fire(user); },
+    updatePassword: async (newPassword) => { calls.push({ method: "updatePassword", password: newPassword }); user._password = newPassword; },
+    sendEmailVerification: async () => { calls.push({ method: "sendEmailVerification", email: user.email }); },
+    reauthenticateWithCredential: async (cred) => {
+      calls.push({ method: "reauthenticateWithCredential", email: cred.email, password: cred.password });
+      if (cred.password !== "correct-password") { const e = new Error("The password is invalid."); e.code = "auth/wrong-password"; throw e; }
+    },
+    reauthenticateWithPopup: async () => { calls.push({ method: "reauthenticateWithPopup" }); },
+  });
   const authObj = {
     get currentUser() { return user; },
     onAuthStateChanged(cb) { listeners.push(cb); cb(user); return () => {}; },
-    signInWithPopup() { fire({ uid: "u1", email: "test@example.com", displayName: "Test User", delete: async () => { fire(null); } }); return Promise.resolve({ user }); },
-    signInWithEmailAndPassword(email) { fire({ uid: "u2", email, displayName: null, delete: async () => { fire(null); } }); return Promise.resolve({ user }); },
-    createUserWithEmailAndPassword(email) { fire({ uid: "u3", email, displayName: null, delete: async () => { fire(null); } }); return Promise.resolve({ user }); },
+    signInWithPopup() { fire(makeUser("u1", "test@example.com", "google.com")); return Promise.resolve({ user }); },
+    signInWithEmailAndPassword(email, password) { fire(makeUser("u2", email, "password")); user._password = password; return Promise.resolve({ user }); },
+    createUserWithEmailAndPassword(email) { fire(makeUser("u3", email, "password")); return Promise.resolve({ user }); },
     signOut() { fire(null); return Promise.resolve(); },
+    sendPasswordResetEmail: async (email) => { calls.push({ method: "sendPasswordResetEmail", email }); },
   };
   function GoogleAuthProvider() {}
+  function EmailAuthProvider() {}
+  EmailAuthProvider.credential = (email, password) => ({ email, password });
   const store = new Map();
   const collListeners = new Map();
   const docListeners = new Map();
@@ -3021,7 +3043,7 @@ const FIREBASE_STUB = () => {
     apps: [],
     initializeApp() { const app = {}; window.firebase.apps.push(app); return app; },
     app() { return window.firebase.apps[0]; },
-    auth: Object.assign(() => authObj, { GoogleAuthProvider }),
+    auth: Object.assign(() => authObj, { GoogleAuthProvider, EmailAuthProvider }),
     firestore: () => ({ collection: (path) => collRef(path) }),
   };
   window.__cloud = {
@@ -3035,6 +3057,141 @@ const FIREBASE_STUB = () => {
     },
   };
 };
+
+test("Account: change email re-authenticates, updates, and sends verification", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("correct-password");
+  await page.locator("#authSignIn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  await expect(page.locator("#authChangeEmailBtn")).toBeVisible();
+  await expect(page.locator("#authChangePasswordBtn")).toBeVisible();
+  await expect(page.locator("#authPasswordNote")).toBeHidden();
+  // A wrong current password is refused and the dialog stays open.
+  await page.locator("#authChangeEmailBtn").click();
+  await expect(page.locator("#changeEmailDialog")).toBeVisible();
+  await expect(page.locator("#changeEmailCurrent")).toContainText("reader@example.com");
+  await page.locator("#changeEmailNew").fill("new@example.com");
+  await page.locator("#changeEmailPassword").fill("wrong-password");
+  await page.locator("#changeEmailSave").click();
+  await expect(page.locator("#changeEmailError")).toContainText("incorrect");
+  await expect(page.locator("#changeEmailDialog")).toBeVisible();
+  // The right password changes the email and sends verification.
+  await page.locator("#changeEmailPassword").fill("correct-password");
+  await page.locator("#changeEmailSave").click();
+  await expect(page.locator("#changeEmailDialog")).toBeHidden();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as new@example.com");
+  await expect(page.locator("#toast")).toContainText("Email changed to new@example.com");
+  const calls = await page.evaluate(() => window.__authCalls);
+  expect(calls).toContainEqual(expect.objectContaining({ method: "reauthenticateWithCredential", password: "correct-password" }));
+  expect(calls).toContainEqual(expect.objectContaining({ method: "updateEmail", email: "new@example.com" }));
+  expect(calls).toContainEqual(expect.objectContaining({ method: "sendEmailVerification", email: "new@example.com" }));
+});
+
+test("Account: change password re-authenticates and updates", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("correct-password");
+  await page.locator("#authSignIn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  await page.locator("#authChangePasswordBtn").click();
+  await expect(page.locator("#changePasswordDialog")).toBeVisible();
+  // A mismatched confirmation is refused.
+  await page.locator("#changePasswordCurrent").fill("correct-password");
+  await page.locator("#changePasswordNew").fill("newpass123");
+  await page.locator("#changePasswordConfirm").fill("different");
+  await page.locator("#changePasswordSave").click();
+  await expect(page.locator("#changePasswordError")).toContainText("do not match");
+  await expect(page.locator("#changePasswordDialog")).toBeVisible();
+  // A matching confirmation changes the password.
+  await page.locator("#changePasswordConfirm").fill("newpass123");
+  await page.locator("#changePasswordSave").click();
+  await expect(page.locator("#changePasswordDialog")).toBeHidden();
+  await expect(page.locator("#toast")).toContainText("Password changed.");
+  const calls = await page.evaluate(() => window.__authCalls);
+  expect(calls).toContainEqual(expect.objectContaining({ method: "updatePassword", password: "newpass123" }));
+});
+
+test("Account: forgot password sends a reset email", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authForgotBtn").click();
+  await expect(page.locator("#toast")).toContainText("Password reset email sent to reader@example.com");
+  const calls = await page.evaluate(() => window.__authCalls);
+  expect(calls).toContainEqual(expect.objectContaining({ method: "sendPasswordResetEmail", email: "reader@example.com" }));
+});
+
+test("Account: a Google account has no password to change", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as test@example.com");
+  await expect(page.locator("#authChangeEmailBtn")).toBeVisible();
+  await expect(page.locator("#authChangePasswordBtn")).toBeHidden();
+  await expect(page.locator("#authPasswordNote")).toBeVisible();
+  await expect(page.locator("#authPasswordNote")).toContainText("signed in with Google");
+  // The change-email dialog offers Google re-auth instead of a password.
+  await page.locator("#authChangeEmailBtn").click();
+  await expect(page.locator("#changeEmailDialog")).toBeVisible();
+  await expect(page.locator("#changeEmailPasswordWrap")).toBeHidden();
+  await expect(page.locator("#changeEmailGoogleNote")).toBeVisible();
+  await page.locator("#changeEmailNew").fill("google-new@example.com");
+  await page.locator("#changeEmailSave").click();
+  await expect(page.locator("#changeEmailDialog")).toBeHidden();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as google-new@example.com");
+  const calls = await page.evaluate(() => window.__authCalls);
+  expect(calls).toContainEqual(expect.objectContaining({ method: "reauthenticateWithPopup" }));
+  expect(calls).toContainEqual(expect.objectContaining({ method: "updateEmail", email: "google-new@example.com" }));
+});
+
+test("Account: change email dialog fits a phone screen", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    serviceWorkers: "block",
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  // On a phone the Settings button lives in the sidebar drawer.
+  await page.locator("#menu").click();
+  await expect(page.locator("#sidebar")).toHaveClass(/open/);
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("correct-password");
+  await page.locator("#authSignIn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  await page.locator("#authChangeEmailBtn").click();
+  const dialog = page.locator("#changeEmailDialog");
+  await expect(dialog).toBeVisible();
+  const box = await dialog.boundingBox();
+  expect(box.width).toBeLessThanOrEqual(390);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  // The inputs do not trigger iOS zoom: font-size 16px.
+  const fontSize = await page.locator("#changeEmailNew").evaluate(el => getComputedStyle(el).fontSize);
+  expect(fontSize).toBe("16px");
+  // The actions stack full-width on a phone.
+  const saveBox = await page.locator("#changeEmailSave").boundingBox();
+  const cancelBox = await page.locator("#changeEmailCancel").boundingBox();
+  expect(saveBox.y).toBeGreaterThan(cancelBox.y);
+  await context.close();
+});
 
 test("Sync: sign-in offers migration, upload sends feeds to the cloud, remote feed is pulled in", async ({ page }) => {
   await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
