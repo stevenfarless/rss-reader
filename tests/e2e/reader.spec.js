@@ -2969,7 +2969,7 @@ const FIREBASE_STUB = () => {
     // verifyBeforeUpdateEmail sends the verification link to the new
     // address; the email itself only changes after the link is clicked,
     // so the stub leaves user.email alone (mirrors real Firebase).
-    verifyBeforeUpdateEmail: async (newEmail) => { calls.push({ method: "verifyBeforeUpdateEmail", email: newEmail }); },
+    verifyBeforeUpdateEmail: async (newEmail, settings) => { calls.push({ method: "verifyBeforeUpdateEmail", email: newEmail, settings }); },
     updatePassword: async (newPassword) => { calls.push({ method: "updatePassword", password: newPassword }); user._password = newPassword; },
     sendEmailVerification: async () => { calls.push({ method: "sendEmailVerification", email: user.email }); },
     reauthenticateWithCredential: async (cred) => {
@@ -2986,6 +2986,11 @@ const FIREBASE_STUB = () => {
     createUserWithEmailAndPassword(email) { fire(makeUser("u3", email, "password")); return Promise.resolve({ user }); },
     signOut() { fire(null); return Promise.resolve(); },
     sendPasswordResetEmail: async (email) => { calls.push({ method: "sendPasswordResetEmail", email }); },
+    checkActionCode: async (code) => { calls.push({ method: "checkActionCode", code }); return { data: { email: "new@example.com", previousEmail: user ? user.email : null } }; },
+    applyActionCode: async (code) => {
+      calls.push({ method: "applyActionCode", code });
+      if (user) { user.email = "new@example.com"; fire(user); }
+    },
   };
   function GoogleAuthProvider() {}
   function EmailAuthProvider() {}
@@ -3095,8 +3100,29 @@ test("Account: change email re-authenticates, updates, and sends verification", 
   await expect(page.locator("#changeEmailError")).toHaveText("");
   const calls = await page.evaluate(() => window.__authCalls);
   expect(calls).toContainEqual(expect.objectContaining({ method: "reauthenticateWithCredential", password: "correct-password" }));
-  expect(calls).toContainEqual(expect.objectContaining({ method: "verifyBeforeUpdateEmail", email: "new@example.com" }));
+  expect(calls).toContainEqual(expect.objectContaining({ method: "verifyBeforeUpdateEmail", email: "new@example.com", settings: expect.objectContaining({ handleCodeInApp: true }) }));
   expect(calls).not.toContainEqual(expect.objectContaining({ method: "updateEmail" }));
+});
+
+test("Account: email-action link shows a confirm dialog and only applies the code on Confirm", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/?mode=verifyAndChangeEmail&oobCode=code123");
+  // The dialog names the new address from checkActionCode.
+  await expect(page.locator("#verifyEmailDialog")).toBeVisible();
+  await expect(page.locator("#verifyEmailText")).toContainText("new@example.com");
+  // The code is NOT redeemed on page load: a mail scanner that merely
+  // fetches the link must not be able to use the single-use code up.
+  let calls = await page.evaluate(() => window.__authCalls);
+  expect(calls).toContainEqual(expect.objectContaining({ method: "checkActionCode", code: "code123" }));
+  expect(calls).not.toContainEqual(expect.objectContaining({ method: "applyActionCode" }));
+  // Confirming applies the code, closes the dialog, and clears the URL.
+  await page.locator("#verifyEmailConfirm").click();
+  await expect(page.locator("#verifyEmailDialog")).toBeHidden();
+  await expect(page.locator("#toast")).toContainText("Your email is now new@example.com.");
+  calls = await page.evaluate(() => window.__authCalls);
+  expect(calls).toContainEqual(expect.objectContaining({ method: "applyActionCode", code: "code123" }));
+  expect(page.url()).not.toContain("oobCode");
 });
 
 test("Account: change password re-authenticates and updates", async ({ page }) => {

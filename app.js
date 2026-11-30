@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.65";
+const APP_VERSION = "1.10.66";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -6304,6 +6304,10 @@ function bind() {
   $("#changeEmailCancel").onclick = () => $("#changeEmailDialog").close();
   $("#changeEmailClose").onclick = () => $("#changeEmailDialog").close();
   $("#changeEmailSave").onclick = changeEmail;
+  $("#verifyEmailConfirm").onclick = confirmEmailAction;
+  $("#verifyEmailCancel").onclick = () => $("#verifyEmailDialog").close();
+  $("#verifyEmailClose").onclick = () => $("#verifyEmailDialog").close();
+  $("#verifyEmailDialog").addEventListener("close", () => { pendingEmailAction = null; });
   $("#changePasswordCancel").onclick = () => $("#changePasswordDialog").close();
   $("#changePasswordClose").onclick = () => $("#changePasswordDialog").close();
   $("#changePasswordSave").onclick = changePassword;
@@ -6805,15 +6809,22 @@ async function changeEmail() {
     // address; Firebase updates the email when the user clicks it. A direct
     // updateEmail is rejected when the address needs verification
     // (auth/operation-not-allowed), so the email stays on the old address
-    // until the link is clicked.
-    await fbUser.verifyBeforeUpdateEmail(newEmail);
+    // until the link is clicked. handleCodeInApp sends the user back to
+    // this app instead of Firebase's handler page, and the app only
+    // redeems the code after the user taps Confirm — so a mail scanner
+    // that merely fetches the link cannot use the single-use code up.
+    await fbUser.verifyBeforeUpdateEmail(newEmail, {
+      url: location.href.split("?")[0],
+      handleCodeInApp: true,
+    });
     $("#changeEmailDialog").close();
     updateAuthUI();
-    toast("A verification email was sent to " + newEmail + ". Click the link in it to confirm the change.");
+    toast("A verification email was sent to " + newEmail + ". Open the link in it, then confirm the change in this app.");
   } catch (e) {
     if (e && e.code === "auth/email-already-in-use") err.textContent = "That email is already used by another account.";
     else if (e && e.code === "auth/invalid-email") err.textContent = "That email address is not valid.";
     else if (e && e.code === "auth/requires-recent-login") err.textContent = "Please sign in again, then try changing your email.";
+    else if (e && e.code === "auth/unauthorized-continue-uri") err.textContent = "This app's address is not approved for email links yet. Please try again later.";
     else err.textContent = e && e.message ? e.message : "Could not change your email.";
   } finally {
     save.disabled = false;
@@ -6853,6 +6864,77 @@ async function changePassword() {
     else err.textContent = e && e.message ? e.message : "Could not change your password.";
   } finally {
     save.disabled = false;
+  }
+}
+
+// Email-action links (verifyAndChangeEmail / verifyEmail). When the user
+// clicks the link in a Firebase email, handleCodeInApp brings them back to
+// this app with ?mode=...&oobCode=... instead of Firebase's handler page.
+// The code is single-use, so the app must NOT redeem it on page load: a
+// mail scanner that merely fetches the link would use it up. Instead the
+// dialog below names the address and waits for the user to tap Confirm.
+let pendingEmailAction = null;
+async function handleEmailActionLink() {
+  let params;
+  try { params = new URLSearchParams(location.search); } catch (e) { return; }
+  const mode = params.get("mode"), code = params.get("oobCode");
+  if (!mode || !code) return;
+  if (mode !== "verifyAndChangeEmail" && mode !== "verifyEmail") return;
+  if (!firebaseReady()) return;
+  const d = $("#verifyEmailDialog");
+  if (!d) return;
+  // Look up what the code does (does not consume it) so the dialog can
+  // name the new address. If the lookup fails, the dialog still opens
+  // with generic text; applyActionCode is the authority on Confirm.
+  let email = "";
+  try {
+    const info = await fbAuth.checkActionCode(code);
+    email = info && info.data ? info.data.email || "" : "";
+  } catch (e) {}
+  pendingEmailAction = { mode, code, email };
+  $("#verifyEmailTitle").textContent = mode === "verifyEmail" ? "Confirm your email address" : "Confirm your new email";
+  $("#verifyEmailText").textContent = email
+    ? (mode === "verifyEmail"
+      ? "Tap Confirm to verify " + email + "."
+      : "Tap Confirm to change your email to " + email + ".")
+    : "Tap Confirm to finish verifying your email.";
+  const err = $("#verifyEmailError");
+  if (err) err.textContent = "";
+  const confirm = $("#verifyEmailConfirm");
+  if (confirm) {
+    confirm.disabled = false;
+    confirm.textContent = mode === "verifyEmail" ? "Confirm email" : "Confirm new email";
+  }
+  d.showModal();
+  // Take the code out of the URL so a reload does not reopen the dialog;
+  // it lives in pendingEmailAction until the user confirms or cancels.
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+}
+async function confirmEmailAction() {
+  const action = pendingEmailAction;
+  const err = $("#verifyEmailError"), confirm = $("#verifyEmailConfirm");
+  if (!action) { $("#verifyEmailDialog").close(); return; }
+  err.textContent = "";
+  confirm.disabled = true;
+  try {
+    await fbAuth.applyActionCode(action.code);
+    if (fbAuth.currentUser) {
+      try { await fbAuth.currentUser.reload(); } catch (e) {}
+    }
+    pendingEmailAction = null;
+    $("#verifyEmailDialog").close();
+    updateAuthUI();
+    toast(action.mode === "verifyEmail"
+      ? "Your email address is verified."
+      : "Your email is now " + (action.email || "updated") + ".");
+  } catch (e) {
+    if (e && (e.code === "auth/expired-action-code" || e.code === "auth/invalid-action-code")) {
+      err.textContent = "This link has expired or was already used. Request a new one from Settings > Account & sync.";
+    } else {
+      err.textContent = e && e.message ? e.message : "Could not confirm your email.";
+    }
+  } finally {
+    confirm.disabled = false;
   }
 }
 async function sendPasswordReset() {
@@ -7740,6 +7822,7 @@ async function init() {
   }
   bind();
   initFirebase();
+  handleEmailActionLink();
   applySettings();
   if (opened) {
     try {
