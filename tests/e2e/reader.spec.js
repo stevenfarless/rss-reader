@@ -755,8 +755,8 @@ test("settings modal is usable on narrow screens and with keyboard input", async
   const dialog = page.locator("#settingsDialog");
   const content = page.locator("#settingsDialog .settings-scroll");
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator(".settings-section")).toHaveCount(6);
-  await expect(page.locator('[data-settings-section="application"] #installAppSetting')).toHaveCount(1);
+  await expect(dialog.locator(".settings-section")).toHaveCount(4);
+  await expect(page.locator('[data-settings-section="data"] #installAppSetting')).toHaveCount(1);
 
   const hasHorizontalOverflow = await content.evaluate(el => el.scrollWidth > el.clientWidth);
   expect(hasHorizontalOverflow).toBe(false);
@@ -2016,6 +2016,13 @@ test("Mobile sidebar last feed is not cut off by the bottom navigation", async (
 });
 
 test("Account sign-in with Google and email, and sign-out", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#settings").click();
+  // The account section leads with one big Google button and an email link.
+  await expect(page.locator("#authGoogleBtn")).toHaveClass(/primary/);
+  await expect(page.locator("#authGoogleBtn")).toHaveText("Sign in with Google");
+  await expect(page.locator("#authEmailBtn")).toHaveClass(/linklike/);
+  await page.locator("#settingsDialog .x").click();
   // Block the real Firebase SDK so the stub below is the only firebase.
   await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
   await page.addInitScript(() => {
