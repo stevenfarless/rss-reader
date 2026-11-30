@@ -66,6 +66,45 @@ test("Dracula theme applies the spec background and accent", async ({ page }) =>
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(40, 42, 54)");
 });
 
+test("Reader typography: comfortable measure (Inoreader-inspired)", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "typo-article", feedId: "typo-feed", feedTitle: "Typo Feed",
+        title: "Typography article", url: "https://example.test/typo-article",
+        guid: "typo-article", canonical: "https://example.test/typo-article",
+        summary: "First paragraph.", content: "<p>First paragraph.</p><p>Second paragraph.</p>", author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "typo-feed", url: "https://example.test/feed.xml", title: "Typo Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await page.locator('[data-item="typo-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Typography article");
+  // 1.6em at the 18px reading size is about 29px between paragraphs.
+  await expect(page.locator(".reader-body p").first()).toHaveCSS("margin-bottom", "28.8px");
+  await expect(page.locator("#reader h1")).toHaveCSS("font-size", "30px");
+  // The column stays at the 680px comfortable measure.
+  await expect(page.locator(".reader-content")).toHaveCSS("max-width", "680px");
+});
+
 test("Alucard theme applies the spec background and accent", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
