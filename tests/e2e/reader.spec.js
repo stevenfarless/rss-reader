@@ -1486,7 +1486,7 @@ test("empty states name the view and offer the matching action", async ({ page }
   await page.reload();
   // Unread is empty (the only article is read): congratulatory copy.
   await page.locator('.side-rail [data-view="unread"]').click();
-  await expect(page.locator("#articleList")).toContainText("You’re all caught up.");
+  await expect(page.locator("#articleList")).toContainText("Great job! You’re all caught up.");
   await expect(page.locator("#emptyAction")).toHaveText("Show all articles");
   // Saved is empty: its own copy, and the action returns to All.
   await page.locator('.side-rail [data-view="saved"]').click();
@@ -1495,7 +1495,7 @@ test("empty states name the view and offer the matching action", async ({ page }
   await expect(page.locator("#articleList")).toContainText("Already Read");
   // Queue is empty: its own copy.
   await page.locator('.side-rail [data-view="queue"]').click();
-  await expect(page.locator("#articleList")).toContainText("Queue is empty.");
+  await expect(page.locator("#articleList")).toContainText("Nothing in your queue.");
   // A search with no matches: the search copy and Clear search.
   await page.locator("#search").fill("zzz-no-match");
   await expect(page.locator("#articleList")).toContainText("No articles match.");
@@ -1503,7 +1503,7 @@ test("empty states name the view and offer the matching action", async ({ page }
   await page.locator("#emptyAction").click();
   // Clearing returns to the Queue view (still empty), and its own
   // action then returns to All.
-  await expect(page.locator("#articleList")).toContainText("Queue is empty.");
+  await expect(page.locator("#articleList")).toContainText("Nothing in your queue.");
   await page.locator("#emptyAction").click();
   await expect(page.locator("#articleList")).toContainText("Already Read");
 });

@@ -265,9 +265,9 @@ test("resolveReadingPosition restores only a matching, in-range position", () =>
 });
 
 test("emptyStateFor distinguishes views and loading/offline/failed states", () => {
-  assert.equal(emptyStateFor("unread", {}).title, "You\u2019re all caught up.", "unread is congratulatory");
+  assert.equal(emptyStateFor("unread", {}).title, "Great job! You\u2019re all caught up.", "unread is congratulatory");
   assert.equal(emptyStateFor("saved", {}).action, "all", "saved offers All articles");
-  assert.equal(emptyStateFor("queue", {}).title, "Queue is empty.", "queue names itself");
+  assert.equal(emptyStateFor("queue", {}).title, "Nothing in your queue.", "queue names itself");
   assert.equal(emptyStateFor("snoozed", {}).action, "none", "snoozed has no action");
   assert.equal(emptyStateFor("tag", {}).title, "No articles with this tag.", "tag names itself");
   assert.equal(emptyStateFor("all", { hasFeeds: false }).action, "add", "no feeds offers Add a feed");

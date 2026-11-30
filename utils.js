@@ -376,9 +376,9 @@ function emptyStateFor(view, opts) {
   // an empty library.
   if (o.viewFailed) return { title: "Feeds couldn\u2019t load.", text: "The feeds in this view failed to load. Check what went wrong.", action: "activity" };
   switch (view) {
-    case "unread": return { title: "You\u2019re all caught up.", text: "No unread articles.", action: "all" };
-    case "saved": return { title: "Nothing saved yet.", text: "Save articles to read them later.", action: "all" };
-    case "queue": return { title: "Queue is empty.", text: "Add articles to your reading queue.", action: "all" };
+    case "unread": return { title: "Great job! You\u2019re all caught up.", text: "You\u2019ve read everything. New articles will appear here.", action: "all" };
+    case "saved": return { title: "Nothing saved yet.", text: "Save an article and it will wait for you here.", action: "all" };
+    case "queue": return { title: "Nothing in your queue.", text: "Add an article to read it later.", action: "all" };
     case "snoozed": return { title: "Nothing snoozed.", text: "Snoozed articles return here when their time comes.", action: "none" };
     case "tag": return { title: "No articles with this tag.", text: "No articles carry this tag.", action: "all" };
     case "savedSearch": return { title: "No articles match this saved search.", text: "Nothing matches this saved search right now.", action: "all" };
