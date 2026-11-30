@@ -36,7 +36,7 @@ test("settings are grouped into labelled, non-empty sections", () => {
   assert.ok(settingsDialog);
   const sections = [...settingsDialog.matchAll(/<section class="settings-section" data-settings-section="([^"]+)" aria-labelledby="([^"]+)">([\s\S]*?)<\/section>/g)];
   assert.deepEqual(sections.map(section => section[1]), [
-    "appearance", "reading", "feeds", "account", "data", "application"
+    "reading", "feeds", "account", "data"
   ]);
   for (const section of sections) {
     assert.ok(section[3].includes('id="' + section[2] + '"'));
@@ -50,7 +50,7 @@ test("settings dialog retains native close and Done submission behavior", () => 
   assert.match(settingsDialog, /<button value="default" id="saveSettings" class="primary">Done<\/button>/);
 });
 
-test("PWA installation guidance is inserted in the Application section", () => {
-  assert.match(installScript, /#settingsDialog \.settings-section\[data-settings-section='application'\]/);
+test("PWA installation guidance is inserted in the Data section", () => {
+  assert.match(installScript, /#settingsDialog \.settings-section\[data-settings-section='data'\]/);
   assert.match(installScript, /applicationHeading\.after\(button\)/);
 });

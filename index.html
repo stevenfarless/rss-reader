@@ -97,26 +97,33 @@
       <p class="settings-description">Adjust how RSS Reader looks, behaves, and stores your reading data. Changes are saved automatically.</p>
     </header>
 
-    <section class="settings-section" data-settings-section="appearance" aria-labelledby="settingsAppearanceTitle">
-      <h3 class="settings-group" id="settingsAppearanceTitle">Appearance</h3>
-      <p class="settings-section-description">Choose the interface theme used across the reader.</p>
-      <label class="setting">Appearance<select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="oled">OLED Black</option><option value="white">Pure White</option><option value="system">System</option></select></label>
-    </section>
+    
 
     <section class="settings-section" data-settings-section="reading" aria-labelledby="settingsReadingTitle">
-      <h3 class="settings-group" id="settingsReadingTitle">Reading &amp; navigation</h3>
-      <p class="settings-section-description">Set article layout, text presentation, and navigation behavior.</p>
+      <h3 class="settings-group" id="settingsReadingTitle">Reading</h3>
+      <p class="settings-section-description">How articles look and how you move through them.</p>
+      <label class="setting">Appearance<select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="oled">OLED Black</option><option value="white">Pure White</option><option value="system">System</option></select></label>
+      <p class="setting-help">The color theme for the whole app.</p>
       <label class="setting">Reading width<select id="widthSelect"><option value="narrow">Narrow</option><option value="comfortable">Comfortable</option><option value="wide">Wide</option></select></label>
+      <p class="setting-help">How wide the article text runs.</p>
       <label class="setting">Text size<select id="sizeSelect"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></label>
+      <p class="setting-help">How big the article text is.</p>
       <label class="setting">Reader font<select id="fontSelect"><option value="serif">Serif</option><option value="sans">Sans-serif</option><option value="nunito">Nunito</option><option value="ubuntu">Ubuntu</option></select></label>
+      <p class="setting-help">The typeface used for article text.</p>
       <label class="setting">Line height<select id="lineHeightSelect"><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="roomy">Roomy</option></select></label>
+      <p class="setting-help">How much space sits between lines of article text.</p>
       <label class="setting">Reading progress bar<select id="progressSelect"><option value="bottom">Bottom</option><option value="top">Top</option></select></label>
+      <p class="setting-help">Where the thin progress line sits while you read.</p>
       <label class="setting">Article actions on mobile<select id="mobileBarSelect"><option value="bottom">Bottom bar</option><option value="top">Top bar</option></select></label>
+      <p class="setting-help">Where the save, share, and listen buttons sit on a phone.</p>
       <div class="setting shortcut-setting"><label for="shortcutPresetSelect">Keyboard shortcuts</label><div class="shortcut-control"><select id="shortcutPresetSelect"><option value="inoreader">Inoreader (default)</option><option value="feedly">Feedly</option><option value="newsblur">NewsBlur</option><option value="feedbin">Feedbin</option><option value="freshrss">FreshRSS</option><option value="miniflux">Miniflux</option><option value="oldreader">The Old Reader / Google Reader</option><option value="bazqux">BazQux</option><option value="commafeed">CommaFeed</option><option value="vim">Vim</option></select><button type="button" id="shortcutHelp" class="shortcut-help" aria-label="Show keyboard shortcuts" title="Show keyboard shortcuts" aria-haspopup="dialog">?</button></div></div>
       <label class="setting">Preview text<select id="cardExcerptSelect"><option value="none">None</option><option value="short">Short</option><option value="full">Full</option></select></label>
+      <p class="setting-help">How much of each article shows in the list.</p>
       <label class="setting">Show thumbnails<input id="cardImageToggle" type="checkbox"></label>
+      <p class="setting-help">Show a small picture beside each article in the list.</p>
       <div class="setting toolbar-order"><span>Reader toolbar buttons</span><p class="muted">Use the arrows to rearrange the buttons above an article. The order applies right away.</p><div id="toolbarOrderList" class="toolbar-order-list"></div></div>
       <label class="setting">Hide duplicate articles<input id="hideDuplicatesToggle" type="checkbox"></label>
+      <p class="setting-help">Hide the same article when two feeds carry it.</p>
       <label class="setting">Mark articles read when listening finishes<input id="ttsMarkReadToggle" type="checkbox"></label>
       <p class="setting-help">Only when the narration reaches the end of the article. Stopping early, an error, or moving to another article leaves it unread.</p>
       <label class="setting">Shortcut coaching<input id="shortcutCoachingToggle" type="checkbox"></label>
@@ -127,12 +134,19 @@
     </section>
 
     <section class="settings-section" data-settings-section="feeds" aria-labelledby="settingsFeedsTitle">
-      <h3 class="settings-group" id="settingsFeedsTitle">Feeds &amp; updates</h3>
-      <p class="settings-section-description">Control feed refresh frequency and background activity.</p>
+      <h3 class="settings-group" id="settingsFeedsTitle">Feeds</h3>
+      <p class="settings-section-description">How often feeds update and how much is kept.</p>
       <label class="setting">Default refresh interval<select id="globalRefreshMinutesSelect"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440">24 hours</option></select></label>
+      <p class="setting-help">How often feeds check for new articles.</p>
       <label class="setting">Background refresh<input id="backgroundSyncToggle" type="checkbox"></label>
+      <p class="setting-help">Check for new articles even when the app is closed (where the browser allows it).</p>
       <label class="setting">New article notifications<input id="notifyNewToggle" type="checkbox"></label>
+      <p class="setting-help">Get a notification when a new article arrives.</p>
       <p class="setting-help" id="syncNote" role="status" aria-live="polite"></p>
+      <label class="setting">Article age limit<select id="retentionDaysSelect"><option value="0">No age limit</option><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">1 year</option></select></label>
+      <p class="setting-help">Articles older than this are removed from this device.</p>
+      <label class="setting">Maximum recent articles<select id="retentionCountSelect"><option value="0">Unlimited</option><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option><option value="2500">2,500</option><option value="5000">5,000</option></select></label>
+      <p class="setting-help">Only the newest articles are kept on this device.</p>
       <p class="privacy">When a feed cannot load directly, the reader tries the site's own WordPress API first, then public feed-to-JSON and reader services as a last resort. Those services see the feed or article address.</p>
       <p class="privacy">Background refresh and notifications work only where the browser allows them (Chrome on Android, installed app), at most every 12 hours, and only article text is kept offline.</p>
     </section>
@@ -142,23 +156,23 @@
       <p class="settings-section-description">Sign in to sync your feeds, folders, and settings between devices. Sync is optional; the reader works fully without an account, and your data stays in this browser unless you sign in.</p>
       <p id="authStatus" class="muted" role="status" aria-live="polite">Not signed in.</p>
       <div class="account-actions">
-        <button type="button" id="authGoogleBtn" class="quiet">Sign in with Google</button>
-        <button type="button" id="authEmailBtn" class="quiet">Sign in with email</button>
-        <button type="button" id="authSignOutBtn" class="quiet" hidden>Sign out</button>
+        <button type="button" id="authGoogleBtn" class="primary">Sign in with Google</button>
       </div>
+      <p class="muted">or <button type="button" id="authEmailBtn" class="linklike">sign in with email</button></p>
       <p id="syncStatusLine" class="muted" role="status" aria-live="polite">Sync is off.</p>
       <div class="account-actions">
         <button type="button" id="syncStartBtn" class="quiet" hidden>Start sync</button>
+        <button type="button" id="authSignOutBtn" class="quiet" hidden>Sign out</button>
         <button type="button" id="authDeleteBtn" class="danger" hidden>Delete account &amp; cloud data</button>
       </div>
       <p class="setting-help">Signing in asks how to combine this device with the cloud (upload, download, or merge), then keeps your feeds, folders, settings, read state, saved articles, queue, tags, notes, highlights, saved searches, and rules in sync across your devices. Nothing is uploaded until you choose.</p>
     </section>
 
     <section class="settings-section" data-settings-section="data" aria-labelledby="settingsDataTitle">
-      <h3 class="settings-group" id="settingsDataTitle">Data &amp; privacy</h3>
-      <p class="settings-section-description">Manage local storage, retention, and portable copies of your data.</p>
-      <label class="setting">Article age limit<select id="retentionDaysSelect"><option value="0">No age limit</option><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">1 year</option></select></label>
-      <label class="setting">Maximum recent articles<select id="retentionCountSelect"><option value="0">Unlimited</option><option value="250">250</option><option value="500">500</option><option value="1000">1,000</option><option value="2500">2,500</option><option value="5000">5,000</option></select></label>
+      <h3 class="settings-group" id="settingsDataTitle">Data</h3>
+      <p class="settings-section-description">Your data, backups, and tools for organizing your library.</p>
+      
+      
       <label class="setting">Block third-party full-article extraction<input id="disableExternalExtractionToggle" type="checkbox"></label>
       <p class="privacy">When a publisher blocks direct access, full-article text is normally fetched through third-party reader services (Jina AI and AllOrigins), which receive the article's address. Turning this on keeps full-article fetching to the publisher itself and its own WordPress API, so more articles will show only their feed summary.</p>
       <label class="setting">Block externally hosted article images<input id="blockExternalImagesToggle" type="checkbox"></label>
@@ -170,12 +184,7 @@
         <div class="backup"><strong>Preferences backup</strong><p>Export or restore your settings as a file.</p><button type="button" id="exportSettings" class="quiet">Export settings</button><button type="button" id="importSettings" class="quiet">Import settings</button><input id="settingsFile" type="file" accept=".json,application/json" hidden></div>
         <div class="backup"><strong>Import &amp; export feeds</strong><p>Import or export your feeds as a file. OPML carries only the feed title, feed address, site address, and folder. OPML does not carry the muted state (muted feeds export as normal feeds and import as enabled, so re-mute them after importing), per-feed layout, sort order, or auto-full-article settings, read or saved state, tags, saved searches, rules, notes, highlights, or article content. Those stay in this profile; use a complete profile backup to move them.</p><button type="button" id="importOpml" class="quiet">Import OPML</button><button type="button" id="exportOpml" class="quiet">Export OPML</button><input id="opmlFile" type="file" accept=".opml,.xml" hidden></div>
       </div>
-      <p class="privacy">Everything stays in this browser: subscriptions and settings in localStorage, articles in IndexedDB. No account, no backend.</p>
-    </section>
-
-    <section class="settings-section" data-settings-section="application" aria-labelledby="settingsApplicationTitle">
-      <h3 class="settings-group" id="settingsApplicationTitle">Application</h3>
-      <p class="settings-section-description">Application maintenance and tools for organizing your library.</p>
+      <h4 class="settings-subgroup">Tools</h4>
       <div class="settings-card-grid">
         <div class="backup"><strong>App updates</strong><p>Version <span id="appVersion"></span>. The reader checks for new versions when it opens, every 30 minutes, and when the tab is shown again.</p><button type="button" id="checkUpdates" class="quiet">Check for updates</button><p id="updateStatus" class="muted" role="status" aria-live="polite"></p></div>
         <div class="backup"><strong>Feed health</strong><p>Review stale or failing subscriptions and retry them individually.</p><button type="button" id="openFeedHealth" class="quiet">Feed health report</button></div>
@@ -183,7 +192,10 @@
         <div class="backup"><strong>Folders &amp; tags</strong><p>Organize feeds into folders and manage article tags.</p><button type="button" id="organize" class="quiet">Manage folders &amp; tags</button></div>
         <div class="backup"><strong>Rules</strong><p>Automatically tag, save, or mark read new articles that match.</p><button type="button" id="manageRules" class="quiet">Manage rules</button></div>
       </div>
+      <p class="privacy">Everything stays in this browser: subscriptions and settings in localStorage, articles in IndexedDB. No account, no backend.</p>
     </section>
+
+    
   </div>
   <div class="dialog-actions settings-actions"><button value="default" id="saveSettings" class="primary">Done</button></div>
 </form>
