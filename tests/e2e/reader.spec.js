@@ -1438,6 +1438,22 @@ test("muted feeds are excluded from bulk refresh and OPML does not carry muted s
   await expect(page.locator("text=OPML does not carry the muted state")).toBeVisible();
 });
 
+test("Shortcut bar shows many shortcuts, as many as fit", async ({ page }) => {
+  await page.setViewportSize({ width: 1919, height: 998 });
+  await page.goto("/");
+  const bar = page.locator("#shortcutBar");
+  await expect(bar).toBeVisible();
+  // The bar used to show only 7 shortcuts; it now shows the useful ones.
+  for (const label of ["Full article", "Add feed", "Refresh feeds", "Toggle sidebar", "Unread only", "All articles", "Mark all read", "All shortcuts"]) {
+    await expect(bar).toContainText(label);
+  }
+  const count = await bar.locator(".shortcut-bar-item").count();
+  expect(count).toBeGreaterThanOrEqual(12);
+  // All items fit: no horizontal overflow, so the last item is not clipped.
+  const overflow = await bar.evaluate(el => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("empty states name the view and offer the matching action", async ({ page }) => {
   await page.goto("/");
   // No feeds at all: All articles offers Add a feed.
