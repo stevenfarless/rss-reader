@@ -1029,6 +1029,42 @@ test("Vim preset navigates panes and preserves the focused pane after reload", a
   await expect(page.locator("#shortcutBar")).toBeHidden();
   await page.locator("#settingsDialog .x").click();
 });
+test("toast clears the keyboard shortcut bar on desktop", async ({ page }) => {
+  await page.goto("/");
+  // The shortcut bar is on by default on desktop.
+  await expect(page.locator("#shortcutBar")).toBeVisible();
+  await expect(page.locator("body")).toHaveClass(/shortcut-bar-visible/);
+  const showToast = () => page.evaluate(() => {
+    const t = document.querySelector("#toast");
+    t.textContent = "Test toast message";
+    t.classList.add("show");
+  });
+  const noOverlap = async () => {
+    // The toast animates its bottom position (transition .2s) when the bar
+    // class lands, so wait until it settles at the raised spot before
+    // measuring, or the boxes are read mid-transition.
+    await expect.poll(async () => await page.evaluate(() => getComputedStyle(document.querySelector("#toast")).bottom)).toBe("58px");
+    const t = await page.locator("#toast").boundingBox();
+    const bar = await page.locator("#shortcutBar").boundingBox();
+    expect(t).not.toBeNull();
+    expect(bar).not.toBeNull();
+    // The toast's bottom edge sits above the bar's top edge.
+    expect(t.y + t.height).toBeLessThanOrEqual(bar.y);
+  };
+  await showToast();
+  await noOverlap();
+  // With the bar off, the toast returns to its normal spot at the bottom.
+  await page.locator("#settings").click();
+  await page.locator("#shortcutBarToggle").uncheck();
+  await expect(page.locator("#shortcutBar")).toBeHidden();
+  await expect(page.locator("body")).not.toHaveClass(/shortcut-bar-visible/);
+  await page.locator("#settingsDialog .x").click();
+  await showToast();
+  // The toast animates its bottom position (transition .2s), so poll until
+  // it settles at the normal spot instead of reading it mid-transition.
+  await expect.poll(async () => await page.evaluate(() => getComputedStyle(document.querySelector("#toast")).bottom)).toBe("20px");
+});
+
 
 
 test("settings modal is usable on narrow screens and with keyboard input", async ({ page }) => {
@@ -2414,7 +2450,10 @@ test("Reading goal shows today's progress, does not double-count, and resets", a
       request.onerror = () => reject(request.error);
     });
     const now = new Date();
-    const today = new Date(now.getTime() - 3600000); // 1 hour ago, today
+    // readAt must be "today" for the goal to count it. One hour ago crosses
+    // midnight when the test runs in the first hour after midnight, so seed
+    // readAt at the current instant (always today, never in the future).
+    const today = new Date(now.getTime() - 3600000); // 1 hour ago, for published
     const seed = (id, title, readAt) => new Promise((resolve, reject) => {
       const tx = db.transaction("items", "readwrite");
       tx.objectStore("items").put({
@@ -2429,8 +2468,8 @@ test("Reading goal shows today's progress, does not double-count, and resets", a
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     });
-    await seed("goal-a", "Goal article one", today);
-    await seed("goal-b", "Goal article two", today);
+    await seed("goal-a", "Goal article one", now);
+    await seed("goal-b", "Goal article two", now);
     await seed("goal-c", "Goal article unread", null);
     localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
       id: "goal-feed", url: "https://example.test/feed.xml", title: "Goal Feed",
