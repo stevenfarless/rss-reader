@@ -1438,6 +1438,55 @@ test("muted feeds are excluded from bulk refresh and OPML does not carry muted s
   await expect(page.locator("text=OPML does not carry the muted state")).toBeVisible();
 });
 
+test("Text alignment: justify and center apply to the article body and persist", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "align-article", feedId: "align-feed", feedTitle: "Align Feed",
+        title: "Align article", url: "https://example.test/align-article",
+        guid: "align-article", canonical: "https://example.test/align-article",
+        summary: "Summary.", content: "<p>Body text for alignment.</p>", author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "align-feed", url: "https://example.test/feed.xml", title: "Align Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await page.locator('[data-item="align-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Align article");
+  // Default is left (computed as "start" in modern browsers).
+  await expect(page.locator("#reader .reader-body")).toHaveCSS("text-align", "start");
+  // Justify applies to the body (not the title or byline).
+  await page.locator("#settings").click();
+  await page.locator("#textAlignSelect").selectOption("justify");
+  await expect(page.locator("#reader .reader-body")).toHaveCSS("text-align", "justify");
+  await expect(page.locator("#reader h1")).toHaveCSS("text-align", "start");
+  // Center applies too.
+  await page.locator("#textAlignSelect").selectOption("center");
+  await expect(page.locator("#reader .reader-body")).toHaveCSS("text-align", "center");
+  // The choice persists across a reload.
+  await page.locator("#settingsDialog .x").click();
+  await page.reload();
+  await page.locator('[data-item="align-article"]').click();
+  await expect(page.locator("#reader .reader-body")).toHaveCSS("text-align", "center");
+});
+
 test("Theme preview cards apply the theme and stay in sync", async ({ page }) => {
   await page.goto("/");
   await page.locator("#settings").click();

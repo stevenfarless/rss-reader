@@ -46,13 +46,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.55";
+const APP_VERSION = "1.10.56";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
+  settings: { theme: "dark", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -491,6 +491,7 @@ function validateSettings(d) {
   const next = {};
   const theme = pick("#themeSelect", d.theme); if (theme) next.theme = theme;
   const width = pick("#widthSelect", d.width); if (width) next.width = width;
+  const textAlign = pick("#textAlignSelect", d.textAlign); if (textAlign) next.textAlign = textAlign;
   const size = pick("#sizeSelect", d.size); if (size) next.size = size;
   const font = pick("#fontSelect", d.readerFont); if (font) next.readerFont = font;
   const lh = pick("#lineHeightSelect", d.lineHeight); if (lh) next.lineHeight = lh;
@@ -738,7 +739,7 @@ async function applyBackgroundSync(quiet) {
    closing with × no longer silently discards the change. */
 function readSettingsFromDialog() {
   return {
-    theme: $("#themeSelect").value, width: $("#widthSelect").value, size: $("#sizeSelect").value,
+    theme: $("#themeSelect").value, width: $("#widthSelect").value, textAlign: $("#textAlignSelect").value, size: $("#sizeSelect").value,
     readerFont: $("#fontSelect").value, lineHeight: $("#lineHeightSelect").value,
     ttsRate: state.settings.ttsRate || 1,
     ttsVoice: state.settings.ttsVoice || "",
@@ -844,6 +845,7 @@ function applySettings() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = t === "light" ? "#f4f2ec" : t === "white" ? "#ffffff" : t === "dracula" ? "#282a36" : t === "alucard" ? "#fffbeb" : "#000000";
   document.documentElement.dataset.width = state.settings.width;
+  document.documentElement.dataset.textalign = state.settings.textAlign || "left";
   document.documentElement.dataset.size = state.settings.size;
   // Reader typography (#111): serif/comfortable are the defaults, so
   // the existing look is unchanged until the user picks otherwise.
@@ -4648,6 +4650,7 @@ function showSettings() {
   $("#themeSelect").value = state.settings.theme;
   renderThemePreviews();
   $("#widthSelect").value = state.settings.width;
+  $("#textAlignSelect").value = state.settings.textAlign || "left";
   $("#sizeSelect").value = state.settings.size;
   $("#fontSelect").value = state.settings.readerFont || "serif";
   $("#lineHeightSelect").value = state.settings.lineHeight || "comfortable";
