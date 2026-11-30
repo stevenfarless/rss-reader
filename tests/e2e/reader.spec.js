@@ -66,6 +66,56 @@ test("Dracula theme applies the spec background and accent", async ({ page }) =>
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(40, 42, 54)");
 });
 
+test("Alucard theme applies the spec background and accent", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "alucard-article", feedId: "alucard-feed", feedTitle: "Alucard Feed",
+        title: "Alucard article", url: "https://example.test/alucard-article",
+        guid: "alucard-article", canonical: "https://example.test/alucard-article",
+        summary: "An article with a link.", content: '<p>An article with a <a href="https://example.test/link">link</a>.</p>', author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "alucard-feed", url: "https://example.test/feed.xml", title: "Alucard Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await page.locator("#settings").click();
+  await page.locator("#themeSelect").selectOption("alucard");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "alucard");
+  // Alucard Classic tokens from the spec, same mapping as the Dracula
+  // mockup: Background #FFFBEB, primary accent Pink #A3144D, structural
+  // borders Selection #CFCFDE, links Cyan #036A96.
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 251, 235)");
+  await expect(page.locator(".rail-btn.active")).toHaveCSS("color", "rgb(163, 20, 77)");
+  await expect(page.locator(".sidebar")).toHaveCSS("border-right-color", "rgb(207, 207, 222)");
+  await page.locator("#saveSettings").click();
+  await expect(page.locator("#settingsDialog")).not.toBeVisible();
+  await page.locator('[data-item="alucard-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Alucard article");
+  await expect(page.locator(".reader-body a")).toHaveCSS("color", "rgb(3, 106, 150)");
+  // The choice persists across a reload.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "alucard");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(255, 251, 235)");
+});
+
 test("cards default to no preview text and no thumbnails", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
