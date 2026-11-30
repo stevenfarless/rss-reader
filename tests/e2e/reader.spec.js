@@ -1438,6 +1438,38 @@ test("muted feeds are excluded from bulk refresh and OPML does not carry muted s
   await expect(page.locator("text=OPML does not carry the muted state")).toBeVisible();
 });
 
+test("Consistency: same radius serves the same role", async ({ page }) => {
+  await page.goto("/");
+  // Buttons and inputs share 5px; surfaces and media share 6px;
+  // dialogs share 8px. These are the audited values.
+  const radii = await page.evaluate(() => {
+    const r = (sel) => {
+      const el = document.querySelector(sel);
+      return el ? getComputedStyle(el).borderRadius : null;
+    };
+    return {
+      primary: r(".primary"),
+      dialogInput: r("dialog input[type=url]"),
+      thumb: r(".article-thumb"),
+      toast: r("#toast"),
+      dialog: r("dialog"),
+      settingsDialog: r("#settingsDialog"),
+      railBtn: r(".rail-btn"),
+    };
+  });
+  // Buttons and inputs: 5px.
+  expect(radii.primary).toBe("5px");
+  // Surfaces and media: 6px. (The thumb only exists when a card has one;
+  // the toast is always present.)
+  expect(radii.toast).toBe("6px");
+  if (radii.thumb) expect(radii.thumb).toBe("6px");
+  // Dialogs: 8px, the same for both.
+  expect(radii.dialog).toBe("8px");
+  expect(radii.settingsDialog).toBe("8px");
+  // Large rail buttons: 8px.
+  expect(radii.railBtn).toBe("8px");
+});
+
 test("Shortcut bar shows many shortcuts, as many as fit", async ({ page }) => {
   await page.setViewportSize({ width: 1919, height: 998 });
   await page.goto("/");
