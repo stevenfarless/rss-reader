@@ -9,8 +9,8 @@
 
     <!-- ================= NEWS (articles) ================= -->
     <outline text="News" title="News">
-      <outline type="rss" text="BBC News" title="BBC News" htmlUrl="https://www.bbc.co.uk/news" xmlUrl="http://feeds.bbci.co.uk/news/rss.xml"/>
-      <outline type="rss" text="BBC World" title="BBC World" htmlUrl="https://www.bbc.co.uk/news/world" xmlUrl="http://feeds.bbci.co.uk/news/world/rss.xml"/>
+      <outline type="rss" text="BBC News" title="BBC News" htmlUrl="https://www.bbc.co.uk/news" xmlUrl="https://feeds.bbci.co.uk/news/rss.xml"/>
+      <outline type="rss" text="BBC World" title="BBC World" htmlUrl="https://www.bbc.co.uk/news/world" xmlUrl="https://feeds.bbci.co.uk/news/world/rss.xml"/>
       <outline type="rss" text="NPR News" title="NPR News" htmlUrl="https://www.npr.org/sections/news/" xmlUrl="https://feeds.npr.org/1001/rss.xml"/>
       <outline type="rss" text="NYT Home" title="NYT Home" htmlUrl="https://www.nytimes.com/" xmlUrl="https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"/>
       <outline type="rss" text="NYT Technology" title="NYT Technology" htmlUrl="https://www.nytimes.com/section/technology" xmlUrl="https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml"/>
@@ -24,7 +24,7 @@
     <outline text="Tech" title="Tech">
       <outline type="rss" text="The Verge" title="The Verge" htmlUrl="https://www.theverge.com/" xmlUrl="https://www.theverge.com/rss/index.xml"/>
       <outline type="rss" text="TechCrunch" title="TechCrunch" htmlUrl="https://techcrunch.com/" xmlUrl="https://techcrunch.com/feed/"/>
-      <outline type="rss" text="Ars Technica" title="Ars Technica" htmlUrl="https://arstechnica.com/" xmlUrl="http://feeds.arstechnica.com/arstechnica/index"/>
+      <outline type="rss" text="Ars Technica" title="Ars Technica" htmlUrl="https://arstechnica.com/" xmlUrl="https://feeds.arstechnica.com/arstechnica/index"/>
       <outline type="rss" text="Wired" title="Wired" htmlUrl="https://www.wired.com/" xmlUrl="https://www.wired.com/feed/rss"/>
       <outline type="rss" text="Engadget" title="Engadget" htmlUrl="https://www.engadget.com/" xmlUrl="https://www.engadget.com/rss.xml"/>
       <outline type="rss" text="Daring Fireball" title="Daring Fireball" htmlUrl="https://daringfireball.net/" xmlUrl="https://daringfireball.net/feeds/main"/>
@@ -64,7 +64,7 @@
       <outline type="podcast" text="This American Life" title="This American Life" htmlUrl="https://www.thisamericanlife.org/" xmlUrl="https://www.thisamericanlife.org/podcast/rss.xml"/>
       <outline type="podcast" text="Radiolab" title="Radiolab" htmlUrl="https://radiolab.org/" xmlUrl="https://feeds.simplecast.com/wh2BJpsn"/>
       <outline type="podcast" text="99% Invisible" title="99% Invisible" htmlUrl="https://99percentinvisible.org/" xmlUrl="https://feeds.simplecast.com/182Wpz7z"/>
-      <outline type="podcast" text="Stuff You Should Know" title="Stuff You Should Know" htmlUrl="https://www.iheart.com/podcast/105-stuff-you-should-know-26940277/" xmlUrl="https://feeds.megaphone.fm/stuffyoushouldknow"/>
+      <outline type="podcast" text="Stuff You Should Know" title="Stuff You Should Know" htmlUrl="https://www.iheart.com/podcast/105-stuff-you-should-know-26940277/" xmlUrl="https://omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/A91018A4-EA4F-4130-BF55-AE270180C327/44710ECC-10BB-48D1-93C7-AE270180C33E/podcast.rss"/>
 
       <!-- Tech / programming -->
       <outline type="podcast" text="The Changelog" title="The Changelog" htmlUrl="https://changelog.com/podcast" xmlUrl="https://changelog.com/podcast/feed"/>
@@ -73,7 +73,7 @@
       <outline type="podcast" text="Lex Fridman Podcast" title="Lex Fridman Podcast" htmlUrl="https://lexfridman.com/podcast/" xmlUrl="https://lexfridman.com/feed/podcast/"/>
 
       <!-- True crime / long-form -->
-      <outline type="podcast" text="Darknet Diaries" title="Darknet Diaries" htmlUrl="https://darknetdiaries.com/" xmlUrl="https://feeds.megaphone.fm/darknetdiaries"/>
+      <outline type="podcast" text="Darknet Diaries" title="Darknet Diaries" htmlUrl="https://darknetdiaries.com/" xmlUrl="https://podcast.darknetdiaries.com/"/>
       <outline type="podcast" text="Hardcore History (Dan Carlin)" title="Hardcore History" htmlUrl="https://www.dancarlin.com/" xmlUrl="https://feeds.feedburner.com/dancarlin/history"/>
     </outline>
 
