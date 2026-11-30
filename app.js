@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.59";
+const APP_VERSION = "1.10.60";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -460,6 +460,20 @@ const feedTitleFor = x => {
   return "";
 };
 
+/* OPML import progress (#344): a persistent indicator that stays up
+   for the whole import, unlike the toast, which fades out after a few
+   seconds and leaves a long import looking stalled. */
+function showImportProgress(done, total) {
+  const el = $("#importProgress"), label = $("#importProgressLabel"), fill = $("#importProgressFill");
+  if (!el) return;
+  el.hidden = false;
+  if (label) label.textContent = `Importing feeds… ${done} of ${total}`;
+  if (fill) fill.style.width = total ? Math.round(done / total * 100) + "%" : "0%";
+}
+function hideImportProgress() {
+  const el = $("#importProgress");
+  if (el) el.hidden = true;
+}
 function toast(s, action) {
   const e = $("#toast");
   e.textContent = s;
@@ -4028,9 +4042,18 @@ async function importOPML(file, selectedUrls = null) {
         await saveItems(feed, loaded.parsed.items);
         added++;
       } catch (e) { failed++; }
-      // Update the progress toast only every 5 feeds: rewriting it on
-      // every completion makes it flicker through a large import.
-      finally { done++; if (done % 5 === 0 || done === jobs.length) toast(`Importing feeds… ${done} of ${jobs.length}`); }
+      // The persistent progress bar updates on every completion, and
+      // so does the sidebar: the feed list visibly grows as each feed is
+      // imported, instead of appearing all at once when the import
+      // finishes. (An every-5 cadence left small imports with no
+      // mid-import update at all, and the import is network-bound, so
+      // the re-render between fetches costs nothing noticeable.)
+      finally {
+        done++;
+        showImportProgress(done, jobs.length);
+        saveFeeds();
+        renderNav();
+      }
     });
   }
   // Cap concurrency so a large import does not fire all fetches at once.
@@ -4040,7 +4063,9 @@ async function importOPML(file, selectedUrls = null) {
       while (i < fns.length) { const fn = fns[i++]; await fn(); }
     }));
   };
+  if (jobs.length) showImportProgress(0, jobs.length);
   await pool(jobs, 3);
+  hideImportProgress();
   saveFeeds();
   syncFolders();
   saveFolders();

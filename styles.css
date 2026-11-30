@@ -59,6 +59,12 @@ html{font-optical-sizing:auto}
 .theme-preview[aria-pressed="true"] .theme-preview-check{display:block}
 .setting select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:6px}.setting input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}.backup{padding:17px 0;border-bottom:1px solid var(--line)}.backup p,.privacy{font-size:12px;color:var(--soft)}.privacy{line-height:1.5}.help-note{color:var(--muted);font-size:12px;margin:0 0 12px}.shortcuts{width:100%;border-collapse:collapse;font-size:13px}.shortcuts td{padding:7px 4px;border-bottom:1px solid var(--line);color:var(--muted)}.shortcuts td:first-child{white-space:nowrap;width:130px}.shortcuts kbd{border:1px solid var(--line);border-radius:3px;padding:1px 6px;font:12px var(--sans);color:var(--text);background:var(--bg)}#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,15px);opacity:0;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:9px 14px;color:var(--text);transition:.2s;pointer-events:none;z-index:10;max-width:calc(100vw - 32px);text-align:center}
 body.shortcut-bar-visible #toast{bottom:calc(58px + env(safe-area-inset-bottom))}
+.import-progress{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:10;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px 14px;color:var(--text);width:min(420px,calc(100vw - 32px));pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+body.shortcut-bar-visible .import-progress{bottom:calc(58px + env(safe-area-inset-bottom))}
+.import-progress[hidden]{display:none}
+.import-progress-label{display:block;font-size:13px;margin-bottom:8px}
+.import-progress-bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.import-progress-bar div{height:100%;background:var(--accent);border-radius:2px;transition:width .2s}
 #toast button{pointer-events:auto;margin-left:10px;background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
 .noscript-note{padding:12px 4px;color:var(--muted)}
 /* Inline SVG icons (the <symbol> sprite in index.html). */
@@ -634,7 +640,7 @@ body.focus-mode .reader-content{max-width:850px}
  .selection-toolbar button{flex:1}
 }
 
-@media(max-width:820px){#toast{bottom:calc(70px + env(safe-area-inset-bottom))}}
+@media(max-width:820px){#toast{bottom:calc(70px + env(safe-area-inset-bottom))}}@media(max-width:820px){.import-progress{bottom:calc(70px + env(safe-area-inset-bottom))}}
 
 
 /* Collapsible sidebar sections and mobile-first navigation. */
