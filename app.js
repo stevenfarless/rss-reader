@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.56";
+const APP_VERSION = "1.10.57";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -1885,7 +1885,7 @@ async function refresh(automatic = false) {
       }
     }));
     const ok = results.filter(Boolean).length;
-    const failed = eligibleFeeds.filter((f, i) => !results[i]).map(f => f.title);
+    const failedCount = eligibleFeeds.length - ok;
     saveFeeds();
     // Rules (#109) can add tags to new articles; keep the tag list
     // current after a refresh.
@@ -1894,9 +1894,9 @@ async function refresh(automatic = false) {
     state.lastRefresh = Date.now();
     try { localStorage.setItem(LR, String(state.lastRefresh)); } catch {}
     render();
-    toast(ok === eligibleFeeds.length
-      ? `Refreshed ${ok} of ${eligibleFeeds.length} feeds.`
-      : `Refreshed ${ok} of ${eligibleFeeds.length} feeds. Failed: ${failed.join(", ")}.`);
+    toast(failedCount === 0
+      ? "Feeds refreshed."
+      : `Feeds refreshed \u2014 ${failedCount} couldn\u2019t load.`);
   } finally {
     btn.disabled = false;
     btn.removeAttribute("aria-busy");
