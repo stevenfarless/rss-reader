@@ -1558,11 +1558,15 @@ test("storage usage shows a per-category breakdown", async ({ page }) => {
 test("TTS voice falls back to the default when the saved voice is unavailable", async ({ page }) => {
   // Headless Chrome has no speech voices, so speaking fails at once and
   // hides the bar. Stub the speech API with one voice so narration runs.
+  // Narration stays in progress until stopped: a real paragraph takes
+  // seconds to speak, and auto-finishing it in 10ms hides the bar (the
+  // bar hides when narration ends) before the test's final Stop click,
+  // so that click retried until the 30s test timeout.
   await page.addInitScript(() => {
     const voices = [{ name: "Test Voice", lang: "en-US" }];
     const synth = {
       getVoices: () => voices,
-      speak: utterance => setTimeout(() => utterance.onend && utterance.onend(), 10),
+      speak: () => {},
       cancel: () => {}, pause: () => {}, resume: () => {},
       get speaking() { return false; },
       addEventListener: () => {}
