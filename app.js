@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.61";
+const APP_VERSION = "1.10.62";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -1922,6 +1922,16 @@ async function refresh(automatic = false) {
    only the Snoozed view shows it. Expired snoozes reappear on their own,
    because this is a time comparison, not a flag that needs clearing. */
 const isSnoozed = x => x.snoozedUntil && x.snoozedUntil > Date.now();
+/* A podcast episode is an article whose enclosure is audio (#347).
+   A podcast feed is one with at least one such episode. */
+function isPodcastItem(x) {
+  return !!x.enclosure?.type?.startsWith("audio/");
+}
+function podcastFeedIds() {
+  const ids = new Set();
+  for (const x of state.items) if (isPodcastItem(x)) ids.add(x.feedId);
+  return ids;
+}
 /* A muted feed (#117) still exists in the sidebar, but its articles
    stay out of the cross-feed lists until it is unmuted. */
 const isMutedFeed = feedId => state.feeds.find(f => f.id === feedId)?.muted;
@@ -1975,6 +1985,7 @@ function visible() {
     if (isSnoozed(x)) return false;
     if (state.view === "unread") return !x.read && !mutedIds.has(x.feedId);
     if (state.view === "saved") return x.saved;
+    if (state.view === "podcasts") return isPodcastItem(x);
     // The Highlights view (#116) lists the highlights themselves, not
     // articles, so renderList renders it separately; visible returns
     // the highlighted articles for the counts and keyboard navigation.
@@ -2067,14 +2078,20 @@ function renderNav() {
   $("#snoozedCount").textContent = fmtCount(state.items.filter(isSnoozed).length);
   $("#highlightsCount").textContent = fmtCount(state.highlights.length);
   const queueCount = $("#queueCount"); if (queueCount) queueCount.textContent = fmtCount(state.items.filter(x => x.queued).length);
+  const podcastsCount = $("#podcastsCount"); if (podcastsCount) podcastsCount.textContent = fmtCount(state.items.filter(x => isPodcastItem(x) && !x.read && !isSnoozed(x)).length);
 
   $$(".nav, .rail-btn[data-view]").forEach(b => {
     b.classList.toggle("active", b.dataset.view === state.view && state.view !== "feed");
     if (b.dataset.view === state.view && state.view !== "feed") b.setAttribute("aria-current", "true");
     else b.removeAttribute("aria-current");
   });
+  // In the Podcasts view (#347) the sidebar shows only podcast
+  // feeds, so the app reads as a podcast app in terms of what is
+  // displayed. Every other view shows the full feed list.
+  const podcastIds = state.view === "podcasts" ? podcastFeedIds() : null;
+  const navFeeds = podcastIds ? state.feeds.filter(f => podcastIds.has(f.id)) : state.feeds;
   const groups = {};
-  for (const f of state.feeds) (groups[f.group || ""] ||= []).push(f);
+  for (const f of navFeeds) (groups[f.group || ""] ||= []).push(f);
   const groupNames = Object.keys(groups).sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
   // The collapse/expand-all toggle at the YOUR FEEDS heading (#187):
   // hidden with no named folders; otherwise it offers the opposite of
@@ -2095,7 +2112,7 @@ function renderNav() {
   for (const x of state.items) {
     if (!x.read && !isSnoozed(x)) unreadByFeed.set(x.feedId, (unreadByFeed.get(x.feedId) || 0) + 1);
   }
-  $("#feeds").innerHTML = state.feeds.length ? groupNames.map(g => {
+  $("#feeds").innerHTML = navFeeds.length ? groupNames.map(g => {
     // Ungrouped feeds render last, after the folders; label them so they
     // are not misread as belonging to the folder above them.
     // A folder name is a button (#118): it opens the folder's feeds as
@@ -2289,7 +2306,7 @@ async function removeVisibleFromQueue() {
 function renderList() {
   const a = visible();
   renderSelectionToolbar();
-  const titles = { all: "All articles", unread: "Unread", queue: "Reading queue", saved: "Saved", snoozed: "Snoozed", highlights: "Highlights", feed: state.feeds.find(f => f.id === state.feed)?.title || "Feed", folder: state.folder || "Folder", savedSearch: state.savedSearches.find(s => s.id === state.savedSearch)?.name || "Saved search", tag: state.tag ? "Tag: " + state.tag : "Tag" };
+  const titles = { all: "All articles", unread: "Unread", queue: "Reading queue", saved: "Saved", podcasts: "Podcasts", snoozed: "Snoozed", highlights: "Highlights", feed: state.feeds.find(f => f.id === state.feed)?.title || "Feed", folder: state.folder || "Folder", savedSearch: state.savedSearches.find(s => s.id === state.savedSearch)?.name || "Saved search", tag: state.tag ? "Tag: " + state.tag : "Tag" };
   $("#heading").textContent = titles[state.view];
   $("#removeQueue").hidden = state.view !== "queue";
   $("#mobileTitle").textContent = titles[state.view];
@@ -2868,13 +2885,10 @@ function renderReader(x) {
   // Re-rendering the same article (a save/read toggle, a tag change)
   // must not stop playback: only stop TTS when the article changes.
   if (tts?.itemId !== x.id) stopTTS();
-  // Preserve podcast playback across re-renders of the same episode:
-  // the audio element is rebuilt below, so its position, speed, and
-  // playing state are captured first and restored after. The scroll
-  // position is captured the same way, so a toggle does not jump the
-  // reader back to the top.
-  const oldAudio = $("#audioPlayer");
-  const audioState = oldAudio ? { time: oldAudio.currentTime, playing: !oldAudio.paused, rate: oldAudio.playbackRate } : null;
+  // Preserve the scroll position across re-renders, so a toggle does
+  // not jump the reader back to the top. Podcast playback needs no
+  // preservation: the player lives in the bottom bar, outside the
+  // reader, so re-rendering the article never touches it.
   const prevScroll = $("#reader").scrollTop;
   const wasOpen = $("#reader").dataset.openId === x.id;
   const f = state.feeds.find(f => f.id === x.feedId);
@@ -2899,7 +2913,7 @@ function renderReader(x) {
   const barHTML = `<div id="readProgress" class="${progTop ? "top" : "bottom"}"><i></i></div>`;
   const isAudio = !!x.enclosure?.type?.startsWith("audio/");
   const canListen = "speechSynthesis" in window;
-  const audioHTML = isAudio ? `<div class="audio-player"><audio id="audioPlayer" controls preload="metadata" src="${esc(x.enclosure.url)}"></audio><div class="audio-controls"><label>Speed <select id="audioSpeed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><a href="${esc(x.enclosure.url)}" target="_blank" rel="noopener">Open audio ↗</a></div></div>` : "";
+  const audioHTML = isAudio ? `<div class="audio-player"><button type="button" id="podcastCardPlay" class="podcast-card-play" aria-label="Play episode">&#x25b6;</button><div class="podcast-card-text"><strong>Podcast episode</strong><span>Plays in the player at the bottom of the page, which keeps going while you read other articles.</span></div><a href="${esc(x.enclosure.url)}" target="_blank" rel="noopener">Open audio ↗</a></div>` : "";
   // The tag box stays collapsed by default (#171): a Tag button in the
   // top bar, expanded by clicking it or pressing T. Expanded state is
   // per article, so re-renders keep it and opening another article
@@ -3045,20 +3059,14 @@ function renderReader(x) {
     }
   }
   updateReadProgress();
-  bindAudioPlayer(x);
-  // Restore a playing episode across the re-render (see above): the
-  // position can only be set once the audio metadata has loaded.
-  if (audioState) {
-    const a2 = $("#audioPlayer");
-    if (a2) {
-      a2.playbackRate = audioState.rate;
-      const speed = $("#audioSpeed");
-      if (speed) speed.value = String(audioState.rate);
-      const restore = () => { try { a2.currentTime = audioState.time; } catch {} if (audioState.playing) a2.play().catch(() => {}); };
-      if (a2.readyState >= 1) restore();
-      else a2.addEventListener("loadedmetadata", restore, { once: true });
-    }
-  }
+  // The podcast card's play button reflects the persistent player:
+  // it shows pause while this episode is playing, play otherwise.
+  const cardPlay = $("#podcastCardPlay");
+  if (cardPlay) cardPlay.onclick = () => {
+    if (podcast.item?.id === x.id) togglePodcast();
+    else playPodcast(x);
+  };
+  syncPodcastCard();
   if (history.state?.reader !== x.id) {
     try {
       if (history.state?.reader) history.replaceState({ reader: x.id }, "");
@@ -3066,27 +3074,169 @@ function renderReader(x) {
     } catch {}
   }
 }
-/* Wire the inline audio player for a podcast episode: the speed
-   selector, and the Media Session API so the phone's lock screen and
-   notification show the episode with play/pause and seek. Audio
-   streams over the network and is not kept offline. */
-function bindAudioPlayer(x) {
-  const audio = $("#audioPlayer");
-  if (!audio) return;
-  const speed = $("#audioSpeed");
-  if (speed) speed.onchange = () => { audio.playbackRate = Number(speed.value) || 1; };
-  if ("mediaSession" in navigator) {
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: x.title,
-        artist: x.author || x.feedTitle,
-        album: x.feedTitle
-      });
-      navigator.mediaSession.setActionHandler("play", () => audio.play());
-      navigator.mediaSession.setActionHandler("pause", () => audio.pause());
-      navigator.mediaSession.setActionHandler("seekto", d => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
-    } catch {}
+/* ---------- persistent podcast player (#347) ---------- */
+/* One audio element lives in the bottom player bar, outside the reader,
+   so playback survives closing the article, opening Settings, or
+   switching views. Audio streams over the network and is not kept
+   offline. */
+const PODCAST_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+const PODCAST_SLEEP_OPTIONS = [0, 15, 30, 45, 60];
+const podcast = { item: null, speed: 1, sleepTimer: null, sleepUntil: 0 };
+function podcastAudio() { return $("#podcastAudio"); }
+function fmtPodcastTime(s) {
+  if (!isFinite(s) || s == null || s < 0) s = 0;
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60);
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}` : `${m}:${String(sec).padStart(2, "0")}`;
+}
+function showPodcastBar() {
+  $("#podcastBar").hidden = false;
+  document.body.classList.add("podcast-bar-visible");
+}
+function hidePodcastBar() {
+  $("#podcastBar").hidden = true;
+  document.body.classList.remove("podcast-bar-visible");
+  $("#podcastFull").hidden = true;
+}
+/* Refresh every player surface from the audio element: the mini bar,
+   the full player, and the reader card for the open episode. */
+function updatePodcastUI() {
+  const audio = podcastAudio();
+  const x = podcast.item;
+  const playing = !!x && audio && !audio.paused;
+  const playGlyph = playing ? "\u23f8" : "\u25b6";
+  const playLabel = playing ? "Pause" : "Play";
+  for (const id of ["podcastBarPlay", "podcastFullPlay"]) {
+    const b = $("#" + id);
+    if (b) { b.textContent = playGlyph; b.setAttribute("aria-label", playLabel); b.title = playLabel; }
   }
+  const speedLabel = (podcast.speed % 1 === 0 ? String(podcast.speed) : podcast.speed.toFixed(2).replace(/0$/, "")) + "\u00d7";
+  for (const id of ["podcastBarSpeed", "podcastFullSpeed"]) {
+    const b = $("#" + id);
+    if (b) b.textContent = speedLabel;
+  }
+  if (!x) return;
+  $("#podcastBarTitle").textContent = x.title;
+  $("#podcastBarShow").textContent = x.feedTitle;
+  $("#podcastFullTitle").textContent = x.title;
+  $("#podcastFullShow").textContent = x.feedTitle;
+  for (const imgId of ["podcastBarArt", "podcastFullArt"]) {
+    const img = $("#" + imgId);
+    if (img) {
+      if (x.image) {
+        if (img.getAttribute("src") !== x.image) { img.src = x.image; img.hidden = false; }
+      } else img.hidden = true;
+    }
+  }
+  const dur = audio?.duration || 0, cur = audio?.currentTime || 0;
+  const frac = dur > 0 ? Math.min(1, cur / dur) : 0;
+  const prog = $("#podcastBarProgress");
+  if (prog) prog.style.width = (frac * 100) + "%";
+  const seek = $("#podcastFullSeek");
+  if (seek && document.activeElement !== seek) seek.value = String(Math.round(frac * 1000));
+  const el = $("#podcastFullElapsed");
+  if (el) el.textContent = fmtPodcastTime(cur);
+  const rem = $("#podcastFullRemaining");
+  if (rem) rem.textContent = "-" + fmtPodcastTime(Math.max(0, dur - cur));
+  const sleep = $("#podcastFullSleep");
+  if (sleep) {
+    sleep.textContent = podcast.sleepUntil
+      ? "Sleep: " + fmtPodcastTime(Math.max(0, (podcast.sleepUntil - Date.now()) / 1000))
+      : "Sleep: Off";
+  }
+  syncPodcastCard();
+}
+/* The reader card shows pause while its episode is the one playing. */
+function syncPodcastCard() {
+  const b = $("#podcastCardPlay");
+  if (!b) return;
+  const x = podcast.item;
+  const audio = podcastAudio();
+  const isCurrent = !!x && $("#reader").dataset.openId === x.id;
+  const playing = isCurrent && audio && !audio.paused;
+  b.textContent = playing ? "\u23f8" : "\u25b6";
+  b.setAttribute("aria-label", playing ? "Pause episode" : "Play episode");
+}
+function playPodcast(x) {
+  const audio = podcastAudio();
+  if (!audio) return;
+  if (podcast.item?.id !== x.id) {
+    podcast.item = x;
+    audio.src = x.enclosure.url;
+    audio.playbackRate = podcast.speed;
+    setPodcastMediaSession(x);
+  }
+  showPodcastBar();
+  updatePodcastUI();
+  audio.play().catch(() => {});
+}
+function togglePodcast() {
+  const audio = podcastAudio();
+  if (!audio || !podcast.item) return;
+  if (audio.paused) audio.play().catch(() => {});
+  else audio.pause();
+}
+function skipPodcast(seconds) {
+  const audio = podcastAudio();
+  if (!audio) return;
+  try { audio.currentTime = Math.max(0, Math.min(audio.duration || 0, audio.currentTime + seconds)); } catch {}
+  updatePodcastUI();
+}
+function cyclePodcastSpeed() {
+  const i = PODCAST_SPEEDS.indexOf(podcast.speed);
+  podcast.speed = PODCAST_SPEEDS[(i + 1) % PODCAST_SPEEDS.length];
+  const audio = podcastAudio();
+  if (audio) audio.playbackRate = podcast.speed;
+  updatePodcastUI();
+}
+function seekPodcast(frac) {
+  const audio = podcastAudio();
+  if (!audio || !audio.duration) return;
+  try { audio.currentTime = Math.max(0, Math.min(audio.duration, frac * audio.duration)); } catch {}
+  updatePodcastUI();
+}
+function cyclePodcastSleep() {
+  const cur = podcast.sleepUntil ? Math.round((podcast.sleepUntil - Date.now()) / 60000) : 0;
+  const i = PODCAST_SLEEP_OPTIONS.indexOf(cur);
+  const next = PODCAST_SLEEP_OPTIONS[(i + 1) % PODCAST_SLEEP_OPTIONS.length];
+  if (podcast.sleepTimer) { clearTimeout(podcast.sleepTimer); podcast.sleepTimer = null; }
+  if (next > 0) {
+    podcast.sleepUntil = Date.now() + next * 60000;
+    podcast.sleepTimer = setTimeout(() => {
+      podcast.sleepUntil = 0; podcast.sleepTimer = null;
+      podcastAudio()?.pause();
+      updatePodcastUI();
+    }, next * 60000);
+  } else podcast.sleepUntil = 0;
+  updatePodcastUI();
+}
+function closePodcast() {
+  const audio = podcastAudio();
+  if (audio) { audio.pause(); audio.removeAttribute("src"); audio.load(); }
+  podcast.item = null;
+  if (podcast.sleepTimer) { clearTimeout(podcast.sleepTimer); podcast.sleepTimer = null; }
+  podcast.sleepUntil = 0;
+  hidePodcastBar();
+  syncPodcastCard();
+  if ("mediaSession" in navigator) { try { navigator.mediaSession.metadata = null; } catch {} }
+}
+/* The Media Session API puts the episode on the phone's lock screen
+   and notification, with play/pause, seek, and skip controls. */
+function setPodcastMediaSession(x) {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: x.title,
+      artist: x.author || x.feedTitle,
+      album: x.feedTitle,
+      artwork: x.image ? [{ src: x.image }] : []
+    });
+    const audio = podcastAudio();
+    navigator.mediaSession.setActionHandler("play", () => audio.play());
+    navigator.mediaSession.setActionHandler("pause", () => audio.pause());
+    navigator.mediaSession.setActionHandler("seekto", d => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
+    navigator.mediaSession.setActionHandler("previoustrack", () => skipPodcast(-15));
+    navigator.mediaSession.setActionHandler("nexttrack", () => skipPodcast(30));
+  } catch {}
 }
 /* ---------- text-to-speech (#105) ---------- */
 /* iOS WebKit can stall on long utterances and when a new utterance is
@@ -5854,6 +6004,38 @@ function bind() {
     else if (e.target.id === "orgEditInput") { e.preventDefault(); doRename(e.target.value); }
   });
   $("#refresh").onclick = refresh;
+  // Persistent podcast player (#347): the mini bar, the full player,
+  // and the audio element's events. A finished episode is marked read,
+  // the way a podcast app marks it played.
+  $("#podcastBarPlay").onclick = togglePodcast;
+  $("#podcastFullPlay").onclick = togglePodcast;
+  $("#podcastBarBack").onclick = () => skipPodcast(-15);
+  $("#podcastFullBack").onclick = () => skipPodcast(-15);
+  $("#podcastBarFwd").onclick = () => skipPodcast(30);
+  $("#podcastFullFwd").onclick = () => skipPodcast(30);
+  $("#podcastBarSpeed").onclick = cyclePodcastSpeed;
+  $("#podcastFullSpeed").onclick = cyclePodcastSpeed;
+  $("#podcastFullSleep").onclick = cyclePodcastSleep;
+  $("#podcastBarClose").onclick = closePodcast;
+  $("#podcastBarExpand").onclick = () => { $("#podcastFull").hidden = false; updatePodcastUI(); };
+  $("#podcastFullClose").onclick = () => { $("#podcastFull").hidden = true; };
+  $("#podcastFullSeek").oninput = e => seekPodcast(Number(e.target.value) / 1000);
+  for (const imgId of ["podcastBarArt", "podcastFullArt"]) {
+    const img = $("#" + imgId);
+    if (img) img.onerror = () => { img.hidden = true; };
+  }
+  const pAudio = podcastAudio();
+  if (pAudio) {
+    pAudio.addEventListener("timeupdate", updatePodcastUI);
+    pAudio.addEventListener("loadedmetadata", updatePodcastUI);
+    pAudio.addEventListener("play", updatePodcastUI);
+    pAudio.addEventListener("pause", updatePodcastUI);
+    pAudio.addEventListener("ended", () => {
+      const x = podcast.item;
+      if (x && !x.read) { x.read = true; x.readAt = Date.now(); put(x); renderNav(); }
+      updatePodcastUI();
+    });
+  }
   $("#selectArticlesBtn").onclick = () => {
     if (articleSelectionMode) clearArticleSelection();
     else articleSelectionMode = true;

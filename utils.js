@@ -379,6 +379,7 @@ function emptyStateFor(view, opts) {
     case "unread": return { title: "Great job! You\u2019re all caught up.", text: "You\u2019ve read everything. New articles will appear here.", action: "all" };
     case "saved": return { title: "Nothing saved yet.", text: "Save an article and it will wait for you here.", action: "all" };
     case "queue": return { title: "Nothing in your queue.", text: "Add an article to read it later.", action: "all" };
+    case "podcasts": return { title: "No podcasts yet.", text: "Subscribe to a podcast feed and its episodes will appear here.", action: "all" };
     case "snoozed": return { title: "Nothing snoozed.", text: "Snoozed articles return here when their time comes.", action: "none" };
     case "tag": return { title: "No articles with this tag.", text: "No articles carry this tag.", action: "all" };
     case "savedSearch": return { title: "No articles match this saved search.", text: "Nothing matches this saved search right now.", action: "all" };
