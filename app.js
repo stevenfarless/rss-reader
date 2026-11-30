@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.48";
+const APP_VERSION = "1.10.49";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -1015,6 +1015,12 @@ function feedFaviconURL(f) {
 // The initials badge sits underneath the img, so hiding it reveals
 // the badge — and a favicon that loads but renders transparent (a
 // fully-transparent ICO) shows the badge through it the same way.
+window.thumbFailed = function (img) {
+  const ph = document.createElement("span");
+  ph.className = "article-thumb article-thumb-placeholder";
+  ph.setAttribute("aria-hidden", "true");
+  img.replaceWith(ph);
+};
 window.faviconFailed = function (img) {
   try { failedFavicons().add(img.src); localStorage.setItem(FF, JSON.stringify([...failedFavicons()])); } catch {}
   img.style.display = "none";
@@ -2312,7 +2318,7 @@ function renderList() {
     // a known-failed favicon falls back to the initials badge (#274).
     const srcFeedObj = srcFeed;
     const fav = srcFeedObj ? feedFaviconURL(srcFeedObj) : (() => { try { const u = new URL(x.url).origin + "/favicon.ico"; return failedFavicons().has(u) ? "" : u; } catch { return ""; } })();
-    const thumb = feedCardImage(srcFeed) && x.image && !state.settings.blockExternalImages ? `<img class="article-thumb" src="${esc(x.image)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+    const thumb = !feedCardImage(srcFeed) || state.settings.blockExternalImages ? "" : x.image ? `<img class="article-thumb" src="${esc(x.image)}" alt="" loading="lazy" onerror="thumbFailed(this)">` : `<span class="article-thumb article-thumb-placeholder" aria-hidden="true"></span>`;
     const rt = readingTimeText(x);
     const snoozeNote = state.view === "snoozed" && x.snoozedUntil ? ` · <span>Snoozed until ${esc(fmtDateTime(new Date(x.snoozedUntil)))}</span>` : "";
     const cardMark = fav
