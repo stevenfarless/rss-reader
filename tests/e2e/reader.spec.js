@@ -66,6 +66,57 @@ test("Dracula theme applies the spec background and accent", async ({ page }) =>
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(40, 42, 54)");
 });
 
+test("Selected article has a full accent outline around the row", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "outline-article", feedId: "outline-feed", feedTitle: "Outline Feed",
+        title: "Outline article", url: "https://example.test/outline-article",
+        guid: "outline-article", canonical: "https://example.test/outline-article",
+        summary: "Summary.", content: "<p>Summary.</p>", author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "outline-feed", url: "https://example.test/feed.xml", title: "Outline Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await page.locator('[data-item="outline-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Outline article");
+  const row = page.locator('[data-item="outline-article"]');
+  await expect(row).toHaveCSS("outline-width", "2px");
+  await expect(row).toHaveCSS("outline-style", "solid");
+  // The outline is the accent color, whatever the active theme is.
+  // Compare in computed rgb form: the --accent token is hex, the
+  // computed outline color is rgb.
+  const accentRgb = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.color = "var(--accent)";
+    document.body.appendChild(probe);
+    const rgb = getComputedStyle(probe).color;
+    probe.remove();
+    return rgb;
+  });
+  expect(accentRgb).not.toBe("");
+  const outlineColor = await row.evaluate(el => getComputedStyle(el).outlineColor);
+  expect(outlineColor).toBe(accentRgb);
+});
+
 test("Thumbnails never collapse: a missing or broken image keeps a placeholder", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
