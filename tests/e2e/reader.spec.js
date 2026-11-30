@@ -66,6 +66,58 @@ test("Dracula theme applies the spec background and accent", async ({ page }) =>
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(40, 42, 54)");
 });
 
+test("Thumbnails never collapse: a missing or broken image keeps a placeholder", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    const put = (id, image) => new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id, feedId: "thumb-feed", feedTitle: "Thumb Feed",
+        title: id, url: "https://example.test/" + id,
+        guid: id, canonical: "https://example.test/" + id,
+        summary: "Summary.", content: "<p>Summary.</p>", author: "",
+        published: now, image, enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    await put("thumb-with-image", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+    await put("thumb-no-image", "");
+    await put("thumb-broken-image", "https://example.test/broken.jpg");
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "thumb-feed", url: "https://example.test/feed.xml", title: "Thumb Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    // Thumbnails on for this profile.
+    const settings = JSON.parse(localStorage.getItem("rss-reader.settings.v1") || "{}");
+    settings.cardImage = true;
+    localStorage.setItem("rss-reader.settings.v1", JSON.stringify(settings));
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator('[data-item="thumb-with-image"] img.article-thumb')).toBeVisible();
+  const noImage = page.locator('[data-item="thumb-no-image"] .article-thumb-placeholder');
+  await expect(noImage).toBeVisible();
+  await expect(noImage).toHaveCSS("width", "64px");
+  await expect(noImage).toHaveCSS("height", "64px");
+  // A broken image is replaced by the same placeholder, not removed.
+  await expect.poll(async () => page.locator('[data-item="thumb-broken-image"] .article-thumb-placeholder').count()).toBe(1);
+  await expect(page.locator('[data-item="thumb-broken-image"] img.article-thumb')).toHaveCount(0);
+  // The grid stays aligned: the title of the no-image card starts at the
+  // same x as the title of the card with an image.
+  const withX = await page.locator('[data-item="thumb-with-image"] h2').evaluate(el => el.getBoundingClientRect().x);
+  const noX = await page.locator('[data-item="thumb-no-image"] h2').evaluate(el => el.getBoundingClientRect().x);
+  expect(noX).toBe(withX);
+});
+
 test("Reader typography: comfortable measure (Inoreader-inspired)", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
