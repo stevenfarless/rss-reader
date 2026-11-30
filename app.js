@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.51";
+const APP_VERSION = "1.10.52";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -4705,8 +4705,9 @@ function renderHelpRows() {
 
 
 function shortcutPreset() { return state.settings.shortcutPreset || "inoreader"; }
-/* Persistent shortcut reference strip. Keep the list short enough to scan
-   at a glance; the help dialog remains the complete reference. */
+/* Persistent shortcut reference strip. Show as many of the useful
+   shortcuts as fit; the bar scrolls horizontally on a narrower screen.
+   The help dialog remains the complete reference. */
 function renderShortcutBar() {
   const bar = $("#shortcutBar");
   if (!bar) return;
@@ -4732,9 +4733,20 @@ function renderShortcutBar() {
           ["search", "Search"],
           ["nextOpen", "Next article"],
           ["prevOpen", "Previous article"],
+          ["nextUnread", "Next unread"],
           ["openSelected", "Open article"],
           ["toggleRead", "Mark read"],
           ["save", "Save article"],
+          ["fullArticle", "Full article"],
+          ["share", "Share"],
+          ["tag", "Add tag"],
+          ["openOriginal", "Open original"],
+          ["addFeed", "Add feed"],
+          ["refresh", "Refresh feeds"],
+          ["sidebarToggle", "Toggle sidebar"],
+          ["unreadView", "Unread only"],
+          ["allView", "All articles"],
+          ["markVisibleRead", "Mark all read"],
           ["help", "All shortcuts"]
         ];
         return shortcuts.flatMap(([action, label]) => {
