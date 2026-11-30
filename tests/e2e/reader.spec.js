@@ -1438,6 +1438,67 @@ test("muted feeds are excluded from bulk refresh and OPML does not carry muted s
   await expect(page.locator("text=OPML does not carry the muted state")).toBeVisible();
 });
 
+test("Refresh toast is a short summary and never names a feed", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    // Abort every external request outright: the failing feed's
+    // fallback stages (WordPress, rss2json, AllOrigins, favicons)
+    // would otherwise hang on the test proxy until their 30s
+    // timeout, and the refresh would never reach the toast.
+    if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost"
+        && url.hostname !== "example.test") {
+      await route.abort();
+      return;
+    }
+    if (url.pathname.includes("/wp-json/")) {
+      await route.fulfill({ status: 404, body: "Not found" });
+      return;
+    }
+    if (url.hostname === "example.test" && url.pathname === "/good.xml") {
+      await route.fulfill({
+        status: 200,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/rss+xml",
+        body: "<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Good Fixture</title><link>https://example.test/</link><description>Fixture feed</description><item><title>Fresh item</title><link>https://example.test/1</link><guid>1</guid><pubDate>Mon, 24 Nov 2026 12:00:00 GMT</pubDate></item></channel></rss>"
+      });
+      return;
+    }
+    if (url.hostname === "example.test" && url.pathname === "/bad.xml") {
+      await route.fulfill({ status: 404, body: "Not found" });
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      {
+        id: "good-feed", url: "https://example.test/good.xml", title: "Good Fixture",
+        site: "https://example.test/", added: new Date().toISOString(),
+        lastAttempt: Date.now(), lastSuccess: Date.now(),
+        error: "", via: "direct", wpRoot: "", group: ""
+      },
+      {
+        id: "bad-feed", url: "https://example.test/bad.xml", title: "Bad Fixture With A Long Name",
+        site: "https://example.test/", added: new Date().toISOString(),
+        lastAttempt: Date.now(), lastSuccess: 0,
+        error: "", via: "direct", wpRoot: "", group: ""
+      }
+    ]));
+  });
+  await page.reload();
+  // The app auto-refreshes on load, which arms the 2s refresh
+  // debounce; wait past it or this click is swallowed silently.
+  await page.waitForTimeout(3000);
+  await page.locator("#railMore").click();
+  await page.locator("#railRefresh").click();
+  // One feed refreshed, one failed: a short count, no feed names.
+  await expect(page.locator("#toast")).toHaveText("Feeds refreshed \u2014 1 couldn\u2019t load.", { timeout: 30000 });
+  await expect(page.locator("#toast")).not.toContainText("Bad Fixture");
+  await expect(page.locator("#toast")).not.toContainText("Good Fixture");
+});
+
 test("Text alignment: justify and center apply to the article body and persist", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
