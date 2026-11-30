@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.64";
+const APP_VERSION = "1.10.65";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -6786,6 +6786,7 @@ function showChangeEmailDialog() {
 }
 async function changeEmail() {
   const err = $("#changeEmailError"), newEmail = $("#changeEmailNew").value.trim();
+  err.textContent = "";
   if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) { err.textContent = "Enter a valid email address."; return; }
   if (fbUser.email && newEmail.toLowerCase() === fbUser.email.toLowerCase()) { err.textContent = "That is already your email address."; return; }
   const save = $("#changeEmailSave");
@@ -6800,11 +6801,15 @@ async function changeEmail() {
       try { await reauthWithGoogle(); }
       catch (e) { err.textContent = "Google sign-in was cancelled or failed."; return; }
     }
-    await fbUser.updateEmail(newEmail);
-    await fbUser.sendEmailVerification().catch(() => {});
+    // verifyBeforeUpdateEmail sends the verification link to the new
+    // address; Firebase updates the email when the user clicks it. A direct
+    // updateEmail is rejected when the address needs verification
+    // (auth/operation-not-allowed), so the email stays on the old address
+    // until the link is clicked.
+    await fbUser.verifyBeforeUpdateEmail(newEmail);
     $("#changeEmailDialog").close();
     updateAuthUI();
-    toast("Email changed to " + newEmail + ". A verification email was sent.");
+    toast("A verification email was sent to " + newEmail + ". Click the link in it to confirm the change.");
   } catch (e) {
     if (e && e.code === "auth/email-already-in-use") err.textContent = "That email is already used by another account.";
     else if (e && e.code === "auth/invalid-email") err.textContent = "That email address is not valid.";
@@ -6829,6 +6834,7 @@ async function changePassword() {
     current = $("#changePasswordCurrent").value,
     next = $("#changePasswordNew").value,
     confirm = $("#changePasswordConfirm").value;
+  err.textContent = "";
   if (!current) { err.textContent = "Enter your current password."; return; }
   if (!next || next.length < 6) { err.textContent = "Use a new password of at least 6 characters."; return; }
   if (next !== confirm) { err.textContent = "The new passwords do not match."; return; }
