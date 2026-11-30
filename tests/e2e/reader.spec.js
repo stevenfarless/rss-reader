@@ -538,6 +538,83 @@ test("OPML import shows persistent progress and populates the feed list as it go
   await expect(page.locator("#feeds")).toContainText("Feed 10");
 });
 
+test("Remove all feeds purges the profile after two confirmations", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "purge-feed-1", url: "https://example.test/feed1.xml", title: "Purge Feed One", site: "https://example.test/", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+      { id: "purge-feed-2", url: "https://example.test/feed2.xml", title: "Purge Feed Two", site: "https://example.test/", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+    ]));
+  });
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      const store = tx.objectStore("items");
+      for (const n of [1, 2]) {
+        store.put({
+          id: `purge-feed-${n}|a${n}`, feedId: `purge-feed-${n}`, feedTitle: `Purge Feed ${n === 1 ? "One" : "Two"}`,
+          title: `Purge article ${n}`, url: `https://example.test/a${n}`, guid: `a${n}`,
+          canonical: `https://example.test/a${n}`, summary: "S.", content: "<p>Seed.</p>",
+          author: "", published: new Date().toISOString(), image: "", enclosure: "",
+          read: false, readAt: null, saved: false, queued: false, queueOrder: 0,
+          snoozedUntil: null, tags: [],
+        });
+      }
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#feeds")).toContainText("Purge Feed One");
+  await expect(page.locator("#feeds")).toContainText("Purge Feed Two");
+  // The purge lives in Settings > Data, next to the OPML tools.
+  await page.locator("#settings").click();
+  await page.locator("#purgeAllFeeds").click();
+  await expect(page.locator("#purgeDialog")).toBeVisible();
+  await expect(page.locator("#purgeText")).toContainText("2 feeds");
+  // Cancelling leaves everything in place.
+  await page.locator("#purgeCancel").click();
+  await expect(page.locator("#purgeDialog")).toBeHidden();
+  await expect(page.locator("#feeds")).toContainText("Purge Feed One");
+  // The second confirmation requires typing REMOVE; anything else
+  // keeps the final button disabled.
+  await page.locator("#purgeAllFeeds").click();
+  await page.locator("#purgeContinue").click();
+  await expect(page.locator("#purgeStage2")).toBeVisible();
+  await expect(page.locator("#purgeConfirm")).toBeDisabled();
+  await page.locator("#purgeConfirmInput").fill("nope");
+  await expect(page.locator("#purgeConfirm")).toBeDisabled();
+  await page.locator("#purgeConfirmInput").fill("REMOVE");
+  await expect(page.locator("#purgeConfirm")).toBeEnabled();
+  await page.locator("#purgeConfirm").click();
+  await expect(page.locator("#toast")).toContainText("All feeds removed");
+  await expect(page.locator("#feeds")).not.toContainText("Purge Feed One");
+  await expect(page.locator("#feeds")).not.toContainText("Purge Feed Two");
+  const feeds = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "null"));
+  expect(feeds).toEqual([]);
+  const itemCount = await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const count = await new Promise((resolve, reject) => {
+      const req = db.transaction("items", "readonly").objectStore("items").count();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return count;
+  });
+  expect(itemCount).toBe(0);
+});
+
 test("complete backup export produces a versioned JSON download", async ({ page }) => {
   await page.goto("/");
   await page.locator("#settings").click();
