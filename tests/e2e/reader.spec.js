@@ -1438,6 +1438,34 @@ test("muted feeds are excluded from bulk refresh and OPML does not carry muted s
   await expect(page.locator("text=OPML does not carry the muted state")).toBeVisible();
 });
 
+test("Theme preview cards apply the theme and stay in sync", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#settings").click();
+  const previews = page.locator("#themePreviews .theme-preview");
+  await expect(previews).toHaveCount(7);
+  // Each card shows its theme name.
+  for (const name of ["Dark", "Light", "OLED Black", "Pure White", "Dracula", "Alucard", "System"]) {
+    await expect(page.locator("#themePreviews")).toContainText(name);
+  }
+  // The card matching the current theme is selected.
+  const current = await page.locator("#themeSelect").inputValue();
+  await expect(page.locator(`#themePreviews .theme-preview[data-theme-value="${current}"]`)).toHaveAttribute("aria-pressed", "true");
+  // Clicking a card applies that theme and keeps the select in sync.
+  await page.locator('#themePreviews .theme-preview[data-theme-value="dracula"]').click();
+  await expect(page.locator("#themeSelect")).toHaveValue("dracula");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-value="dracula"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-value="light"]')).toHaveAttribute("aria-pressed", "false");
+  // Changing the select directly moves the selection too.
+  await page.locator("#themeSelect").selectOption("alucard");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "alucard");
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-value="alucard"]')).toHaveAttribute("aria-pressed", "true");
+  // The choice persists across a reload (settings are saved on change).
+  await page.locator("#settingsDialog .x").click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "alucard");
+});
+
 test("Reader ends cleanly: no source-note footer after the body", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
