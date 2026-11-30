@@ -5,10 +5,11 @@ test("desktop sidebar controls open commands and activity without a top toolbar"
   await page.goto("/");
   await expect(page.locator("#appToolbar")).toHaveCount(0);
   await expect(page.locator("#sidebar")).toBeVisible();
-  await expect(page.locator("#commandButton")).toBeVisible();
+  await expect(page.locator("#railMore")).toBeVisible();
   await expect(page.locator("#panePreset")).toHaveCount(0);
 
-  await page.locator("#commandButton").click();
+  await page.locator("#railMore").click();
+  await page.locator("#railCommands").click();
   await expect(page.locator("#commandDialog")).toBeVisible();
   await page.locator("#commandInput").fill("settings");
   await page.getByRole("option", { name: /Open settings/ }).click();
@@ -18,7 +19,8 @@ test("desktop sidebar controls open commands and activity without a top toolbar"
   await page.keyboard.press("Control+k");
   await expect(page.locator("#commandDialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.locator("#commandButton").click();
+  await page.locator("#railMore").click();
+  await page.locator("#railCommands").click();
   await page.locator("#commandInput").fill("text size: large");
   await page.getByRole("option", { name: /Text size: Large/ }).click();
   await expect(page.locator("#toast")).toContainText("Text size set to Large");
@@ -27,7 +29,8 @@ test("desktop sidebar controls open commands and activity without a top toolbar"
   await expect(page.locator("#sizeSelect")).toHaveValue("large");
   await page.locator("#settingsDialog .x").click();
 
-  await page.locator("#activityButton").click();
+  await page.locator("#railMore").click();
+  await page.locator("#railActivity").click();
   await expect(page.locator("#activityDialog")).toBeVisible();
   await expect(page.locator("#activityContent")).toContainText("Online");
   await expect(page.locator("#activityContent")).toContainText("Feed problems");
@@ -91,11 +94,11 @@ test("sidebar sections collapse independently and mobile navigation uses a full-
   await page.locator("#menu").click();
   await expect(sidebar).toHaveClass(/open/);
   await expect(sidebar).toHaveCSS("width", "390px");
-  await page.locator("#librarySection > summary").click();
-  await expect(page.locator("#librarySection")).not.toHaveAttribute("open", "");
   await expect(page.locator("#feedsSection")).toHaveAttribute("open", "");
   await page.locator("#feedsSection > summary").click();
   await expect(page.locator("#feedsSection")).not.toHaveAttribute("open", "");
+  await page.locator("#feedsSection > summary").click();
+  await expect(page.locator("#feedsSection")).toHaveAttribute("open", "");
   await page.locator("#mobileSidebarClose").click();
   await expect(sidebar).not.toHaveClass(/open/);
 });
@@ -119,7 +122,8 @@ test("mobile navigation exposes primary and secondary library views", async ({ p
 test("focus mode requires an article and exits cleanly", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.locator("#appFocus").click();
+  await page.locator("#railMore").click();
+  await page.locator("#railFocus").click();
   await expect(page.locator("body")).not.toHaveClass(/focus-mode/);
   await expect(page.locator("#toast")).toContainText("Open an article");
 });

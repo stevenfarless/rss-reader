@@ -30,38 +30,38 @@
 <div id="updateBanner" class="update-banner" hidden><span>A new version of RSS Reader is available.</span><button id="updateReload" type="button" class="primary">Reload to update</button><button id="updateDismiss" type="button" class="quiet" aria-label="Dismiss update notice">×</button></div>
 <div class="layout">
 <aside class="sidebar" id="sidebar">
-<div class="side-head"><button class="mobile-sidebar-close" id="mobileSidebarClose" type="button" aria-label="Close navigation"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button><button id="sideToggle" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar" title="Collapse sidebar"><svg class="ic" aria-hidden="true"><use href="#i-collapse"/></svg></button><button class="brand" id="home"><span class="mark" aria-hidden="true">R</span><span>RSS Reader</span></button></div>
-<details class="sidebar-section sidebar-tools-section" id="sidebarTools" open><summary><span>TOOLS</span><span class="section-chevron" aria-hidden="true">⌄</span></summary><div class="side-tools">
-  <button id="add" class="quiet" title="Add feed" aria-label="Add feed">+ Add feed</button>
-  <button id="theme" title="Toggle theme" aria-label="Toggle theme"><svg class="ic" aria-hidden="true"><use href="#i-theme"/></svg><span>Theme</span></button>
-  <button id="settings" title="Settings" aria-label="Settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
-  <button id="commandButton" class="sidebar-action" type="button" title="Command palette (Ctrl+K)" aria-label="Open command palette"><span aria-hidden="true">⌘K</span><span>Commands</span></button>
-  <button id="appSearch" class="sidebar-action" type="button" title="Focus article search" aria-label="Search articles"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>Search</span></button>
-  <button id="appRefresh" class="sidebar-action" type="button" title="Refresh feeds" aria-label="Refresh feeds"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg><span>Refresh</span></button>
-  <button id="activityButton" class="sidebar-action activity-button" type="button" title="Activity and feed status" aria-label="Activity and feed status"><span class="activity-dot" aria-hidden="true"></span><span>Activity</span><span id="activityCount" class="activity-count" hidden>0</span></button>
-  <button id="appFocus" class="sidebar-action" type="button" aria-pressed="false" title="Focus reading mode" aria-label="Focus reading mode"><span aria-hidden="true">◫</span><span>Focus</span></button>
-  <button class="nav rail-only" type="button" data-view="all" title="All articles" aria-label="All articles">▤</button>
-  <button class="nav rail-only" type="button" data-view="unread" title="Unread" aria-label="Unread">●</button>
-  <button class="nav rail-only" type="button" data-view="saved" title="Saved" aria-label="Saved">★</button>
-  <button class="nav rail-only" type="button" data-rail-next-unread title="Next unread article" aria-label="Next unread article">↓</button>
-  <button class="nav rail-only" type="button" id="railTheme" title="Toggle theme" aria-label="Toggle theme">◐</button>
-  <button class="nav rail-only" type="button" id="railSettings" title="Settings" aria-label="Settings">⚙</button>
-  <button class="nav rail-only" type="button" data-view="snoozed" title="Snoozed" aria-label="Snoozed">◷</button>
-  <button class="nav rail-only" type="button" data-view="highlights" title="Highlights" aria-label="Highlights">✎</button>
-  <button class="nav rail-only" type="button" data-view="queue" title="Reading queue" aria-label="Reading queue">☷</button>
-  <button class="nav rail-only" type="button" data-rail-search title="Search" aria-label="Search">⌕</button>
-  <button class="nav rail-only" type="button" data-rail-refresh title="Refresh feeds" aria-label="Refresh feeds">↻</button>
-  <button class="nav rail-only" type="button" data-rail-commands title="Command palette" aria-label="Command palette">⌘</button>
-  <button class="nav rail-only" type="button" data-rail-activity title="Activity" aria-label="Activity">◉</button>
-  <button class="nav rail-only" type="button" data-rail-focus title="Focus reading mode" aria-label="Focus reading mode">◫</button>
-</div><div class="sidebar-search"><div class="search" role="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search articles" aria-label="Search articles"><button type="button" id="searchClear" aria-label="Clear search" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button><kbd>/</kbd></div></div></details>
-<details class="sidebar-section library-section" id="librarySection" open><summary><span>LIBRARY</span><span class="section-chevron" aria-hidden="true">⌄</span></summary><div class="library-content">
-<button class="nav active" data-view="all">All articles <span id="allCount">0</span></button><button class="nav" data-view="unread">Unread <span id="unreadCount">0</span></button><button class="nav" data-view="queue">Reading queue <span id="queueCount">0</span></button>
-<details class="library-more" id="libraryMore"><summary>More library <span id="libraryMoreCount">0</span></summary><button class="nav" data-view="saved">Saved <span id="savedCount">0</span></button><button class="nav" data-view="snoozed">Snoozed <span id="snoozedCount">0</span></button><button class="nav" data-view="highlights">Highlights <span id="highlightsCount">0</span></button></details></div></details>
-<details class="sidebar-section feeds-section" id="feedsSection" open><summary><span>YOUR FEEDS</span><span class="section-chevron" aria-hidden="true">⌄</span></summary><div class="feeds-content"><div class="feed-head"><span class="side-label">YOUR FEEDS</span><button type="button" id="toggleAllFolders" class="all-folders-toggle" data-toggle-all-folders hidden aria-label="Collapse all folders" title="Collapse all folders">Collapse all</button></div><div id="feeds" class="feeds"><p class="muted">Your feeds will appear here.</p></div></div></details>
+<nav class="side-rail" aria-label="Primary">
+<button class="rail-btn" type="button" id="sideToggle" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar" title="Collapse sidebar"><span class="rail-ic" aria-hidden="true">&#x276e;</span></button>
+<span class="rail-sep" aria-hidden="true"></span>
+<button class="rail-btn active" type="button" data-view="all" title="All articles" aria-label="All articles"><span class="rail-ic" aria-hidden="true">&#x25a4;</span><span class="rail-count" id="allCount">0</span></button>
+<button class="rail-btn" type="button" data-view="unread" title="Unread" aria-label="Unread"><span class="rail-ic" aria-hidden="true">&#x25cf;</span><span class="rail-count" id="unreadCount">0</span></button>
+<button class="rail-btn" type="button" data-view="saved" title="Saved" aria-label="Saved"><span class="rail-ic" aria-hidden="true">&#x2605;</span><span class="rail-count" id="savedCount">0</span></button>
+<button class="rail-btn" type="button" data-view="queue" title="Reading queue" aria-label="Reading queue"><span class="rail-ic" aria-hidden="true">&#x2637;</span><span class="rail-count" id="queueCount">0</span></button>
+<span class="rail-sep" aria-hidden="true"></span>
+<button class="rail-btn" type="button" id="add" title="Add feed" aria-label="Add feed"><span class="rail-ic" aria-hidden="true">+</span></button>
+<button class="rail-btn" type="button" id="appSearch" title="Search articles" aria-label="Search articles"><span class="rail-ic" aria-hidden="true">&#x2315;</span></button>
+<button class="rail-btn" type="button" id="settings" title="Settings" aria-label="Settings"><span class="rail-ic" aria-hidden="true">&#x2699;</span></button>
+<button class="rail-btn" type="button" id="railMore" title="More" aria-label="More" aria-haspopup="true" aria-expanded="false"><span class="rail-ic" aria-hidden="true">&#x22ef;</span></button>
+<span class="rail-spacer"></span>
+<button class="rail-btn rail-signin" type="button" id="railSignIn" title="Sign in to sync" aria-label="Sign in to sync"><span class="rail-avatar" aria-hidden="true">&#x25cb;</span><span class="rail-signin-label">Sign in</span></button>
+</nav>
+<div id="railMoreMenu" class="menu" hidden>
+<button type="button" data-view="snoozed">&#x25f7; Snoozed <span class="rail-count" id="snoozedCount">0</span></button>
+<button type="button" data-view="highlights">&#x270e; Highlights <span class="rail-count" id="highlightsCount">0</span></button>
+<button type="button" id="railRefresh">&#x21bb; Refresh feeds</button>
+<button type="button" id="railCommands">&#x2318; Commands</button>
+<button type="button" id="railActivity">&#x25c9; Activity <span class="rail-count" id="activityCount" hidden>0</span></button>
+<button type="button" id="railFocus">&#x25eb; Focus mode</button>
+<button type="button" id="railTheme">&#x25d0; Toggle theme</button>
+</div>
+<div class="side-panel">
+<div class="side-head"><button class="mobile-sidebar-close" id="mobileSidebarClose" type="button" aria-label="Close navigation"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button><button class="brand" id="home"><span class="mark" aria-hidden="true">R</span><span>RSS Reader</span></button></div>
+<div class="sidebar-search"><div class="search" role="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search articles" aria-label="Search articles"><button type="button" id="searchClear" aria-label="Clear search" hidden><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button><kbd>/</kbd></div></div>
+<details class="sidebar-section feeds-section" id="feedsSection" open><summary><span>YOUR FEEDS</span><span class="section-chevron" aria-hidden="true">&#x2304;</span></summary><div class="feeds-content"><div class="feed-head"><span class="side-label">YOUR FEEDS</span><button type="button" id="toggleAllFolders" class="all-folders-toggle" data-toggle-all-folders hidden aria-label="Collapse all folders" title="Collapse all folders">Collapse all</button></div><div id="feeds" class="feeds"><p class="muted">Your feeds will appear here.</p></div></div></details>
 <div class="feed-head" id="tagsHead"><span class="side-label">TAGS</span></div><div id="tags" class="tag-list"><p class="muted">Tag articles from the reader to find them here.</p></div>
 <div class="feed-head" id="savedSearchesHead"><span class="side-label">SAVED SEARCHES</span></div><div id="savedSearches" class="tag-list"><p class="muted">Save a search to keep it here.</p></div>
 <div id="goalProgress" class="goal-progress" hidden></div>
+</div>
 </aside>
 <div class="splitter" id="splitSide" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" aria-valuemin="180" aria-valuemax="420" aria-valuenow="230" tabindex="0"></div>
 <div id="scrim" class="scrim" aria-hidden="true"></div>
