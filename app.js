@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.54";
+const APP_VERSION = "1.10.55";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -4602,8 +4602,51 @@ function renderToolbarOrderList(order) {
   order = order || toolbarOrder();
   list.innerHTML = order.map((k, i) => `<div class="toolbar-order-row" data-tb-key="${esc(k)}"><span>${esc(TOOLBAR_LABELS[k] || k)}</span><span class="toolbar-order-btns"><button type="button" class="quiet" data-tb-move="${i}:-1" aria-label="Move ${esc(TOOLBAR_LABELS[k] || k)} up" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" class="quiet" data-tb-move="${i}:1" aria-label="Move ${esc(TOOLBAR_LABELS[k] || k)} down" ${i === order.length - 1 ? "disabled" : ""}>↓</button></span></div>`).join("");
 }
+/* Theme preview cards (#325): one miniature per theme, rendered in that
+   theme's own colors via inline custom properties on the card, so the
+   miniature looks right whatever the active theme is. The select stays
+   in the DOM and remains the source of truth; a card click sets it and
+   dispatches the same change the select would, so the theme applies at
+   once. "System" shows a split light/dark swatch. */
+const THEME_PREVIEWS = {
+  dark: { name: "Dark", bg: "#171916", panel: "#1d201c", line: "#343a31", text: "#e9e7df", muted: "#a2a597", accent: "#c5a77a" },
+  light: { name: "Light", bg: "#f4f2ec", panel: "#faf9f5", line: "#d5d2c5", text: "#292b25", muted: "#44473b", accent: "#574120" },
+  oled: { name: "OLED Black", bg: "#000000", panel: "#000000", line: "#292929", text: "#f2f2f2", muted: "#c0c0c0", accent: "#d0b58a" },
+  white: { name: "Pure White", bg: "#ffffff", panel: "#ffffff", line: "#d8d8d8", text: "#171717", muted: "#383838", accent: "#514020" },
+  dracula: { name: "Dracula", bg: "#282a36", panel: "#21222c", line: "#44475a", text: "#f8f8f2", muted: "#6272a4", accent: "#ff79c6" },
+  alucard: { name: "Alucard", bg: "#fffbeb", panel: "#ece9df", line: "#cfcfde", text: "#1f1f1f", muted: "#6c664b", accent: "#a3144d" },
+  system: { name: "System", bg: "#f4f2ec", panel: "#faf9f5", line: "#d5d2c5", text: "#292b25", muted: "#44473b", accent: "#574120" },
+};
+function renderThemePreviews() {
+  const wrap = $("#themePreviews");
+  if (!wrap) return;
+  wrap.innerHTML = Object.entries(THEME_PREVIEWS).map(([value, t]) => {
+    const swatchStyle = value === "system"
+      ? ' style="background:linear-gradient(90deg,#f4f2ec 0 50%,#171916 50% 100%)"'
+      : "";
+    return `<button type="button" class="theme-preview" data-theme-value="${value}" aria-pressed="false" style="--pv-bg:${t.bg};--pv-panel:${t.panel};--pv-line:${t.line};--pv-text:${t.text};--pv-muted:${t.muted};--pv-accent:${t.accent}"><span class="theme-preview-swatch"${swatchStyle}><span class="theme-preview-panel"></span><span class="theme-preview-line"></span><span class="theme-preview-line short"></span><span class="theme-preview-dot"></span></span><span class="theme-preview-name">${esc(t.name)}</span><span class="theme-preview-check" aria-hidden="true">✓</span></button>`;
+  }).join("");
+  wrap.querySelectorAll(".theme-preview").forEach(btn => {
+    btn.onclick = () => {
+      const sel = $("#themeSelect");
+      sel.value = btn.dataset.themeValue;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      syncThemePreviews();
+    };
+  });
+  syncThemePreviews();
+}
+function syncThemePreviews() {
+  const wrap = $("#themePreviews");
+  if (!wrap) return;
+  const current = $("#themeSelect")?.value || state.settings.theme;
+  wrap.querySelectorAll(".theme-preview").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.themeValue === current));
+  });
+}
 function showSettings() {
   $("#themeSelect").value = state.settings.theme;
+  renderThemePreviews();
   $("#widthSelect").value = state.settings.width;
   $("#sizeSelect").value = state.settings.size;
   $("#fontSelect").value = state.settings.readerFont || "serif";
@@ -6026,6 +6069,7 @@ function bind() {
   $("#settingsDialog").addEventListener("change", e => {
     if (e.target.type === "file") return;
     applySettingsFromDialog(e.target.id === "backgroundSyncToggle" || e.target.id === "notifyNewToggle");
+    if (e.target.id === "themeSelect") syncThemePreviews();
   });
   $("#exportSettings").onclick = exportSettings;
   $("#importSettings").onclick = () => $("#settingsFile").click();

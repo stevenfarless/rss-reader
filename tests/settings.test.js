@@ -16,7 +16,7 @@ const settingsDialog = dialogStart >= 0 && dialogEnd >= 0
 test("settings dialog keeps all existing setting controls", () => {
   assert.ok(settingsDialog, "settings dialog exists");
   const ids = [
-    "themeSelect", "widthSelect", "sizeSelect", "fontSelect", "lineHeightSelect",
+    "themeSelect", "themePreviews", "widthSelect", "sizeSelect", "fontSelect", "lineHeightSelect",
     "progressSelect", "mobileBarSelect", "shortcutPresetSelect", "cardExcerptSelect",
     "cardImageToggle", "toolbarOrderList", "hideDuplicatesToggle",
     "shortcutCoachingToggle", "shortcutBarToggle", "globalRefreshMinutesSelect",
