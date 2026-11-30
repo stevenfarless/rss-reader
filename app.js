@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.41";
+const APP_VERSION = "1.10.42";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -6014,7 +6014,7 @@ function bind() {
   $("#checkUpdates").onclick = checkForUpdates;
   $("#settingsFile").onchange = e => { if (e.target.files[0]) importSettings(e.target.files[0]); e.target.value = ""; };
   $("#exportBackup").onclick = exportCompleteBackup; $("#importBackup").onclick = () => $("#backupFile").click();
-  $("#syncStartBtn").onclick = () => { try { localStorage.removeItem(SYNC_DISMISSED); } catch {} maybeStartSync(); };
+  $("#syncStartBtn").onclick = () => { try { localStorage.removeItem(SYNC_DISMISSED); localStorage.removeItem(SYNC_ENABLED); } catch {} maybeStartSync(); };
   $("#syncUpload").onclick = () => runMigration("upload");
   $("#syncDownload").onclick = () => runMigration("download");
   $("#syncMerge").onclick = () => runMigration("merge");
@@ -6448,6 +6448,7 @@ async function signOutFirebase() {
    per-device and would churn on every refresh). */
 const SYNC_FEED_FIELDS = ["id","url","title","site","added","group","customTitle","autoFull","cardExcerpt","cardImage","sort","muted","wpRoot","via","refreshMinutes"];
 const SYNC_DISMISSED = "rss-reader.syncDismissed.v1";
+const SYNC_ENABLED = "rss-reader.syncEnabled.v1";
 let syncOn = false;
 let syncStatus = "off"; // off | synced | syncing | error
 let syncUnsubs = [];
@@ -6492,6 +6493,8 @@ function retrySyncNow() {
 }
 function syncDismissedUid() { try { return localStorage.getItem(SYNC_DISMISSED) || ""; } catch { return ""; } }
 function setSyncDismissed(uid) { try { localStorage.setItem(SYNC_DISMISSED, uid); } catch {} }
+function syncEnabledUid() { try { return localStorage.getItem(SYNC_ENABLED) || ""; } catch { return ""; } }
+function setSyncEnabled(uid) { try { localStorage.setItem(SYNC_ENABLED, uid); } catch {} }
 async function readCloudProfile() {
   const feeds = new Map();
   const snap = await cloudColl("feeds").get();
@@ -6507,6 +6510,9 @@ async function readCloudProfile() {
 async function maybeStartSync() {
   if (!firebaseReady() || !fbUser || syncOn) return;
   if (syncDismissedUid() === fbUser.uid) { setSyncStatus("off"); return; }
+  // Sync was already set up for this account on this device: resume it
+  // silently instead of asking how to combine again.
+  if (syncEnabledUid() === fbUser.uid) { enableSync(); setSyncStatus("synced"); return; }
   setSyncStatus("syncing", "Checking the cloud\u2026");
   let cloud;
   try { cloud = await readCloudProfile(); }
@@ -6515,7 +6521,7 @@ async function maybeStartSync() {
   const cloudFeeds = cloud.feeds.size, cloudFolders = (cloud.folders || []).length;
   const localHas = localFeeds > 0 || localFolders > 0;
   const cloudHas = cloudFeeds > 0 || cloudFolders > 0 || !!cloud.settings;
-  if (!localHas && !cloudHas) { enableSync(); setSyncStatus("synced", "Synced. Nothing to sync yet."); return; }
+  if (!localHas && !cloudHas) { enableSync(); setSyncEnabled(fbUser.uid); setSyncStatus("synced", "Synced. Nothing to sync yet."); return; }
   pendingCloud = cloud;
   const p = $("#syncPreview");
   if (p) p.textContent = "This device: " + localFeeds + " feed" + (localFeeds === 1 ? "" : "s") + ", " + localFolders + " folder" + (localFolders === 1 ? "" : "s") + ". Cloud: " + cloudFeeds + " feed" + (cloudFeeds === 1 ? "" : "s") + ", " + cloudFolders + " folder" + (cloudFolders === 1 ? "" : "s") + ".";
@@ -6608,6 +6614,7 @@ async function runMigration(mode) {
       await pushCollections(); await pushArticleState(); await pushNotesHighlights();
     }
     enableSync();
+    setSyncEnabled(fbUser.uid);
     setSyncStatus("synced");
     toast("Sync is on. Your feeds, folders, and settings now sync across devices.");
   } catch (e) {
@@ -6915,6 +6922,7 @@ function enableSync() {
 }
 function disableSync() {
   syncOn = false;
+  try { localStorage.removeItem(SYNC_ENABLED); } catch {}
   for (const u of syncUnsubs) { try { u(); } catch {} }
   syncUnsubs = [];
   setSyncStatus("off");
