@@ -12,7 +12,9 @@ test("reader loads, changes appearance, and collapses its sidebar", async ({ pag
   await expect(page.locator("#settingsDialog")).not.toBeVisible();
   await page.locator("#sideToggle").click();
   await expect(page.locator("body")).toHaveClass(/sidebar-collapsed/);
-  await expect(page.locator("[data-rail-search]")).toBeVisible();
+  // Collapsed, only the rail shows: its search button is still visible.
+  await expect(page.locator("#appSearch")).toBeVisible();
+  await expect(page.locator(".side-panel")).toBeHidden();
 });
 
 test("collapsing the sidebar shifts the article list and reader left without widening the list", async ({ page }) => {
@@ -92,12 +94,23 @@ test("shortcut coaching stays disabled on mobile while remaining enabled on desk
   await context.close();
 });
 
-test("secondary navigation can be expanded and queue view is reachable", async ({ page }) => {
+test("rail navigation reaches every view and the More menu opens", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#libraryMore summary").click();
-  await expect(page.locator("#libraryMore")).toHaveAttribute("open", "");
-  await page.locator('#librarySection .nav[data-view="queue"]').click();
+  // Every library view is a rail icon now (no "More library" disclosure).
+  await page.locator('.side-rail [data-view="queue"]').click();
   await expect(page.locator("#heading")).toHaveText("Reading queue");
+  await page.locator('.side-rail [data-view="saved"]').click();
+  await expect(page.locator("#heading")).toHaveText("Saved");
+  // The More menu holds the less-used actions.
+  await page.locator("#railMore").click();
+  await expect(page.locator("#railMoreMenu")).toBeVisible();
+  await expect(page.locator("#railMoreMenu")).toContainText("Refresh feeds");
+  await page.locator("#railMoreMenu #railTheme").click();
+  await expect(page.locator("#railMoreMenu")).toBeHidden();
+  // The rail Sign in button opens the auth dialog.
+  await page.locator("#railSignIn").click();
+  await expect(page.locator("#authDialog")).toBeVisible();
+  await page.locator("#authCancel").click();
 });
 
 test("reading queue persists article ordering in the local library", async ({ page }) => {
@@ -151,7 +164,7 @@ test("reading queue persists article ordering in the local library", async ({ pa
   await expect(page.locator("#queueCount")).toHaveText("0");
   await page.locator('#reader [data-reader="queue"]').click();
   await expect(page.locator("#queueCount")).toHaveText("1");
-  await page.locator('#librarySection .nav[data-view="queue"]').click();
+  await page.locator('.side-rail [data-view="queue"]').click();
   await expect(page.locator("#articleList")).toContainText("Fixture Article");
   await page.locator("#removeQueue").click();
   await expect(page.locator("#queueCount")).toHaveText("0");
@@ -1186,18 +1199,16 @@ test("empty states name the view and offer the matching action", async ({ page }
   });
   await page.reload();
   // Unread is empty (the only article is read): congratulatory copy.
-  await page.locator('#librarySection .nav[data-view="unread"]').click();
+  await page.locator('.side-rail [data-view="unread"]').click();
   await expect(page.locator("#articleList")).toContainText("You’re all caught up.");
   await expect(page.locator("#emptyAction")).toHaveText("Show all articles");
   // Saved is empty: its own copy, and the action returns to All.
-  // Saved lives inside the collapsed "More library" details.
-  await page.locator("#libraryMore summary").click();
-  await page.locator('#librarySection .nav[data-view="saved"]').click();
+  await page.locator('.side-rail [data-view="saved"]').click();
   await expect(page.locator("#articleList")).toContainText("Nothing saved yet.");
   await page.locator("#emptyAction").click();
   await expect(page.locator("#articleList")).toContainText("Already Read");
   // Queue is empty: its own copy.
-  await page.locator('#librarySection .nav[data-view="queue"]').click();
+  await page.locator('.side-rail [data-view="queue"]').click();
   await expect(page.locator("#articleList")).toContainText("Queue is empty.");
   // A search with no matches: the search copy and Clear search.
   await page.locator("#search").fill("zzz-no-match");
@@ -1956,14 +1967,14 @@ test("Mobile sidebar scrolls as a whole (feed list is not a nested scroller)", a
   // Open the mobile drawer.
   await page.locator("#menu").click();
   await expect(page.locator("#sidebar.open")).toBeVisible();
-  const sidebar = page.locator("#sidebar");
-  // The sidebar itself is the scroll container: its content is taller
-  // than the viewport, so it scrolls.
-  const scrollable = await sidebar.evaluate(el => el.scrollHeight > el.clientHeight);
+  // The feeds panel is the scroll container: its content is taller
+  // than the viewport, so it scrolls (the rail stays pinned).
+  const panel = page.locator(".side-panel");
+  const scrollable = await panel.evaluate(el => el.scrollHeight > el.clientHeight);
   expect(scrollable).toBe(true);
-  // Scrolling the sidebar actually moves it.
-  await sidebar.evaluate(el => { el.scrollTop = 200; });
-  expect(await sidebar.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  // Scrolling the panel actually moves it.
+  await panel.evaluate(el => { el.scrollTop = 200; });
+  expect(await panel.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
   // The feed list is not a nested scroller on mobile: it has no
   // overflow of its own (its height fits its content).
   const feeds = page.locator("#feeds");
@@ -1990,9 +2001,9 @@ test("Mobile sidebar last feed is not cut off by the bottom navigation", async (
   await page.reload();
   await page.locator("#menu").click();
   await expect(page.locator("#sidebar.open")).toBeVisible();
-  const sidebar = page.locator("#sidebar");
-  // Scroll the drawer to the very bottom.
-  await sidebar.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const panel = page.locator(".side-panel");
+  // Scroll the panel to the very bottom.
+  await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
   // The last feed row must sit fully above the bottom navigation bar.
   const boxes = await page.evaluate(() => {
     const rows = document.querySelectorAll("#feeds .feed-row");

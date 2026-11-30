@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.39";
+const APP_VERSION = "1.10.40";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -858,7 +858,7 @@ function applySettings() {
   applyPaneWidths();
   renderShortcutBar();
 }
-/* Sidebar collapse: the sidebar becomes a 52px rail holding only the
+/* Sidebar collapse: the panel hides, leaving only the 56px icon rail.
    toggle (top left), so the list and reader get the full width. The
    choice persists with the other settings. */
 const SIDEBAR_AUTO_COLLAPSE_WIDTH = 230;
@@ -872,7 +872,7 @@ function applySidebarCollapsed() {
   if (collapsed) {
     document.documentElement.style.setProperty(
       "--collapsed-list-extra",
-      Math.max(0, state.settings.sidebarWidth - 52) + "px"
+      Math.max(0, state.settings.sidebarWidth - 56) + "px"
     );
   } else {
     document.documentElement.style.removeProperty("--collapsed-list-extra");
@@ -2045,9 +2045,8 @@ function renderNav() {
   $("#snoozedCount").textContent = fmtCount(state.items.filter(isSnoozed).length);
   $("#highlightsCount").textContent = fmtCount(state.highlights.length);
   const queueCount = $("#queueCount"); if (queueCount) queueCount.textContent = fmtCount(state.items.filter(x => x.queued).length);
-  const moreCount = $("#libraryMoreCount"); if (moreCount) moreCount.textContent = fmtCount(state.items.filter(x => x.saved || isSnoozed(x)).length + state.highlights.length);
-  $("#libraryMore")?.querySelector("summary")?.classList.toggle("active", ["saved","snoozed","highlights"].includes(state.view));
-  $$(".nav").forEach(b => {
+
+  $$(".nav, .rail-btn[data-view]").forEach(b => {
     b.classList.toggle("active", b.dataset.view === state.view && state.view !== "feed");
     if (b.dataset.view === state.view && state.view !== "feed") b.setAttribute("aria-current", "true");
     else b.removeAttribute("aria-current");
@@ -5155,7 +5154,7 @@ function updateActivityIndicator() {
   const count = state.feeds.filter(f => !!f.error).length;
   const badge = $("#activityCount");
   if (badge) { badge.textContent = count > 99 ? "99+" : String(count); badge.hidden = count === 0; }
-  const button = $("#activityButton");
+  const button = $("#railActivity");
   if (button) {
     button.classList.toggle("has-errors", count > 0);
     button.setAttribute("aria-label", count ? `Activity and feed status, ${count} feed errors` : "Activity and feed status");
@@ -5284,6 +5283,25 @@ function runCommand(id) {
   $("#commandDialog").close();
   command[3]();
 }
+/* Rail "More" menu (two-level sidebar). Holds the less-used actions so the
+   icon rail stays uncluttered; the menu closes after any choice. */
+function closeRailMoreMenu() {
+  const m = $("#railMoreMenu"); if (m) m.hidden = true;
+  const b = $("#railMore"); if (b) b.setAttribute("aria-expanded", "false");
+}
+function toggleRailMoreMenu() {
+  const m = $("#railMoreMenu"); if (!m) return;
+  const b = $("#railMore");
+  if (m.hidden) {
+    const r = b.getBoundingClientRect();
+    m.style.left = Math.min(window.innerWidth - 220, r.right + 8) + "px";
+    m.style.top = Math.max(8, r.top) + "px";
+    m.hidden = false;
+    if (b) b.setAttribute("aria-expanded", "true");
+  } else {
+    closeRailMoreMenu();
+  }
+}
 function showCommandPalette() {
   const dialog = $("#commandDialog");
   if (!dialog || dialog.open) return;
@@ -5294,7 +5312,7 @@ function showCommandPalette() {
   $("#commandInput").focus();
 }
 function updateFocusButton() {
-  const button = $("#appFocus");
+  const button = $("#railFocus");
   if (!button) return;
   const active = document.body.classList.contains("focus-mode");
   button.setAttribute("aria-pressed",String(active));
@@ -5313,11 +5331,12 @@ function toggleFocusMode() {
   updateFocusButton();
 }
 function bindApplicationChrome() {
-  $("#commandButton").onclick = showCommandPalette;
+  $("#railMore").onclick = (e) => { e.stopPropagation(); toggleRailMoreMenu(); };
+  $("#railCommands").onclick = () => { closeRailMoreMenu(); showCommandPalette(); };
   $("#appSearch").onclick = focusSearch;
-  $("#appRefresh").onclick = () => refresh();
-  $("#activityButton").onclick = showActivityCenter;
-  $("#appFocus").onclick = toggleFocusMode;
+  $("#railRefresh").onclick = () => { closeRailMoreMenu(); refresh(); };
+  $("#railActivity").onclick = () => { closeRailMoreMenu(); showActivityCenter(); };
+  $("#railFocus").onclick = () => { closeRailMoreMenu(); toggleFocusMode(); };
   document.querySelectorAll("[data-rail-commands]").forEach(button => button.addEventListener("click", showCommandPalette));
   document.querySelectorAll("[data-rail-activity]").forEach(button => button.addEventListener("click", showActivityCenter));
   document.querySelectorAll("[data-rail-focus]").forEach(button => button.addEventListener("click", toggleFocusMode));
@@ -5493,6 +5512,8 @@ function bind() {
     // or its button.
     const feedMenu = $("#feedMenu");
     if (feedMenu && !feedMenu.hidden && !e.target.closest("#feedMenu") && !e.target.closest("[data-feed-opts]")) closeFeedMenu();
+    const railMore = $("#railMoreMenu");
+    if (railMore && !railMore.hidden && !e.target.closest("#railMoreMenu") && !e.target.closest("#railMore")) closeRailMoreMenu();
     const scrim = e.target.closest("#scrim");
     if (scrim) { $("#sidebar").classList.remove("open"); scrim.classList.remove("show"); return; }
     const nav = e.target.closest("[data-view]");
@@ -5846,7 +5867,7 @@ function bind() {
   if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", refreshTTSVoiceOptions);
   window.addEventListener("resize", updateReadProgress);
   $("#settings").onclick = showSettings;
-  $("#theme").onclick = () => {
+  $("#railTheme").onclick = () => { closeRailMoreMenu();
     state.settings.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     local(S, state.settings);
     applySettings();
@@ -6000,6 +6021,7 @@ function bind() {
   $("#syncCancel").onclick = () => { $("#syncDialog").close(); pendingCloud = null; if (fbUser) setSyncDismissed(fbUser.uid); setSyncStatus("off"); };
   $("#authGoogleBtn").onclick = signInWithGoogle;
   $("#authEmailBtn").onclick = () => { const e = $("#authError"); if (e) e.textContent = ""; $("#authDialog").showModal(); };
+  $("#railSignIn").onclick = () => { const e = $("#authError"); if (e) e.textContent = ""; $("#authDialog").showModal(); };
   $("#authSignOutBtn").onclick = signOutFirebase;
   $("#authDeleteBtn").onclick = () => {
     if (!fbUser) return;
@@ -6033,9 +6055,6 @@ function bind() {
   $("#feedHealthClose").onclick = $("#feedHealthDone").onclick = () => $("#feedHealthDialog").close();
   $("#statsClose").onclick = $("#statsDone").onclick = () => $("#statsDialog").close();
   $("#statsRange").onchange = e => { $("#statsDialog").close(); showReadingStats(Number(e.target.value)); };
-  $("#libraryMore").addEventListener("toggle", () => { try { localStorage.setItem("rss-reader.library-more-open", $("#libraryMore").open ? "1" : "0"); } catch {} });
-  try { $("#libraryMore").open = localStorage.getItem("rss-reader.library-more-open") === "1"; } catch {}
-  document.addEventListener("click", e => { if (e.target.closest("[data-rail-search]")) { state.settings.sidebarCollapsed = false; local(S, state.settings); applySidebarCollapsed(); $("#search").focus(); } if (e.target.closest("[data-rail-refresh]")) refresh(); if (e.target.closest("[data-rail-next-unread]")) moveUnread(1); if (e.target.closest("#railTheme")) $("#theme").click(); if (e.target.closest("#railSettings")) showSettings(); });
   $("#menu").onclick = () => {
     const open = $("#sidebar").classList.toggle("open");
     $("#scrim").classList.toggle("show", open);
