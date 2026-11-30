@@ -2966,6 +2966,10 @@ const FIREBASE_STUB = () => {
     providerData: [{ providerId, email }],
     delete: async () => { fire(null); },
     updateEmail: async (newEmail) => { calls.push({ method: "updateEmail", email: newEmail }); user.email = newEmail; fire(user); },
+    // verifyBeforeUpdateEmail sends the verification link to the new
+    // address; the email itself only changes after the link is clicked,
+    // so the stub leaves user.email alone (mirrors real Firebase).
+    verifyBeforeUpdateEmail: async (newEmail) => { calls.push({ method: "verifyBeforeUpdateEmail", email: newEmail }); },
     updatePassword: async (newPassword) => { calls.push({ method: "updatePassword", password: newPassword }); user._password = newPassword; },
     sendEmailVerification: async () => { calls.push({ method: "sendEmailVerification", email: user.email }); },
     reauthenticateWithCredential: async (cred) => {
@@ -3080,16 +3084,19 @@ test("Account: change email re-authenticates, updates, and sends verification", 
   await page.locator("#changeEmailSave").click();
   await expect(page.locator("#changeEmailError")).toContainText("incorrect");
   await expect(page.locator("#changeEmailDialog")).toBeVisible();
-  // The right password changes the email and sends verification.
+  // The right password sends a verification link to the new address.
+  // The email itself stays on the old address until the link is clicked,
+  // and the stale wrong-password error is cleared (#355).
   await page.locator("#changeEmailPassword").fill("correct-password");
   await page.locator("#changeEmailSave").click();
   await expect(page.locator("#changeEmailDialog")).toBeHidden();
-  await expect(page.locator("#authStatus")).toContainText("Signed in as new@example.com");
-  await expect(page.locator("#toast")).toContainText("Email changed to new@example.com");
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  await expect(page.locator("#toast")).toContainText("A verification email was sent to new@example.com");
+  await expect(page.locator("#changeEmailError")).toHaveText("");
   const calls = await page.evaluate(() => window.__authCalls);
   expect(calls).toContainEqual(expect.objectContaining({ method: "reauthenticateWithCredential", password: "correct-password" }));
-  expect(calls).toContainEqual(expect.objectContaining({ method: "updateEmail", email: "new@example.com" }));
-  expect(calls).toContainEqual(expect.objectContaining({ method: "sendEmailVerification", email: "new@example.com" }));
+  expect(calls).toContainEqual(expect.objectContaining({ method: "verifyBeforeUpdateEmail", email: "new@example.com" }));
+  expect(calls).not.toContainEqual(expect.objectContaining({ method: "updateEmail" }));
 });
 
 test("Account: change password re-authenticates and updates", async ({ page }) => {
@@ -3116,6 +3123,7 @@ test("Account: change password re-authenticates and updates", async ({ page }) =
   await page.locator("#changePasswordSave").click();
   await expect(page.locator("#changePasswordDialog")).toBeHidden();
   await expect(page.locator("#toast")).toContainText("Password changed.");
+  await expect(page.locator("#changePasswordError")).toHaveText("");
   const calls = await page.evaluate(() => window.__authCalls);
   expect(calls).toContainEqual(expect.objectContaining({ method: "updatePassword", password: "newpass123" }));
 });
@@ -3152,10 +3160,11 @@ test("Account: a Google account has no password to change", async ({ page }) => 
   await page.locator("#changeEmailNew").fill("google-new@example.com");
   await page.locator("#changeEmailSave").click();
   await expect(page.locator("#changeEmailDialog")).toBeHidden();
-  await expect(page.locator("#authStatus")).toContainText("Signed in as google-new@example.com");
+  await expect(page.locator("#authStatus")).toContainText("Signed in as test@example.com");
+  await expect(page.locator("#toast")).toContainText("A verification email was sent to google-new@example.com");
   const calls = await page.evaluate(() => window.__authCalls);
   expect(calls).toContainEqual(expect.objectContaining({ method: "reauthenticateWithPopup" }));
-  expect(calls).toContainEqual(expect.objectContaining({ method: "updateEmail", email: "google-new@example.com" }));
+  expect(calls).toContainEqual(expect.objectContaining({ method: "verifyBeforeUpdateEmail", email: "google-new@example.com" }));
 });
 
 test("Account: change email dialog fits a phone screen", async ({ browser }) => {
