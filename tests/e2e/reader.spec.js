@@ -2176,6 +2176,26 @@ test("Sync: sign-in offers migration, upload sends feeds to the cloud, remote fe
   await expect(page.locator("#feeds")).toContainText("Feed Remote");
 });
 
+test("Sync: once set up, signing in does not re-show the migration dialog", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.addInitScript(() => {
+    const feeds = [
+      { id: "feed-a", url: "https://example.com/a.xml", title: "Feed A", site: "https://example.com", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+    ];
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify(feeds));
+    // Sync was already set up for this account on this device (as if a
+    // previous session chose a migration direction).
+    localStorage.setItem("rss-reader.syncEnabled.v1", "u1");
+  });
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authGoogleBtn").click();
+  // No migration dialog: sync resumes silently.
+  await expect(page.locator("#syncDialog")).toBeHidden();
+  await expect(page.locator("#syncStatusLine")).toContainText("Synced.");
+});
+
 test("Sync: download brings cloud feeds onto an empty device", async ({ page }) => {
   await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
