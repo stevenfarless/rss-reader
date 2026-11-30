@@ -19,14 +19,47 @@ test("reader loads, changes appearance, and collapses its sidebar", async ({ pag
 
 test("Dracula theme applies the spec background and accent", async ({ page }) => {
   await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "dracula-article", feedId: "dracula-feed", feedTitle: "Dracula Feed",
+        title: "Dracula article", url: "https://example.test/dracula-article",
+        guid: "dracula-article", canonical: "https://example.test/dracula-article",
+        summary: "An article with a link.", content: '<p>An article with a <a href="https://example.test/link">link</a>.</p>', author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "dracula-feed", url: "https://example.test/feed.xml", title: "Dracula Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
   await page.locator("#settings").click();
   await page.locator("#themeSelect").selectOption("dracula");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
-  // Dracula Classic tokens from the spec: Background #282A36, accent Purple #BD93F9.
+  // Mockup mapping: Background #282A36, primary accent Pink #FF79C6,
+  // structural borders Selection #44475A, links Cyan #8BE9FD.
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(40, 42, 54)");
-  await expect(page.locator(".rail-btn.active")).toHaveCSS("color", "rgb(189, 147, 249)");
+  await expect(page.locator(".rail-btn.active")).toHaveCSS("color", "rgb(255, 121, 198)");
+  await expect(page.locator(".sidebar")).toHaveCSS("border-right-color", "rgb(68, 71, 90)");
   await page.locator("#saveSettings").click();
   await expect(page.locator("#settingsDialog")).not.toBeVisible();
+  await page.locator('[data-item="dracula-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Dracula article");
+  await expect(page.locator(".reader-body a")).toHaveCSS("color", "rgb(139, 233, 253)");
   // The choice persists across a reload.
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
