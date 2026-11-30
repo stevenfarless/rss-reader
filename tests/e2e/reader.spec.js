@@ -491,6 +491,53 @@ test("OPML import displays a preview before changing subscriptions", async ({ pa
   await expect(page.locator("#opmlPreviewDialog")).not.toBeVisible();
 });
 
+test("OPML import shows persistent progress and populates the feed list as it goes", async ({ page }) => {
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    const m = url.hostname === "example.test" && /^\/feed(\d+)\.xml$/.exec(url.pathname);
+    if (m) {
+      await new Promise(r => setTimeout(r, 600));
+      const n = m[1];
+      await route.fulfill({
+        status: 200,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/rss+xml",
+        body: `<?xml version="1.0"?><rss version="2.0"><channel><title>Feed ${n}</title><link>https://example.test/</link><description>Fixture feed ${n}</description><item><title>Item ${n}</title><link>https://example.test/${n}</link><guid>${n}</guid><pubDate>Mon, 01 Jan 2024 00:00:00 GMT</pubDate><description>Item ${n}.</description></item></channel></rss>`
+      });
+      return;
+    }
+    await route.continue();
+  });
+  const outlines = Array.from({ length: 10 }, (_, i) => `<outline text="Feed ${i + 1}" type="rss" xmlUrl="https://example.test/feed${i + 1}.xml"/>`).join("");
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#opmlFile").setInputFiles({
+    name: "progress.opml",
+    mimeType: "text/xml",
+    buffer: Buffer.from(`<?xml version="1.0"?><opml version="2.0"><body><outline text="Test">${outlines}</outline></body></opml>`)
+  });
+  await expect(page.locator("#opmlPreviewDialog")).toBeVisible();
+  await page.locator("#opmlPreviewConfirm").click();
+  // The app closes Settings when it opens the preview, so the sidebar
+  // and the progress indicator are already visible.
+  // The progress indicator stays visible for the whole import.
+  await expect(page.locator("#importProgress")).toBeVisible();
+  await expect(page.locator("#importProgressLabel")).toContainText("Importing feeds…");
+  await expect(page.locator("#importProgressLabel")).toContainText("of 10");
+  // The feed list populates while the import is still running, not only
+  // at the end: the first feeds appear while the progress is still up.
+  // Both conditions are polled together, so a slow machine cannot slip
+  // the import's finish between the two checks.
+  await expect.poll(async () => {
+    const feedsText = await page.locator("#feeds").textContent();
+    const progressVisible = await page.locator("#importProgress").isVisible();
+    return (feedsText || "").includes("Feed 1") && progressVisible;
+  }, { timeout: 15000 }).toBe(true);
+  await expect(page.locator("#toast")).toContainText("Imported 10 feeds", { timeout: 30000 });
+  await expect(page.locator("#importProgress")).toBeHidden();
+  await expect(page.locator("#feeds")).toContainText("Feed 10");
+});
+
 test("complete backup export produces a versioned JSON download", async ({ page }) => {
   await page.goto("/");
   await page.locator("#settings").click();
