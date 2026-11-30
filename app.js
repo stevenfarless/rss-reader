@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.60";
+const APP_VERSION = "1.10.61";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -6118,6 +6118,15 @@ function bind() {
   $("#authSignOutBtn").onclick = showSignOutDialog;
   $("#signOutCancel").onclick = () => $("#signOutDialog").close();
   $("#signOutClose").onclick = () => $("#signOutDialog").close();
+  // Remove all feeds (#346): two confirmations — the dialog, then
+  // typing REMOVE — before anything is deleted.
+  $("#purgeAllFeeds").onclick = showPurgeDialog;
+  $("#purgeCancel").onclick = () => $("#purgeDialog").close();
+  $("#purgeClose").onclick = () => $("#purgeDialog").close();
+  $("#purgeContinue").onclick = () => { $("#purgeStage1").hidden = true; $("#purgeStage2").hidden = false; $("#purgeConfirmInput").focus(); };
+  $("#purgeBack").onclick = () => { $("#purgeStage1").hidden = false; $("#purgeStage2").hidden = true; };
+  $("#purgeConfirmInput").oninput = (e) => { $("#purgeConfirm").disabled = e.target.value.trim().toUpperCase() !== "REMOVE"; };
+  $("#purgeConfirm").onclick = async () => { $("#purgeDialog").close(); await purgeAllFeeds(); };
   $("#signOutConfirm").onclick = async () => { $("#signOutDialog").close(); await signOutFirebase(); };
   $("#authDeleteBtn").onclick = () => {
     if (!fbUser) return;
@@ -6594,6 +6603,84 @@ async function clearLocalProfile() {
   $("#reader").classList.remove("open");
   delete $("#reader").dataset.openId;
   render();
+}
+/* Remove all feeds (#346): a two-step confirmation (dialog, then
+   typing REMOVE) before the profile is wiped. It removes every feed and
+   article, plus folders, tags, saved searches, rules, notes, highlights,
+   and reading positions. App settings stay, and the user stays signed in.
+   When sync is on the cloud copy is cleared too, so the feeds do not
+   come back on the next sync. */
+function showPurgeDialog() {
+  const d = $("#purgeDialog");
+  if (!d) return;
+  const n = state.feeds.length;
+  const text = $("#purgeText");
+  if (text) text.textContent = n
+    ? `This removes all ${n} feed${n === 1 ? "" : "s"} and their articles, plus folders, tags, saved searches, rules, notes, highlights, and reading positions. Your app settings stay. ${syncOn ? "Your cloud copy is cleared too, so the feeds do not come back on the next sync." : "Your feeds are only on this device."}`
+    : "There are no feeds to remove.";
+  $("#purgeStage1").hidden = false;
+  $("#purgeStage2").hidden = true;
+  const input = $("#purgeConfirmInput");
+  if (input) input.value = "";
+  const confirm = $("#purgeConfirm");
+  if (confirm) confirm.disabled = true;
+  const cont = $("#purgeContinue");
+  if (cont) cont.disabled = n === 0;
+  d.showModal();
+}
+async function purgeAllFeeds() {
+  // Delete the cloud article-state docs first (read/saved/queue/tags).
+  // The normal article-state push only iterates the current articles,
+  // so after the purge it would leave these orphaned in the cloud.
+  if (firebaseReady() && fbUser && syncOn) {
+    const del = async (coll, cache) => {
+      for (const key of [...cache.keys()]) {
+        await cloudDoc(coll, key).delete().catch(() => {});
+      }
+    };
+    await del("readState", readCache);
+    await del("saved", savedCache);
+    await del("queue", queueCache);
+    await del("tags", tagsCache);
+  }
+  // Clear the local profile data (same scope as sign-out), but stay
+  // signed in: sync is NOT disabled, and the push caches for feeds,
+  // saved searches, rules, notes, and highlights are kept, because the
+  // pushes below use them to know which cloud docs to tombstone or
+  // delete. The article-state caches were already handled above (their
+  // cloud docs were deleted explicitly, so they can be cleared now).
+  readCache.clear(); savedCache.clear(); queueCache.clear(); tagsCache.clear();
+  pendingRead.clear(); pendingSaved.clear(); pendingQueue.clear();
+  pendingTags.clear(); pendingNotes.clear(); pendingHighlights.clear();
+  try {
+    if (db) {
+      const tx = db.transaction(["items", "highlights"], "readwrite");
+      tx.objectStore("items").clear();
+      tx.objectStore("highlights").clear();
+      await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error || new Error("Clear aborted.")); });
+    }
+  } catch (e) { /* the localStorage keys below are removed regardless */ }
+  for (const k of [K, K + ".bak", KF, KT, KS, KR, LR, LB, BR, DI, NK, FF, RP, COLLAPSED_FOLDERS_KEY, SESSION_KEY]) {
+    try { localStorage.removeItem(k); } catch {}
+  }
+  state.feeds = []; state.items = []; state.highlights = [];
+  state.folders = []; state.tags = []; state.savedSearches = []; state.rules = [];
+  articleNotes = {};
+  state.view = "all"; state.feed = null; state.folder = null; state.tag = null;
+  state.savedSearch = null; state.selected = null; state.query = ""; state.filter = "all"; state.sort = "newest";
+  try { stopTTS(); } catch {}
+  document.body.classList.remove("focus-mode", "reader-open");
+  $("#reader").classList.remove("open");
+  delete $("#reader").dataset.openId;
+  // Persist the empty profile so the sync pushes run: saveFeeds
+  // tombstones the cloud feed docs, saveFolders pushes empty folders,
+  // and the collection and notes/highlights pushes delete those cloud
+  // docs. (The article-state caches were cleared above after their
+  // cloud docs were deleted, so nothing re-creates them.)
+  saveFeeds(); saveFolders(); saveTags(); saveSavedSearches(); saveRules();
+  schedulePushNotesHighlights();
+  render();
+  toast("All feeds removed.");
 }
 async function signOutFirebase() {
   if (!firebaseReady()) return;
