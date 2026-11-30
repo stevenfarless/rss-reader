@@ -1438,6 +1438,45 @@ test("muted feeds are excluded from bulk refresh and OPML does not carry muted s
   await expect(page.locator("text=OPML does not carry the muted state")).toBeVisible();
 });
 
+test("Reader ends cleanly: no source-note footer after the body", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "ending-article", feedId: "ending-feed", feedTitle: "Ending Feed",
+        title: "Ending article", url: "https://example.test/ending-article",
+        guid: "ending-article", canonical: "https://example.test/ending-article",
+        summary: "Summary.", content: "<p>Body text.</p>", author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "ending-feed", url: "https://example.test/feed.xml", title: "Ending Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "direct", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await page.locator('[data-item="ending-article"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("Ending article");
+  await expect(page.locator("#reader .reader-footer")).toHaveCount(0);
+  await expect(page.locator("#reader")).not.toContainText("Content supplied by the publisher");
+  await expect(page.locator("#reader")).not.toContainText("Full article text, extracted");
+  // The body is the last content in the reader.
+  await expect(page.locator("#reader #body")).toContainText("Body text.");
+});
+
 test("Consistency: same radius serves the same role", async ({ page }) => {
   await page.goto("/");
   // Buttons and inputs share 5px; surfaces and media share 6px;
