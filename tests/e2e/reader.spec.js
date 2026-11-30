@@ -17,6 +17,22 @@ test("reader loads, changes appearance, and collapses its sidebar", async ({ pag
   await expect(page.locator(".side-panel")).toBeHidden();
 });
 
+test("Dracula theme applies the spec background and accent", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#themeSelect").selectOption("dracula");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
+  // Dracula Classic tokens from the spec: Background #282A36, accent Purple #BD93F9.
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(40, 42, 54)");
+  await expect(page.locator(".rail-btn.active")).toHaveCSS("color", "rgb(189, 147, 249)");
+  await page.locator("#saveSettings").click();
+  await expect(page.locator("#settingsDialog")).not.toBeVisible();
+  // The choice persists across a reload.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(40, 42, 54)");
+});
+
 test("collapsing the sidebar shifts the article list and reader left without widening the list", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => {
