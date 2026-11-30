@@ -615,6 +615,141 @@ test("Remove all feeds purges the profile after two confirmations", async ({ pag
   expect(itemCount).toBe(0);
 });
 
+// A short silent WAV, generated in the test, so the audio element has
+// real metadata (a duration) without a network fetch. 8000 Hz, 8-bit,
+// mono: 60 seconds is 480044 bytes, small enough to build per test.
+function makeWav(seconds) {
+  const rate = 8000, samples = rate * seconds;
+  const buf = Buffer.alloc(44 + samples);
+  buf.write("RIFF", 0); buf.writeUInt32LE(36 + samples, 4); buf.write("WAVE", 8);
+  buf.write("fmt ", 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22); buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate, 28);
+  buf.writeUInt16LE(1, 32); buf.writeUInt16LE(8, 34);
+  buf.write("data", 36); buf.writeUInt32LE(samples, 40);
+  buf.fill(128, 44);
+  return buf;
+}
+const PODCAST_FEEDS = [
+  { id: "pod-feed-1", url: "https://example.test/podcast.xml", title: "Test Podcast", site: "https://example.test/", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+  { id: "text-feed-1", url: "https://example.test/blog.xml", title: "Test Blog", site: "https://example.test/", added: "2026-01-01T00:00:00.000Z", error: "", via: "feed", wpRoot: "", group: "", lastAttempt: 0, lastSuccess: 0, retrievalPath: "feed", lastAttempted: ["feed"], consecutiveFailures: 0 },
+];
+async function seedPodcastProfile(page) {
+  await page.addInitScript((feeds) => {
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify(feeds));
+  }, PODCAST_FEEDS);
+  // Serve the episode with HTTP Range support, the way a real podcast
+  // host does: without it the browser cannot seek, and setting
+  // currentTime resets playback to the start instead of skipping.
+  await page.route("https://example.test/ep1.mp3", (route) => {
+    const buf = makeWav(60);
+    const range = route.request().headers()["range"];
+    const m = range && /bytes=(\d+)-(\d*)/.exec(range);
+    if (m) {
+      const start = Number(m[1]);
+      const end = m[2] ? Number(m[2]) : buf.length - 1;
+      return route.fulfill({
+        status: 206,
+        headers: { "Content-Range": `bytes ${start}-${end}/${buf.length}`, "Accept-Ranges": "bytes", "Content-Length": String(end - start + 1) },
+        contentType: "audio/wav",
+        body: buf.subarray(start, end + 1),
+      });
+    }
+    return route.fulfill({ status: 200, headers: { "Accept-Ranges": "bytes", "Content-Length": String(buf.length) }, contentType: "audio/wav", body: buf });
+  });
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      const store = tx.objectStore("items");
+      store.put({
+        id: "pod-feed-1|ep1", feedId: "pod-feed-1", feedTitle: "Test Podcast",
+        title: "Episode One", url: "https://example.test/ep1", guid: "ep1",
+        canonical: "https://example.test/ep1", summary: "First episode.", content: "<p>Show notes.</p>",
+        author: "", published: new Date().toISOString(), image: "",
+        enclosure: { url: "https://example.test/ep1.mp3", type: "audio/mpeg" },
+        read: false, readAt: null, saved: false, queued: false, queueOrder: 0,
+        snoozedUntil: null, tags: [],
+      });
+      store.put({
+        id: "text-feed-1|post1", feedId: "text-feed-1", feedTitle: "Test Blog",
+        title: "A written post", url: "https://example.test/post1", guid: "post1",
+        canonical: "https://example.test/post1", summary: "Just text.", content: "<p>Words.</p>",
+        author: "", published: new Date().toISOString(), image: "", enclosure: null,
+        read: false, readAt: null, saved: false, queued: false, queueOrder: 0,
+        snoozedUntil: null, tags: [],
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator("#articleList")).toContainText("Episode One");
+  await expect(page.locator("#articleList")).toContainText("A written post");
+}
+
+test("Podcasts view shows only podcast feeds and episodes", async ({ page }) => {
+  await seedPodcastProfile(page);
+  await page.locator(".side-rail [data-view=\"podcasts\"]").click();
+  await expect(page.locator("#heading")).toContainText("Podcasts");
+  await expect(page.locator("#articleList")).toContainText("Episode One");
+  await expect(page.locator("#articleList")).not.toContainText("A written post");
+  await expect(page.locator("#feeds")).toContainText("Test Podcast");
+  await expect(page.locator("#feeds")).not.toContainText("Test Blog");
+  // Back to All restores the full list and the full sidebar.
+  await page.locator(".side-rail [data-view=\"all\"]").click();
+  await expect(page.locator("#articleList")).toContainText("A written post");
+  await expect(page.locator("#feeds")).toContainText("Test Blog");
+});
+
+test("Persistent podcast player keeps playing across articles and views", async ({ page }) => {
+  await seedPodcastProfile(page);
+  // Open the episode and start it from the reader card.
+  await page.locator("#articleList").getByText("Episode One").click();
+  await expect(page.locator("#podcastCardPlay")).toBeVisible();
+  await page.locator("#podcastCardPlay").click();
+  await expect(page.locator("#podcastBar")).toBeVisible();
+  await expect(page.locator("#podcastBarTitle")).toContainText("Episode One");
+  await expect(page.locator("#podcastBarShow")).toContainText("Test Podcast");
+  await expect.poll(async () => page.evaluate(() => {
+    const a = document.querySelector("#podcastAudio");
+    return a ? !a.paused : false;
+  })).toBe(true);
+  // Leaving the article does not stop playback: the bar stays, and the
+  // audio keeps playing while the user reads another article.
+  await page.locator(".side-rail [data-view=\"all\"]").click();
+  await expect(page.locator("#podcastBar")).toBeVisible();
+  await expect.poll(async () => page.evaluate(() => {
+    const a = document.querySelector("#podcastAudio");
+    return a ? !a.paused : false;
+  })).toBe(true);
+  // Play/pause, skip, and speed from the mini bar.
+  await page.locator("#podcastBarPlay").click();
+  await expect.poll(async () => page.evaluate(() => document.querySelector("#podcastAudio")?.paused)).toBe(true);
+  await page.locator("#podcastBarPlay").click();
+  await expect.poll(async () => page.evaluate(() => document.querySelector("#podcastAudio")?.paused)).toBe(false);
+  const before = await page.evaluate(() => document.querySelector("#podcastAudio").currentTime);
+  await page.locator("#podcastBarFwd").click();
+  await expect.poll(async () => page.evaluate(() => document.querySelector("#podcastAudio").currentTime)).toBeGreaterThan(before + 20);
+  await page.locator("#podcastBarSpeed").click();
+  await expect(page.locator("#podcastBarSpeed")).toContainText("1.25");
+  // The full player opens from the bar and closes again.
+  await page.locator("#podcastBarExpand").click();
+  await expect(page.locator("#podcastFull")).toBeVisible();
+  await expect(page.locator("#podcastFullTitle")).toContainText("Episode One");
+  await page.locator("#podcastFullClose").click();
+  await expect(page.locator("#podcastFull")).toBeHidden();
+  // Closing the player stops it and hides the bar.
+  await page.locator("#podcastBarClose").click();
+  await expect(page.locator("#podcastBar")).toBeHidden();
+  await expect.poll(async () => page.evaluate(() => document.querySelector("#podcastAudio")?.paused)).toBe(true);
+});
+
 test("complete backup export produces a versioned JSON download", async ({ page }) => {
   await page.goto("/");
   await page.locator("#settings").click();
