@@ -46,13 +46,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.68";
+const APP_VERSION = "1.10.69";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
+  settings: { theme: "dark", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, markReadOnOpen: true, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -512,6 +512,7 @@ function validateSettings(d) {
   if (typeof d.ttsRate === "number" && d.ttsRate >= 0.5 && d.ttsRate <= 2) next.ttsRate = d.ttsRate;
   if (typeof d.ttsVoice === "string") next.ttsVoice = d.ttsVoice;
   if (typeof d.ttsMarkRead === "boolean") next.ttsMarkRead = d.ttsMarkRead;
+  if (typeof d.markReadOnOpen === "boolean") next.markReadOnOpen = d.markReadOnOpen;
   if ([0, 7, 14, 30, 60, 90].includes(d.backupReminderDays)) next.backupReminderDays = d.backupReminderDays;
   if (["off", "articles", "minutes"].includes(d.goalType)) next.goalType = d.goalType;
   if (typeof d.goalTarget === "number" && d.goalTarget >= 1 && d.goalTarget <= 1000) next.goalTarget = Math.round(d.goalTarget);
@@ -758,6 +759,7 @@ function readSettingsFromDialog() {
     ttsRate: state.settings.ttsRate || 1,
     ttsVoice: state.settings.ttsVoice || "",
     ttsMarkRead: $("#ttsMarkReadToggle").checked,
+    markReadOnOpen: $("#markReadOnOpenToggle").checked,
     hideDuplicates: $("#hideDuplicatesToggle").checked,
     progressPosition: $("#progressSelect").value,
     mobileReaderBar: $("#mobileBarSelect").value,
@@ -1601,6 +1603,13 @@ async function searchFeeds(raw) {
 function looksLikeAddress(q) {
   return /^(https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?$/i.test(q.trim());
 }
+/* Input carrying a URL scheme that is not a loadable http(s) address
+   (#376): a mistyped address (ftp://, https:// with no host), not a
+   search term. Plain words with no scheme are still a search. */
+function looksLikeUrlAttempt(q) {
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(q.trim());
+}
+const BAD_ADDRESS_MESSAGE = "That doesn't look like a feed address. Use an https:// address, or search by name or topic.";
 function scheduleFeedSearch() {
   discoveryRun++;
   clearTimeout(discoveryTimer);
@@ -1609,6 +1618,12 @@ function scheduleFeedSearch() {
   if (q.trim().length < 2) {
     if (discoveryController) discoveryController.abort();
     $("#feedSearchStatus").textContent = "Type an address to add it, or a name or topic to search.";
+    $("#feedSearchResults").innerHTML = "";
+    return;
+  }
+  if (looksLikeUrlAttempt(q) && !looksLikeAddress(q)) {
+    if (discoveryController) discoveryController.abort();
+    $("#feedSearchStatus").textContent = BAD_ADDRESS_MESSAGE;
     $("#feedSearchResults").innerHTML = "";
     return;
   }
@@ -2370,7 +2385,8 @@ function renderList() {
       query: state.query, filter: state.filter,
       refreshing: state.feeds.some(f => f.refreshing),
       online: navigator.onLine, hasArticles: state.items.length > 0,
-      hasFeeds: state.feeds.length > 0, viewFailed
+      hasFeeds: state.feeds.length > 0, viewFailed,
+      feedError: state.view === "feed" && relevantFeeds.length === 1 ? (relevantFeeds[0].error || null) : null
     });
     const labels = { add: "Add a feed", clear: "Clear search", all: "Show all articles", refresh: "Refresh feeds", activity: "View activity" };
     const btn = st.action === "none" ? "" : `<button class="primary" id="emptyAction" data-empty-action="${st.action}">${labels[st.action]}</button>`;
@@ -3591,13 +3607,16 @@ function openItem(itemId) {
   const prevId = state.selected;
   state.selected = itemId;
   const wasUnread = !x.read;
-  if (wasUnread) { x.read = true; put(x); }
+  // Marking read on open is a setting (#374): with it off, opening
+  // leaves the read state alone and the article stays in Unread.
+  const markedRead = wasUnread && state.settings.markReadOnOpen !== false;
+  if (markedRead) { x.read = true; put(x); }
   renderNav();
   // Opening an article in the Unread view removes it from that list,
   // so the whole list has to be rebuilt there. Everywhere else the
   // read state does not change membership, so only the two affected
   // rows are updated instead of rebuilding the whole list.
-  if (state.view === "unread") {
+  if (state.view === "unread" && markedRead) {
     renderList();
   } else {
     const prevRow = prevId ? document.querySelector(`[data-item="${CSS.escape(prevId)}"]`) : null;
@@ -3605,7 +3624,7 @@ function openItem(itemId) {
     const row = document.querySelector(`[data-item="${CSS.escape(itemId)}"]`);
     if (row) {
       row.classList.add("selected");
-      if (wasUnread) {
+      if (markedRead) {
         row.classList.remove("unread");
         const readBtn = row.querySelector('[data-action="read"]');
         if (readBtn) { readBtn.textContent = "○"; readBtn.setAttribute("aria-pressed", "true"); readBtn.setAttribute("aria-label", "Mark unread: " + x.title); }
@@ -4838,6 +4857,7 @@ function showSettings() {
   $("#cardImageToggle").checked = state.settings.cardImage !== false;
   $("#hideDuplicatesToggle").checked = state.settings.hideDuplicates !== false;
   $("#ttsMarkReadToggle").checked = !!state.settings.ttsMarkRead;
+  $("#markReadOnOpenToggle").checked = state.settings.markReadOnOpen !== false;
   const br = $("#backupReminderSelect"); if (br) br.value = String(state.settings.backupReminderDays || 0);
   const gt = $("#goalTypeSelect"); if (gt) gt.value = state.settings.goalType || "off";
   const gtg = $("#goalTargetInput"); if (gtg) gtg.value = String(state.settings.goalTarget || 5);
@@ -6253,6 +6273,7 @@ function bind() {
     if (discoveryController) discoveryController.abort();
     const q = $("#feedSearchInput").value.trim();
     if (!q) { $("#feedSearchStatus").textContent = "Type a feed or website address, or a name or topic to search."; return; }
+    if (looksLikeUrlAttempt(q) && !looksLikeAddress(q)) { $("#feedSearchStatus").textContent = BAD_ADDRESS_MESSAGE; return; }
     if (!looksLikeAddress(q)) { searchFeeds(q); return; }
     const b = $("#saveFeed");
     b.disabled = true;
@@ -6365,7 +6386,7 @@ function bind() {
   };
   $("#backupFile").onchange = e => { if (e.target.files[0]) importCompleteBackup(e.target.files[0]); e.target.value = ""; };
   $("#exportAnnotationsJSON").onclick = () => exportAnnotations("json"); $("#exportAnnotationsMarkdown").onclick = () => exportAnnotations("markdown");
-  $("#previewCleanup").onclick = previewRetentionCleanup; $("#openStats").onclick = showReadingStats;
+  $("#previewCleanup").onclick = previewRetentionCleanup; $("#openStats").onclick = () => showReadingStats();
   $("#openFeedHealth").onclick = showFeedHealth;
   $("#feedHealthClose").onclick = $("#feedHealthDone").onclick = () => $("#feedHealthDialog").close();
   $("#statsClose").onclick = $("#statsDone").onclick = () => $("#statsDialog").close();

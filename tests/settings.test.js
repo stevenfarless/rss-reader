@@ -18,7 +18,7 @@ test("settings dialog keeps all existing setting controls", () => {
   const ids = [
     "themeSelect", "themePreviews", "widthSelect", "textAlignSelect", "sizeSelect", "fontSelect", "lineHeightSelect",
     "progressSelect", "mobileBarSelect", "shortcutPresetSelect", "cardExcerptSelect",
-    "cardImageToggle", "toolbarOrderList", "hideDuplicatesToggle",
+    "cardImageToggle", "toolbarOrderList", "hideDuplicatesToggle", "markReadOnOpenToggle",
     "shortcutCoachingToggle", "shortcutBarToggle", "globalRefreshMinutesSelect",
     "retentionDaysSelect", "retentionCountSelect", "backgroundSyncToggle",
     "notifyNewToggle", "syncNote", "appVersion", "checkUpdates", "updateStatus",

@@ -386,6 +386,9 @@ function emptyStateFor(view, opts) {
   // could load, not because there is nothing to read. Only an
   // explicit offline flag counts.
   if (o.online === false && !o.hasArticles) return { title: "You\u2019re offline.", text: "Articles will load when you reconnect.", action: "refresh" };
+  // A single feed that failed: name the failure instead of the
+  // generic copy, so an empty feed and a broken feed read differently.
+  if (view === "feed" && o.feedError) return { title: "This feed failed to load.", text: o.feedError, action: "refresh" };
   // Every feed in this view failed: point at the diagnostics, not at
   // an empty library.
   if (o.viewFailed) return { title: "Feeds couldn\u2019t load.", text: "The feeds in this view failed to load. Check what went wrong.", action: "activity" };
