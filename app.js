@@ -46,13 +46,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.71";
+const APP_VERSION = "1.10.72";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { themeMode: "dark", themeSet: "default", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, markReadOnOpen: true, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 290, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
+  settings: { themeMode: "dark", themeSet: "default", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, markReadOnOpen: true, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -563,8 +563,7 @@ function validateSettings(d) {
   if (typeof d.disableExternalExtraction === "boolean") next.disableExternalExtraction = d.disableExternalExtraction;
   if (typeof d.blockExternalImages === "boolean") next.blockExternalImages = d.blockExternalImages;
   if (typeof d.sidebarCollapsed === "boolean") next.sidebarCollapsed = d.sidebarCollapsed;
-  // Upgrade the previous untouched default while preserving deliberate custom widths.
-  if (typeof d.sidebarWidth === "number" && d.sidebarWidth >= 180 && d.sidebarWidth <= 720) next.sidebarWidth = d.sidebarWidth === 250 ? 290 : d.sidebarWidth;
+  if (typeof d.sidebarWidth === "number" && d.sidebarWidth >= 180 && d.sidebarWidth <= 420) next.sidebarWidth = d.sidebarWidth;
   if (typeof d.listWidth === "number" && d.listWidth >= 280 && d.listWidth <= 640) next.listWidth = d.listWidth;
   if (["sidebar", "list", "article"].includes(d.vimPane)) next.vimPane = d.vimPane;
   if (d.shortcutCoachingExplicit === true && typeof d.shortcutCoaching === "boolean") {
@@ -947,7 +946,7 @@ function applySidebarCollapsed() {
    The splitter handles are absolutely positioned in .layout and placed
    from the panes' actual rects, so they stay on the boundary even when
    the grid clamps a column on a narrow viewport. */
-const SIDE_W = { min: 180, max: 720, def: 290 };
+const SIDE_W = { min: 180, max: 420, def: 250 };
 const LIST_W = { min: 280, max: 640, def: 400 };
 function clampW(v, r) { return Math.min(r.max, Math.max(r.min, Math.round(v) || r.def)); }
 function applyPaneWidths() {
@@ -6381,10 +6380,14 @@ function bind() {
   $("#authForgotBtn").onclick = sendPasswordReset;
   $("#changeEmailCancel").onclick = () => $("#changeEmailDialog").close();
   $("#changeEmailClose").onclick = () => $("#changeEmailDialog").close();
-  $("#changeEmailForm").addEventListener("submit", async (e) => { e.preventDefault(); await changeEmail(); });
+  // Change email runs through the form's submit event (#384): the
+  // password field must sit inside a form for password managers, and
+  // Enter submits. The handler prevents the dialog-method default.
+  $("#changeEmailForm").addEventListener("submit", (e) => { e.preventDefault(); changeEmail(); });
   $("#changePasswordCancel").onclick = () => $("#changePasswordDialog").close();
   $("#changePasswordClose").onclick = () => $("#changePasswordDialog").close();
-  $("#changePasswordForm").addEventListener("submit", async (e) => { e.preventDefault(); await changePassword(); });
+  // Change password runs through the form's submit event (#384).
+  $("#changePasswordForm").addEventListener("submit", (e) => { e.preventDefault(); changePassword(); });
   $("#signOutCancel").onclick = () => $("#signOutDialog").close();
   $("#signOutClose").onclick = () => $("#signOutDialog").close();
   // Remove all feeds (#346): two confirmations — the dialog, then
@@ -6412,7 +6415,8 @@ function bind() {
   };
   $("#deleteAccountCancel").onclick = () => $("#deleteAccountDialog").close();
   $("#deleteAccountClose").onclick = () => $("#deleteAccountDialog").close();
-  $("#deleteAccountForm").addEventListener("submit", async (e) => { e.preventDefault(); await confirmDeleteAccount(); });
+  // Delete account runs through the form's submit event (#384).
+  $("#deleteAccountForm").addEventListener("submit", (e) => { e.preventDefault(); confirmDeleteAccount(); });
   $("#authCancel").onclick = () => $("#authDialog").close();
   $("#authClose").onclick = () => $("#authDialog").close();
   // Sign in runs through the form's submit event (#357): Sign in is

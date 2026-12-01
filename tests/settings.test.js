@@ -55,6 +55,34 @@ test("theme select offers the mode, and the previews offer the sets", () => {
   assert.ok(settingsDialog.includes('aria-label="Theme set"'), "previews are the set picker");
 });
 
+test("every password field sits inside a form (#384)", () => {
+  // Walk the page tracking form depth; each password input must be
+  // inside one, so password managers can fill it and Enter submits.
+  let depth = 0, checked = 0;
+  const re = /<form[\s>]|<\/form>|<input[^>]*type="password"/g;
+  let m;
+  while ((m = re.exec(html))) {
+    if (m[0].startsWith("<form")) depth++;
+    else if (m[0] === "</form>") depth--;
+    else {
+      assert.ok(depth >= 1, `password field outside a form: ${m[0].slice(0, 80)}`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 6, `expected at least 6 password fields, found ${checked}`);
+});
+
+test("no all-caps eyebrow text remains anywhere in the page", () => {
+  for (const label of [
+    "FEED PROBLEM", "HIGHLIGHT", "ARTICLE NOTE", "RENAME FEED",
+    "LAYOUT FOR THIS FEED", "REMOVE ALL FEEDS",
+  ]) {
+    assert.ok(!html.includes(`>${label}</p>`), `${label} eyebrow is sentence case`);
+  }
+  assert.ok(!html.includes('<p class="eyebrow">SYNC</p>'), "SYNC eyebrow is sentence case");
+  assert.ok(!html.includes('<p class="eyebrow">ACCOUNT</p>'), "ACCOUNT eyebrow is sentence case");
+});
+
 test("settings dialog has no eyebrow and sentence-case section headings", () => {
   assert.ok(!settingsDialog.includes('class="eyebrow"'), "the PREFERENCES eyebrow is gone");
   assert.ok(!settingsDialog.includes("PREFERENCES"), "no all-caps eyebrow text remains");
