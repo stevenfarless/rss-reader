@@ -6342,10 +6342,10 @@ function bind() {
   $("#authForgotBtn").onclick = sendPasswordReset;
   $("#changeEmailCancel").onclick = () => $("#changeEmailDialog").close();
   $("#changeEmailClose").onclick = () => $("#changeEmailDialog").close();
-  $("#changeEmailSave").onclick = changeEmail;
+  $("#changeEmailForm").addEventListener("submit", async (e) => { e.preventDefault(); await changeEmail(); });
   $("#changePasswordCancel").onclick = () => $("#changePasswordDialog").close();
   $("#changePasswordClose").onclick = () => $("#changePasswordDialog").close();
-  $("#changePasswordSave").onclick = changePassword;
+  $("#changePasswordForm").addEventListener("submit", async (e) => { e.preventDefault(); await changePassword(); });
   $("#signOutCancel").onclick = () => $("#signOutDialog").close();
   $("#signOutClose").onclick = () => $("#signOutDialog").close();
   // Remove all feeds (#346): two confirmations — the dialog, then
@@ -6373,7 +6373,7 @@ function bind() {
   };
   $("#deleteAccountCancel").onclick = () => $("#deleteAccountDialog").close();
   $("#deleteAccountClose").onclick = () => $("#deleteAccountDialog").close();
-  $("#deleteAccountConfirm").onclick = confirmDeleteAccount;
+  $("#deleteAccountForm").addEventListener("submit", async (e) => { e.preventDefault(); await confirmDeleteAccount(); });
   $("#authCancel").onclick = () => $("#authDialog").close();
   $("#authClose").onclick = () => $("#authDialog").close();
   // Sign in runs through the form's submit event (#357): Sign in is
