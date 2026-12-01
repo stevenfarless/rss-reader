@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#171916"><meta name="description" content="A private RSS reader that runs entirely in your browser.">
 <meta property="og:title" content="RSS Reader"><meta property="og:description" content="A private RSS reader that runs entirely in your browser."><meta property="og:type" content="website"><meta property="og:image" content="https://stevenfarless.github.io/rss-reader/assets/icon-512.png">
-<title>RSS Reader</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./assets/apple-touch-icon.png"><script>try{var s=JSON.parse(localStorage.getItem("rss-reader.settings.v1")||"{}");var t=s.theme||"dark";if(t==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;}catch(e){}</script><link rel="stylesheet" href="./styles.css">
+<title>RSS Reader</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./assets/apple-touch-icon.png"><script>try{var s=JSON.parse(localStorage.getItem("rss-reader.settings.v1")||"{}");var m=s.themeMode,st=s.themeSet;if(!m||!st){var t=s.theme||"dark";m=t==="light"||t==="alucard"||t==="white"?"light":t==="system"?"system":"dark";st=t==="dracula"||t==="alucard"?"dracula":t==="oled"||t==="white"?"oled":"default";}var dark=m==="dark"||(m==="system"&&!matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.theme=st==="dracula"?(dark?"dracula":"alucard"):st==="oled"?(dark?"oled":"white"):(dark?"dark":"light");}catch(e){}</script><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -104,9 +104,10 @@
     <section class="settings-section" data-settings-section="reading" aria-labelledby="settingsReadingTitle">
       <h3 class="settings-group" id="settingsReadingTitle">Reading</h3>
       <p class="settings-section-description">How articles look and how you move through them.</p>
-      <label class="setting">Appearance<select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="oled">OLED Black</option><option value="white">Pure White</option><option value="dracula">Dracula</option><option value="alucard">Alucard</option><option value="system">System</option></select></label>
-      <p class="setting-help">The color theme for the whole app.</p>
-      <div id="themePreviews" class="theme-previews" role="group" aria-label="Theme previews"></div>
+      <label class="setting">Appearance<select id="themeSelect"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label>
+      <p class="setting-help">Light or Dark sets the look; System follows your device.</p>
+      <div id="themePreviews" class="theme-previews" role="group" aria-label="Theme set"></div>
+      <p class="setting-help">One set covers both modes: its light and dark colors sit side by side.</p>
       <label class="setting">Reading width<select id="widthSelect"><option value="narrow">Narrow</option><option value="comfortable">Comfortable</option><option value="wide">Wide</option></select></label>
       <p class="setting-help">How wide the article text runs.</p>
       <label class="setting">Text alignment<select id="textAlignSelect"><option value="left">Left</option><option value="center">Center</option><option value="justify">Justify</option></select></label>

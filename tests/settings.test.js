@@ -50,6 +50,11 @@ test("settings dialog retains native close and Done submission behavior", () => 
   assert.match(settingsDialog, /<button value="default" id="saveSettings" class="primary">Done<\/button>/);
 });
 
+test("theme select offers the mode, and the previews offer the sets", () => {
+  assert.match(settingsDialog, /<select id="themeSelect"><option value="light">Light<\/option><option value="dark">Dark<\/option><option value="system">System<\/option><\/select>/);
+  assert.ok(settingsDialog.includes('aria-label="Theme set"'), "previews are the set picker");
+});
+
 test("PWA installation guidance is inserted in the Data section", () => {
   assert.match(installScript, /#settingsDialog \.settings-section\[data-settings-section='data'\]/);
   assert.match(installScript, /applicationHeading\.after\(button\)/);

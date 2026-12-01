@@ -576,6 +576,32 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
   return now - Number(feed.lastPublished) > days * 86400000;
 }
 
+/* Theme sets: one set covers both modes, so the light and dark variants
+   of a family stay together. The mode (light/dark/system) picks which
+   variant of the chosen set applies; "system" follows the device. */
+const THEME_SETS = {
+  default: { name: "Default", light: "light", dark: "dark" },
+  dracula: { name: "Dracula", light: "alucard", dark: "dracula" },
+  oled: { name: "OLED", light: "white", dark: "oled" },
+};
+function themeSetFor(theme) {
+  if (theme === "dracula" || theme === "alucard") return "dracula";
+  if (theme === "oled" || theme === "white") return "oled";
+  return "default";
+}
+function themeModeFor(theme) {
+  if (theme === "light" || theme === "alucard" || theme === "white") return "light";
+  if (theme === "system") return "system";
+  return "dark";
+}
+function resolveThemeName(themeSet, isDark) {
+  const set = THEME_SETS[themeSet] || THEME_SETS.default;
+  return isDark ? set.dark : set.light;
+}
+function migrateTheme(theme) {
+  return { themeMode: themeModeFor(theme), themeSet: themeSetFor(theme) };
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, isLoadableFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue, detectLanguage, languageName, LANG_NAMES, goalProgress, articleSyncKey };
+  module.exports = { normalizeFeedUrl, isLoadableFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue, detectLanguage, languageName, LANG_NAMES, goalProgress, articleSyncKey, THEME_SETS, themeSetFor, themeModeFor, resolveThemeName, migrateTheme };
 }

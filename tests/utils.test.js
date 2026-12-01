@@ -7,6 +7,9 @@ const { normalizeFeedUrl, isLoadableFeedUrl, sameFeedUrl, canonicalUrl, dedupeIt
   contentHash,
   resolveReadingPosition,
   emptyStateFor,
+  THEME_SETS,
+  resolveThemeName,
+  migrateTheme,
   initialsFor,
   viaLabel,
   formatAttempted
@@ -16,6 +19,23 @@ test("normalizeFeedUrl adds https to a bare address and upgrades http", () => {
   assert.equal(normalizeFeedUrl("example.com/feed"), "https://example.com/feed");
   assert.equal(normalizeFeedUrl("http://example.com/feed"), "https://example.com/feed");
   assert.equal(normalizeFeedUrl("https://example.com/feed"), "https://example.com/feed");
+});
+
+test("theme sets pair a light and a dark variant, and old themes migrate", () => {
+  assert.deepEqual(Object.keys(THEME_SETS), ["default", "dracula", "oled"]);
+  assert.equal(resolveThemeName("default", true), "dark");
+  assert.equal(resolveThemeName("default", false), "light");
+  assert.equal(resolveThemeName("dracula", true), "dracula");
+  assert.equal(resolveThemeName("dracula", false), "alucard");
+  assert.equal(resolveThemeName("oled", true), "oled");
+  assert.equal(resolveThemeName("oled", false), "white");
+  assert.equal(resolveThemeName("nope", true), "dark", "unknown set falls back to Default");
+  assert.deepEqual(migrateTheme("dracula"), { themeMode: "dark", themeSet: "dracula" });
+  assert.deepEqual(migrateTheme("alucard"), { themeMode: "light", themeSet: "dracula" });
+  assert.deepEqual(migrateTheme("oled"), { themeMode: "dark", themeSet: "oled" });
+  assert.deepEqual(migrateTheme("white"), { themeMode: "light", themeSet: "oled" });
+  assert.deepEqual(migrateTheme("system"), { themeMode: "system", themeSet: "default" });
+  assert.deepEqual(migrateTheme("dark"), { themeMode: "dark", themeSet: "default" });
 });
 
 test("isLoadableFeedUrl requires http(s) and a real hostname (#365)", () => {
