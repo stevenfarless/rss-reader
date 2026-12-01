@@ -52,7 +52,7 @@ const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { themeMode: "dark", themeSet: "default", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, markReadOnOpen: true, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
+  settings: { themeMode: "dark", themeSet: "default", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, markReadOnOpen: true, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 290, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -539,7 +539,8 @@ function validateSettings(d) {
   if (typeof d.disableExternalExtraction === "boolean") next.disableExternalExtraction = d.disableExternalExtraction;
   if (typeof d.blockExternalImages === "boolean") next.blockExternalImages = d.blockExternalImages;
   if (typeof d.sidebarCollapsed === "boolean") next.sidebarCollapsed = d.sidebarCollapsed;
-  if (typeof d.sidebarWidth === "number" && d.sidebarWidth >= 180 && d.sidebarWidth <= 420) next.sidebarWidth = d.sidebarWidth;
+  // Upgrade the previous untouched default while preserving deliberate custom widths.
+  if (typeof d.sidebarWidth === "number" && d.sidebarWidth >= 180 && d.sidebarWidth <= 720) next.sidebarWidth = d.sidebarWidth === 250 ? 290 : d.sidebarWidth;
   if (typeof d.listWidth === "number" && d.listWidth >= 280 && d.listWidth <= 640) next.listWidth = d.listWidth;
   if (["sidebar", "list", "article"].includes(d.vimPane)) next.vimPane = d.vimPane;
   if (d.shortcutCoachingExplicit === true && typeof d.shortcutCoaching === "boolean") {
@@ -921,7 +922,7 @@ function applySidebarCollapsed() {
    The splitter handles are absolutely positioned in .layout and placed
    from the panes' actual rects, so they stay on the boundary even when
    the grid clamps a column on a narrow viewport. */
-const SIDE_W = { min: 180, max: 420, def: 250 };
+const SIDE_W = { min: 180, max: 720, def: 290 };
 const LIST_W = { min: 280, max: 640, def: 400 };
 function clampW(v, r) { return Math.min(r.max, Math.max(r.min, Math.round(v) || r.def)); }
 function applyPaneWidths() {
