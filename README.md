@@ -19,7 +19,7 @@ A reading-focused RSS reader designed to run entirely on GitHub Pages. It uses s
 - Full-article view: "Load full article" (or press W to toggle full article / feed excerpt) extracts the article text from the original page with Mozilla Readability (the library behind Firefox Reader View), with a hand-rolled fallback
 - Listen to an article in the reader (text-to-speech, with pause/resume, stop, and speed)
 - Estimated reading time on cards and in the reader
-- Reader font (serif, sans-serif, Nunito, Ubuntu) and line height (compact/comfortable/roomy) in Settings
+- Reader font (serif, sans-serif, Nunito, Ubuntu), feed title size, and line height (compact/comfortable/roomy) in Settings
 - Share an article: the system share sheet, or a copy-link fallback where the sheet is unavailable
 - Mark everything above or below the open one read (in the Mark read menu, Ctrl+M / Shift+M)
 - Snooze an article (later today, tomorrow, next week) with a Snoozed view and unsnooze
@@ -44,7 +44,7 @@ A reading-focused RSS reader designed to run entirely on GitHub Pages. It uses s
 - Dark mode by default, with light, system, OLED Black, and Pure White options
 - Complete profile backup and restore: subscriptions, articles, read/saved/queued state, highlights, notes, folders, rules, searches, and preferences; restore can replace or merge
 - Reading queue with persistent manual ordering
-- Feed health indicators, last refresh details, retrieval-path diagnostics, and exponential retry backoff
+- Feed health indicators, last refresh details, retrieval-path diagnostics, configurable third-party feed proxy fallbacks, and exponential retry backoff
 - Global and per-feed refresh intervals while the reader is open
 - Configurable article retention with protected saved, queued, highlighted, and noted items; browser storage estimates in Settings
 - OPML import preview with folder, duplicate, and invalid-URL reporting before import
@@ -54,7 +54,7 @@ A reading-focused RSS reader designed to run entirely on GitHub Pages. It uses s
 - Collapsed sidebar navigation rail with library views, next-unread, search, refresh, theme, and settings actions
 - Browser end-to-end tests with Playwright, run alongside the Node test suite in GitHub Actions
 - Adjustable reading width and text size
-- Keyboard shortcuts: / search, j/k navigate, n/p next/previous unread, o or Enter open, v open original, m toggle read, s save, t add a tag, a mark all in this list read, Ctrl+M / Shift+M mark everything above/below read, u back to list, g then a/u/s go to All/Unread/Saved, r refresh, Space scroll, ? help, Esc close
+- Keyboard shortcuts: / search, j/k navigate, n/p next/previous unread, o or Enter open, v open original, m toggle read, s save, t add a tag, a mark all in this list read, Ctrl+M / Shift+M mark everything above/below read, Ctrl+Shift+F toggle focus mode, u back to list, g then a/u/s go to All/Unread/Saved, r refresh, Space scroll, ? help, Esc close
 - Gentium Book Plus typography
 
 ## Hosting

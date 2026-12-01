@@ -46,13 +46,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.72";
+const APP_VERSION = "1.10.73";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { themeMode: "dark", themeSet: "default", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, markReadOnOpen: true, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
+  settings: { themeMode: "dark", themeSet: "default", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", feedTitleSize: "normal", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, markReadOnOpen: true, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -541,6 +541,7 @@ function validateSettings(d) {
   const textAlign = pick("#textAlignSelect", d.textAlign); if (textAlign) next.textAlign = textAlign;
   const size = pick("#sizeSelect", d.size); if (size) next.size = size;
   const font = pick("#fontSelect", d.readerFont); if (font) next.readerFont = font;
+  const feedTitleSize = pick("#feedTitleSizeSelect", d.feedTitleSize); if (feedTitleSize) next.feedTitleSize = feedTitleSize;
   const lh = pick("#lineHeightSelect", d.lineHeight); if (lh) next.lineHeight = lh;
   if (typeof d.ttsRate === "number" && d.ttsRate >= 0.5 && d.ttsRate <= 2) next.ttsRate = d.ttsRate;
   if (typeof d.ttsVoice === "string") next.ttsVoice = d.ttsVoice;
@@ -561,6 +562,7 @@ function validateSettings(d) {
   if (typeof d.backgroundSync === "boolean") next.backgroundSync = d.backgroundSync;
   if (typeof d.notifyNew === "boolean") next.notifyNew = d.notifyNew;
   if (typeof d.disableExternalExtraction === "boolean") next.disableExternalExtraction = d.disableExternalExtraction;
+  if (typeof d.disableFeedProxy === "boolean") next.disableFeedProxy = d.disableFeedProxy;
   if (typeof d.blockExternalImages === "boolean") next.blockExternalImages = d.blockExternalImages;
   if (typeof d.sidebarCollapsed === "boolean") next.sidebarCollapsed = d.sidebarCollapsed;
   if (typeof d.sidebarWidth === "number" && d.sidebarWidth >= 180 && d.sidebarWidth <= 420) next.sidebarWidth = d.sidebarWidth;
@@ -788,7 +790,7 @@ async function applyBackgroundSync(quiet) {
 function readSettingsFromDialog() {
   return {
     themeMode: $("#themeSelect").value, themeSet: selectedThemeSet(), width: $("#widthSelect").value, textAlign: $("#textAlignSelect").value, size: $("#sizeSelect").value,
-    readerFont: $("#fontSelect").value, lineHeight: $("#lineHeightSelect").value,
+    readerFont: $("#fontSelect").value, feedTitleSize: $("#feedTitleSizeSelect").value, lineHeight: $("#lineHeightSelect").value,
     ttsRate: state.settings.ttsRate || 1,
     ttsVoice: state.settings.ttsVoice || "",
     ttsMarkRead: $("#ttsMarkReadToggle").checked,
@@ -801,6 +803,7 @@ function readSettingsFromDialog() {
     cardExcerpt: $("#cardExcerptSelect").value, cardImage: $("#cardImageToggle").checked,
     backgroundSync: $("#backgroundSyncToggle").checked, notifyNew: $("#notifyNewToggle").checked,
     disableExternalExtraction: $("#disableExternalExtractionToggle").checked,
+    disableFeedProxy: $("#disableFeedProxyToggle").checked,
     blockExternalImages: $("#blockExternalImagesToggle").checked,
     backupReminderDays: Number($("#backupReminderSelect").value) || 0,
     goalType: $("#goalTypeSelect").value,
@@ -903,6 +906,7 @@ function applySettings() {
   // Reader typography (#111): serif/comfortable are the defaults, so
   // the existing look is unchanged until the user picks otherwise.
   document.documentElement.dataset.readerFont = state.settings.readerFont || "serif";
+  document.documentElement.dataset.feedSize = state.settings.feedTitleSize || "normal";
   document.documentElement.dataset.lineHeight = state.settings.lineHeight || "comfortable";
   // Mobile article actions (#179): bottom bar by default, top bar when
   // the user picks it in Settings. The CSS keys off this class.
@@ -1452,7 +1456,10 @@ async function loadFeedFromUrl(rawUrl) {
     } catch {}
     return null;
   };
-  const loaded = (!bare && !noLink ? (await tryProxy()) || (await tryAllOrigins()) || (await tryWP()) : (await tryWP()) || (await tryProxy()) || (await tryAllOrigins()));
+  const allowExternalProxy = state.settings.disableFeedProxy !== true;
+  const loaded = !bare && !noLink
+    ? (allowExternalProxy ? (await tryProxy()) || (await tryAllOrigins()) : null) || (await tryWP())
+    : (await tryWP()) || (allowExternalProxy ? (await tryProxy()) || (await tryAllOrigins()) : null);
   if (loaded) return { ...loaded, attempted };
   throw Object.assign(directError || Error("Could not load this feed."), { attempted });
 }
@@ -1879,7 +1886,7 @@ async function refreshFeed(f) {
     if (f.via === "wp" && f.wpRoot) {
       attempted = ["wp"];
       loaded = { parsed: await loadWordPressFeed(f.wpRoot, f.title), via: "wp", url: f.url, wpRoot: f.wpRoot };
-    } else if (f.via === "proxy" || f.via === "allorigins") {
+    } else if ((f.via === "proxy" || f.via === "allorigins") && state.settings.disableFeedProxy !== true) {
       // A helper-fed feed tries both helpers on refresh (#181): the
       // one that loaded it last time first, then the other, so a
       // rate-limited or failing helper no longer stops the feed.
@@ -1905,7 +1912,7 @@ async function refreshFeed(f) {
     // diagnostics can show the attempt even when nothing succeeded.
     if (attempted.length) f.lastAttempted = attempted;
     else if (Array.isArray(e?.attempted) && e.attempted.length) f.lastAttempted = e.attempted;
-    f.error = e?.name === "QuotaExceededError" ? "Browser storage is full. Use Settings > Storage management to remove older articles, then retry." : classifyError(e, false, FETCH_TIMEOUT_MS / 1000); f.lastError = f.error; f.lastErrorAt = Date.now();
+    f.error = e?.name === "QuotaExceededError" ? "Browser storage is full. Use Settings > Storage management to remove older articles, then retry." : state.settings.disableFeedProxy && attempted.length && !attempted.includes("proxy") && !attempted.includes("allorigins") ? "Direct feed retrieval failed. Third-party feed proxy fallbacks are disabled in Settings > Data." : classifyError(e, false, FETCH_TIMEOUT_MS / 1000); f.lastError = f.error; f.lastErrorAt = Date.now();
     f.consecutiveFailures = (Number(f.consecutiveFailures) || 0) + 1;
     const backoff = Math.min(24 * 60 * 60 * 1000, 5 * 60 * 1000 * (2 ** Math.min(8, f.consecutiveFailures - 1)));
     f.nextRetryAt = Date.now() + backoff;
@@ -4894,6 +4901,7 @@ function showSettings() {
   $("#textAlignSelect").value = state.settings.textAlign || "left";
   $("#sizeSelect").value = state.settings.size;
   $("#fontSelect").value = state.settings.readerFont || "serif";
+  $("#feedTitleSizeSelect").value = state.settings.feedTitleSize || "normal";
   $("#lineHeightSelect").value = state.settings.lineHeight || "comfortable";
   $("#progressSelect").value = state.settings.progressPosition || "bottom";
   $("#mobileBarSelect").value = state.settings.mobileReaderBar || "bottom";
@@ -4909,6 +4917,7 @@ function showSettings() {
   $("#backgroundSyncToggle").checked = !!state.settings.backgroundSync;
   $("#notifyNewToggle").checked = !!state.settings.notifyNew;
   $("#disableExternalExtractionToggle").checked = !!state.settings.disableExternalExtraction;
+  $("#disableFeedProxyToggle").checked = !!state.settings.disableFeedProxy;
   $("#blockExternalImagesToggle").checked = !!state.settings.blockExternalImages;
   $("#shortcutCoachingToggle").checked = !!state.settings.shortcutCoaching;
   $("#shortcutBarToggle").checked = state.settings.shortcutBar !== false;
@@ -4956,7 +4965,7 @@ function renderHelpRows() {
     byAction.get(action).push(desc);
   }
   const order = ["search", "nextOpen", "prevOpen", "moveNext", "movePrev", "nextUnread", "prevUnread", "oldestUnread",
-    "openSelected", "openOriginal", "openBackground", "openCurrentTab", "toggleRead", "toggleReadNext", "toggleReadPrev",
+    "openSelected", "openOriginal", "openBackground", "openCurrentTab", "toggleRead", "toggleReadNext", "toggleReadPrev", "focusMode",
     "markVisibleRead", "markAbove", "markBelow", "markReadAdvance", "markUnreadSkip", "save", "tag", "fullArticle",
     "share", "addFeed", "refresh", "help", "closeReader", "sidebarToggle", "textBigger", "textSmaller", "textReset",
     "unreadView", "allView", "folderToggle", "nextFeed", "prevFeed", "parentFolder", "firstArticle", "lastArticle",
@@ -5033,6 +5042,7 @@ function renderShortcutBar() {
           ["addFeed", "Add feed"],
           ["refresh", "Refresh feeds"],
           ["sidebarToggle", "Toggle sidebar"],
+          ["focusMode", "Focus mode"],
           ["unreadView", "Unread only"],
           ["allView", "All articles"],
           ["markVisibleRead", "Mark all read"],
@@ -5249,6 +5259,7 @@ function runShortcutAction(name, e) {
     case "scrollTop": scrollArticleTop(); return true;
     case "copyUrl": copyArticleUrl(); return true;
     case "fullscreen": toggleFullscreen(); return true;
+    case "focusMode": toggleFocusMode(); return true;
     case "unsubscribe": unsubscribeCurrentFeed(); return true;
     case "editFeed": editCurrentFeed(); return true;
     case "goAll": goView("all"); return true;
@@ -5575,7 +5586,17 @@ function renderCommandResults() {
   const articleCommands = q.length >= 2 ? state.items.filter(x => (x.title || "").toLowerCase().includes(q)).slice(0,8).map(x => [`article-${x.id}`, x.title, feedTitleFor(x), () => openItem(x.id)]) : [];
   const matches = [...COMMANDS, ...quickSettingCommands(), ...feedCommands, ...articleCommands].filter(c => (c[1] + " " + c[2]).toLowerCase().includes(q));
   commandActiveIndex = Math.min(commandActiveIndex, Math.max(0, matches.length - 1));
-  $("#commandResults").innerHTML = matches.length ? matches.map((c,i)=>`<button type="button" role="option" aria-selected="${i===commandActiveIndex}" data-command-id="${c[0]}"><span><strong>${esc(c[1])}</strong><small>${esc(c[2])}</small></span><kbd>${i===commandActiveIndex ? "↵" : ""}</kbd></button>`).join("") : '<p class="muted">No matching commands.</p>';
+  const commandActions = { all:"goAll", unread:"goUnread", saved:"goSaved", snoozed:"goSnoozed", highlights:"goHighlights", refresh:"refresh", add:"addFeed", search:"search", settings:"goPrefs", sidebar:"sidebarToggle", focus:"focusMode", fullscreen:"fullscreen", "mark-read":"markVisibleRead" };
+  const preset = PRESETS[shortcutPreset()] || PRESETS.inoreader;
+  const shortcutFor = commandId => {
+    const action = commandActions[commandId];
+    const descriptor = action && Object.keys(preset.keys).find(key => preset.keys[key] === action);
+    return descriptor ? descriptor.split(" ").map(displayDesc).join(" then ") : "";
+  };
+  $("#commandResults").innerHTML = matches.length ? matches.map((c,i)=>{
+    const shortcut = shortcutFor(c[0]);
+    return `<button type="button" role="option" aria-selected="${i===commandActiveIndex}" data-command-id="${c[0]}"><span><strong>${esc(c[1])}</strong><small>${esc(c[2])}</small></span><span class="command-shortcuts">${shortcut ? `<kbd>${esc(shortcut)}</kbd>` : ""}${i===commandActiveIndex ? '<kbd class="command-run-hint">↵</kbd>' : ""}</span></button>`;
+  }).join("") : '<p class="muted">No matching commands.</p>';
 }
 function runCommand(id) {
   let command = [...COMMANDS, ...quickSettingCommands()].find(c => c[0] === id);
