@@ -792,3 +792,13 @@ body.focus-mode .reader-content{max-width:850px}
  #reader{touch-action:pan-y;overscroll-behavior-x:contain}
 }
 .reader-restart{position:sticky;top:10px;z-index:5;display:block;width:max-content;margin:0 12px 0 auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;box-shadow:0 2px 8px #0003}.reader-restart:hover{border-color:var(--accent);color:var(--accent)}.feed-mark,.card-mark{position:relative;width:16px;height:16px;flex:none;display:inline-block}.feed-mark .feed-initials,.card-mark .card-initials{position:absolute;inset:0}.feed-mark .feed-favicon,.card-mark .card-favicon{position:absolute;inset:0}.feed-initials{width:16px;height:16px;border-radius:50%;flex:none;display:inline-grid;place-items:center;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:8px;font-weight:700;line-height:1}.card-initials{width:16px;height:16px;border-radius:50%;flex:none;display:inline-grid;place-items:center;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:8px;font-weight:700;line-height:1}
+/* Additional navigation actions remain available on short screens by
+   scrolling the rail rather than hiding actions behind a menu. */
+.side-rail{overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+.rail-action-buttons{display:flex;flex-direction:column;align-items:stretch;gap:2px;flex:none}
+.rail-action-buttons .rail-btn{flex:none}
+.list-view-switch{display:flex;gap:6px;margin-top:8px}
+.list-view-switch button{padding:5px 10px;font-size:11px}
+.list-view-switch button[aria-current="true"]{color:var(--accent);border-color:var(--accent);background:var(--accentbg)}
+#settingsDialog .toolbar-order-list{display:grid;gap:4px}
+@media(max-width:820px){.list-view-switch{margin-top:7px}}
