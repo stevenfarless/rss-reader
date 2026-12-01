@@ -9,6 +9,20 @@ function normalizeFeedUrl(raw) {
   if (u.protocol === "http:") u.protocol = "https:";
   return u.href;
 }
+/* A feed address the reader can actually fetch (#365): an http(s)
+   URL with a real hostname. normalizeFeedUrl alone accepts anything
+   URL-parseable — "not a url" becomes https://not%20a%20url/ and an
+   ftp: address stays ftp: — so the OPML preview uses this to decide
+   whether an address counts as available. */
+function isLoadableFeedUrl(raw) {
+  let u;
+  try { u = new URL(normalizeFeedUrl(raw)); } catch { return false; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return false;
+  const host = u.hostname;
+  if (!host) return false;
+  if (host === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(host)) return true;
+  return host.includes(".");
+}
 function sameFeedUrl(a, b) {
   try {
     const na = new URL(a), nb = new URL(b);
@@ -560,5 +574,5 @@ function isInactiveFeed(feed, now = Date.now(), days = 90) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue, detectLanguage, languageName, LANG_NAMES, goalProgress, articleSyncKey };
+  module.exports = { normalizeFeedUrl, isLoadableFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS, findShortcutForAction, isShortcutCoachPointerEvent, isInactiveFeed, classifyError, contentHash, resolveReadingPosition, emptyStateFor, initialsFor, VIA_LABELS, viaLabel, formatAttempted, backupReminderDue, detectLanguage, languageName, LANG_NAMES, goalProgress, articleSyncKey };
 }

@@ -2982,8 +2982,8 @@ const FIREBASE_STUB = () => {
     get currentUser() { return user; },
     onAuthStateChanged(cb) { listeners.push(cb); cb(user); return () => {}; },
     signInWithPopup() { fire(makeUser("u1", "test@example.com", "google.com")); return Promise.resolve({ user }); },
-    signInWithEmailAndPassword(email, password) { fire(makeUser("u2", email, "password")); user._password = password; return Promise.resolve({ user }); },
-    createUserWithEmailAndPassword(email) { fire(makeUser("u3", email, "password")); return Promise.resolve({ user }); },
+    signInWithEmailAndPassword(email, password) { calls.push({ method: "signInWithEmailAndPassword", email }); fire(makeUser("u2", email, "password")); user._password = password; return Promise.resolve({ user }); },
+    createUserWithEmailAndPassword(email) { calls.push({ method: "createUserWithEmailAndPassword", email }); fire(makeUser("u3", email, "password")); return Promise.resolve({ user }); },
     signOut() { fire(null); return Promise.resolve(); },
     sendPasswordResetEmail: async (email) => { calls.push({ method: "sendPasswordResetEmail", email }); },
     checkActionCode: async (code) => { calls.push({ method: "checkActionCode", code }); return { data: { email: "new@example.com", previousEmail: user ? user.email : null } }; },
@@ -3100,29 +3100,21 @@ test("Account: change email re-authenticates, updates, and sends verification", 
   await expect(page.locator("#changeEmailError")).toHaveText("");
   const calls = await page.evaluate(() => window.__authCalls);
   expect(calls).toContainEqual(expect.objectContaining({ method: "reauthenticateWithCredential", password: "correct-password" }));
-  expect(calls).toContainEqual(expect.objectContaining({ method: "verifyBeforeUpdateEmail", email: "new@example.com", settings: expect.objectContaining({ handleCodeInApp: true }) }));
+  expect(calls).toContainEqual(expect.objectContaining({ method: "verifyBeforeUpdateEmail", email: "new@example.com", settings: expect.objectContaining({ handleCodeInApp: false, url: expect.stringContaining("emailChanged=1&email=new%40example.com") }) }));
   expect(calls).not.toContainEqual(expect.objectContaining({ method: "updateEmail" }));
 });
 
-test("Account: email-action link shows a confirm dialog and only applies the code on Confirm", async ({ page }) => {
+test("Account: returning from the email-change link signs in with the new address", async ({ page }) => {
   await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
-  await page.goto("/?mode=verifyAndChangeEmail&oobCode=code123");
-  // The dialog names the new address from checkActionCode.
-  await expect(page.locator("#verifyEmailDialog")).toBeVisible();
-  await expect(page.locator("#verifyEmailText")).toContainText("new@example.com");
-  // The code is NOT redeemed on page load: a mail scanner that merely
-  // fetches the link must not be able to use the single-use code up.
-  let calls = await page.evaluate(() => window.__authCalls);
-  expect(calls).toContainEqual(expect.objectContaining({ method: "checkActionCode", code: "code123" }));
-  expect(calls).not.toContainEqual(expect.objectContaining({ method: "applyActionCode" }));
-  // Confirming applies the code, closes the dialog, and clears the URL.
-  await page.locator("#verifyEmailConfirm").click();
-  await expect(page.locator("#verifyEmailDialog")).toBeHidden();
-  await expect(page.locator("#toast")).toContainText("Your email is now new@example.com.");
-  calls = await page.evaluate(() => window.__authCalls);
-  expect(calls).toContainEqual(expect.objectContaining({ method: "applyActionCode", code: "code123" }));
-  expect(page.url()).not.toContain("oobCode");
+  await page.goto("/?emailChanged=1&email=new%40example.com");
+  // The app says the email changed, prefills the sign-in form with the
+  // new address, and takes the params out of the URL.
+  await expect(page.locator("#toast")).toContainText("Your email is now new@example.com. Please sign in with it.");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await expect(page.locator("#authEmail")).toHaveValue("new@example.com");
+  expect(page.url()).not.toContain("emailChanged");
 });
 
 test("Account: change password re-authenticates and updates", async ({ page }) => {
@@ -3226,6 +3218,123 @@ test("Account: change email dialog fits a phone screen", async ({ browser }) => 
   const cancelBox = await page.locator("#changeEmailCancel").boundingBox();
   expect(saveBox.y).toBeGreaterThan(cancelBox.y);
   await context.close();
+});
+
+test("Account: Enter in the sign-in dialog signs in instead of closing it (#357)", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("correct-password");
+  await page.locator("#authPassword").press("Enter");
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  await expect(page.locator("#authDialog")).toBeHidden();
+});
+
+test("Account: double-clicking Sign in fires only one sign-in request (#358)", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("correct-password");
+  await page.evaluate(() => { document.querySelector("#authSignIn").click(); document.querySelector("#authSignIn").click(); });
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  const calls = await page.evaluate(() => window.__authCalls);
+  expect(calls.filter(c => c.method === "signInWithEmailAndPassword").length).toBe(1);
+});
+
+test("Account: deleting re-authenticates first, so a stale sign-in cannot half-delete (#360)", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("correct-password");
+  await page.locator("#authSignIn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  await page.evaluate(() => window.__cloud.set("users/u2/feeds/feed-x", { id: "feed-x", url: "https://example.com/x.xml", title: "X" }));
+  // Arm, then confirm: the delete dialog asks for the current password.
+  await page.locator("#authDeleteBtn").click();
+  await expect(page.locator("#authDeleteBtn")).toHaveText("Sure? This deletes your cloud data.");
+  await page.locator("#authDeleteBtn").click();
+  await expect(page.locator("#deleteAccountDialog")).toBeVisible();
+  await expect(page.locator("#deleteAccountPasswordWrap")).toBeVisible();
+  // A wrong password is refused and nothing is deleted.
+  await page.locator("#deleteAccountPassword").fill("wrong-password");
+  await page.locator("#deleteAccountConfirm").click();
+  await expect(page.locator("#deleteAccountError")).toContainText("incorrect");
+  await expect(page.locator("#deleteAccountDialog")).toBeVisible();
+  expect(await page.evaluate(() => window.__cloud.get("users/u2/feeds/feed-x"))).not.toBeNull();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  // The right password deletes the cloud data and the account.
+  await page.locator("#deleteAccountPassword").fill("correct-password");
+  await page.locator("#deleteAccountConfirm").click();
+  await expect(page.locator("#deleteAccountDialog")).toBeHidden();
+  await expect(page.locator("#authStatus")).toContainText("Not signed in.");
+  await expect(page.locator("#toast")).toContainText("Your account and cloud data were deleted.");
+  expect(await page.evaluate(() => window.__cloud.get("users/u2/feeds/feed-x"))).toBeNull();
+});
+
+test("Account: the Delete button does not stay armed across sign-out and sign-in (#362)", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("correct-password");
+  await page.locator("#authSignIn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  // Arm the button, then sign out and back in.
+  await page.locator("#authDeleteBtn").click();
+  await expect(page.locator("#authDeleteBtn")).toHaveText("Sure? This deletes your cloud data.");
+  await page.locator("#settingsDialog").evaluate(el => el.close());
+  await page.locator("#railSignIn").click();
+  await expect(page.locator("#signOutDialog")).toBeVisible();
+  await page.locator("#signOutConfirm").click();
+  await expect(page.locator("#authStatus")).toContainText("Not signed in.");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("correct-password");
+  await page.locator("#authSignIn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  // The button is disarmed: one click arms it instead of deleting.
+  await expect(page.locator("#authDeleteBtn")).toHaveText("Delete account & cloud data");
+  await page.locator("#authDeleteBtn").click();
+  await expect(page.locator("#authDeleteBtn")).toHaveText("Sure? This deletes your cloud data.");
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+});
+
+test("Account: forgot password closes the sign-in dialog on success (#364)", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authForgotBtn").click();
+  await expect(page.locator("#authDialog")).toBeHidden();
+  await expect(page.locator("#toast")).toContainText("Password reset email sent to reader@example.com");
+});
+
+test("OPML preview counts unloadable addresses as invalid, not available (#365)", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#opmlFile").setInputFiles({
+    name: "mixed.opml",
+    mimeType: "text/xml",
+    buffer: Buffer.from('<?xml version="1.0"?><opml version="2.0"><body><outline text="Good" type="rss" xmlUrl="https://good.example/feed.xml"/><outline text="Not a URL" type="rss" xmlUrl="not a url"/><outline text="FTP" type="rss" xmlUrl="ftp://example.com/feed.xml"/></body></opml>')
+  });
+  await expect(page.locator("#opmlPreviewDialog")).toBeVisible();
+  await expect(page.locator("#opmlPreviewSummary")).toContainText("1 available feed");
+  await expect(page.locator("#opmlPreviewSummary")).toContainText("2 invalid URLs");
+  await page.locator("#opmlPreviewCancel").click();
 });
 
 test("Sync: sign-in offers migration, upload sends feeds to the cloud, remote feed is pulled in", async ({ page }) => {
@@ -3642,11 +3751,15 @@ test("Sync: a duplicate feed URL is not added twice; deleting the account clears
   await page.waitForTimeout(500);
   const feedCount = await page.evaluate(() => JSON.parse(localStorage.getItem("rss-reader.feeds.v1") || "[]").length);
   expect(feedCount).toBe(1);
-  // Delete the account (two-step confirm) and confirm the cloud is empty.
+  // Delete the account (arm, confirm, re-auth in the dialog) and
+  // confirm the cloud is empty.
   await expect(page.locator("#authDeleteBtn")).toBeVisible();
   await page.locator("#authDeleteBtn").click();
   await expect(page.locator("#authDeleteBtn")).toContainText("Sure?");
   await page.locator("#authDeleteBtn").click();
+  await expect(page.locator("#deleteAccountDialog")).toBeVisible();
+  await expect(page.locator("#deleteAccountGoogleNote")).toBeVisible();
+  await page.locator("#deleteAccountConfirm").click();
   await expect.poll(() => page.evaluate(() => window.__cloud.docs("users/u1/feeds").length)).toBe(0);
   await expect(page.locator("#authStatus")).toContainText("Not signed in.");
 });
