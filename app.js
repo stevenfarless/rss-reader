@@ -2147,7 +2147,9 @@ function renderNav() {
   setRailCount("#queueCount", state.items.filter(x => x.queued).length);
   setRailCount("#podcastsCount", state.items.filter(x => isPodcastItem(x) && !x.read && !isSnoozed(x)).length);
 
-  $$(".nav, .rail-btn[data-view]").forEach(b => {
+  const unreadOnlyToggle = $("#unreadOnlyToggle");
+  if (unreadOnlyToggle) unreadOnlyToggle.checked = state.view === "unread";
+  $(".nav, .rail-btn[data-view]").forEach(b => {
     b.classList.toggle("active", b.dataset.view === state.view && state.view !== "feed");
     if (b.dataset.view === state.view && state.view !== "feed") b.setAttribute("aria-current", "true");
     else b.removeAttribute("aria-current");
@@ -6092,6 +6094,7 @@ function bind() {
     else if (e.target.id === "newTag") { e.preventDefault(); createTag(e.target.value); }
     else if (e.target.id === "orgEditInput") { e.preventDefault(); doRename(e.target.value); }
   });
+  $("#unreadOnlyToggle").addEventListener("change", e => goView(e.target.checked ? "unread" : "all"));
   $("#refresh").onclick = refresh;
   // Persistent podcast player (#347): the mini bar, the full player,
   // and the audio element's events. A finished episode is marked read,
