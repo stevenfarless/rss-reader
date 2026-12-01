@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.67";
+const APP_VERSION = "1.10.68";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -4631,6 +4631,7 @@ function previewOPML(file) {
     for (const entry of entries) {
       try {
         const url = normalizeFeedUrl(entry.url);
+        if (!isLoadableFeedUrl(entry.url)) throw new Error("not a loadable feed address");
         if (seen.has(url) || state.feeds.some(feed => sameFeedUrl(feed.url, url))) {
           duplicates.push((entry.path.length ? entry.path.join(" / ") + " / " : "") + entry.title + " — " + url);
         }
@@ -4647,6 +4648,7 @@ function previewOPML(file) {
     for (const entry of entries) {
       try {
         const url = normalizeFeedUrl(entry.url);
+        if (!isLoadableFeedUrl(entry.url)) throw new Error("not a loadable feed address");
         normalizedByEntry.set(entry, url);
         if (seenUrls.has(url) || state.feeds.some(feed => sameFeedUrl(feed.url, url))) duplicateEntries.add(entry);
         seenUrls.add(url);
@@ -6304,10 +6306,6 @@ function bind() {
   $("#changeEmailCancel").onclick = () => $("#changeEmailDialog").close();
   $("#changeEmailClose").onclick = () => $("#changeEmailDialog").close();
   $("#changeEmailSave").onclick = changeEmail;
-  $("#verifyEmailConfirm").onclick = confirmEmailAction;
-  $("#verifyEmailCancel").onclick = () => $("#verifyEmailDialog").close();
-  $("#verifyEmailClose").onclick = () => $("#verifyEmailDialog").close();
-  $("#verifyEmailDialog").addEventListener("close", () => { pendingEmailAction = null; });
   $("#changePasswordCancel").onclick = () => $("#changePasswordDialog").close();
   $("#changePasswordClose").onclick = () => $("#changePasswordDialog").close();
   $("#changePasswordSave").onclick = changePassword;
@@ -6329,24 +6327,41 @@ function bind() {
     if (b.dataset.armed === "1") {
       b.dataset.armed = "";
       b.textContent = "Delete account & cloud data";
-      deleteCloudAccount();
+      showDeleteAccountDialog();
     } else {
       b.dataset.armed = "1";
       b.textContent = "Sure? This deletes your cloud data.";
       setTimeout(() => { if (b.dataset.armed === "1") { b.dataset.armed = ""; b.textContent = "Delete account & cloud data"; } }, 5000);
     }
   };
+  $("#deleteAccountCancel").onclick = () => $("#deleteAccountDialog").close();
+  $("#deleteAccountClose").onclick = () => $("#deleteAccountDialog").close();
+  $("#deleteAccountConfirm").onclick = confirmDeleteAccount;
   $("#authCancel").onclick = () => $("#authDialog").close();
-  $("#authSignIn").onclick = async () => {
+  $("#authClose").onclick = () => $("#authDialog").close();
+  // Sign in runs through the form's submit event (#357): Sign in is
+  // the form's submit button, so both Enter and clicking it submit.
+  // The handler prevents the dialog-method default (which would close
+  // the dialog without signing in) and signs in, closing only on success.
+  // Sign in / Create stay disabled while the request runs (#358), so a
+  // double-click cannot fire duplicate requests.
+  $("#authForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
     const email = $("#authEmail").value.trim(), password = $("#authPassword").value;
     if (!email || !password) { $("#authError").textContent = "Enter your email and password."; return; }
-    if (await signInWithEmail(email, password)) $("#authDialog").close();
-  };
+    const signInBtn = $("#authSignIn"), createBtn = $("#authCreate");
+    signInBtn.disabled = true; createBtn.disabled = true;
+    try { if (await signInWithEmail(email, password)) $("#authDialog").close(); }
+    finally { signInBtn.disabled = false; createBtn.disabled = false; }
+  });
   $("#authCreate").onclick = async () => {
     const email = $("#authEmail").value.trim(), password = $("#authPassword").value;
     if (!email || !password) { $("#authError").textContent = "Enter your email and password."; return; }
     if (password.length < 6) { $("#authError").textContent = "Use a password of at least 6 characters."; return; }
-    if (await createAccountWithEmail(email, password)) $("#authDialog").close();
+    const signInBtn = $("#authSignIn"), createBtn = $("#authCreate");
+    signInBtn.disabled = true; createBtn.disabled = true;
+    try { if (await createAccountWithEmail(email, password)) $("#authDialog").close(); }
+    finally { signInBtn.disabled = false; createBtn.disabled = false; }
   };
   $("#backupFile").onchange = e => { if (e.target.files[0]) importCompleteBackup(e.target.files[0]); e.target.value = ""; };
   $("#exportAnnotationsJSON").onclick = () => exportAnnotations("json"); $("#exportAnnotationsMarkdown").onclick = () => exportAnnotations("markdown");
@@ -6692,6 +6707,7 @@ function updateAuthUI() {
   if (googleBtn) googleBtn.disabled = false;
   if (emailBtn) emailBtn.disabled = false;
   const delBtn = $("#authDeleteBtn");
+  if (delBtn) { delBtn.dataset.armed = ""; delBtn.textContent = "Delete account & cloud data"; }
   const railBtn = $("#railSignIn"),
     railLabel = railBtn ? railBtn.querySelector(".rail-signin-label") : null,
     railAvatar = railBtn ? railBtn.querySelector(".rail-avatar") : null;
@@ -6774,6 +6790,21 @@ async function reauthWithPassword(password) {
 async function reauthWithGoogle() {
   await fbUser.reauthenticateWithPopup(new window.firebase.auth.GoogleAuthProvider());
 }
+// Re-auth failures (#359): only a wrong password means "incorrect".
+// Anything else (network, too many attempts, ...) is named honestly,
+// and a raw engine error is never passed through to the user (#363).
+function reauthPasswordErrorMessage(e) {
+  if (e && (e.code === "auth/wrong-password" || e.code === "auth/invalid-credential")) return "Your current password is incorrect.";
+  if (e && e.code === "auth/network-request-failed") return "Could not reach the account service. Check your connection and try again.";
+  if (e && e.code === "auth/too-many-requests") return "Too many attempts. Please wait a while and try again.";
+  if (e && e.code === "auth/user-disabled") return "This account has been disabled.";
+  return "Could not confirm your password. Please try again.";
+}
+function reauthGoogleErrorMessage(e) {
+  if (e && (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request")) return "Google sign-in was cancelled.";
+  if (e && e.code === "auth/network-request-failed") return "Could not reach the account service. Check your connection and try again.";
+  return "Google sign-in failed. Please try again.";
+}
 function showChangeEmailDialog() {
   const d = $("#changeEmailDialog");
   if (!d || !fbUser) return;
@@ -6791,6 +6822,7 @@ function showChangeEmailDialog() {
 async function changeEmail() {
   const err = $("#changeEmailError"), newEmail = $("#changeEmailNew").value.trim();
   err.textContent = "";
+  if (!fbUser) { $("#changeEmailDialog").close(); toast("You are signed out. Sign in again to change your email."); return; }
   if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) { err.textContent = "Enter a valid email address."; return; }
   if (fbUser.email && newEmail.toLowerCase() === fbUser.email.toLowerCase()) { err.textContent = "That is already your email address."; return; }
   const save = $("#changeEmailSave");
@@ -6800,32 +6832,35 @@ async function changeEmail() {
       const password = $("#changeEmailPassword").value;
       if (!password) { err.textContent = "Enter your current password."; return; }
       try { await reauthWithPassword(password); }
-      catch (e) { err.textContent = "Your current password is incorrect."; return; }
+      catch (e) { err.textContent = reauthPasswordErrorMessage(e); return; }
     } else {
       try { await reauthWithGoogle(); }
-      catch (e) { err.textContent = "Google sign-in was cancelled or failed."; return; }
+      catch (e) { err.textContent = reauthGoogleErrorMessage(e); return; }
     }
     // verifyBeforeUpdateEmail sends the verification link to the new
-    // address; Firebase updates the email when the user clicks it. A direct
-    // updateEmail is rejected when the address needs verification
-    // (auth/operation-not-allowed), so the email stays on the old address
-    // until the link is clicked. handleCodeInApp sends the user back to
-    // this app instead of Firebase's handler page, and the app only
-    // redeems the code after the user taps Confirm — so a mail scanner
-    // that merely fetches the link cannot use the single-use code up.
+    // address. A direct updateEmail is rejected when the address needs
+    // verification (auth/operation-not-allowed), so the email stays on
+    // the old address until the link is clicked. Firebase's handler
+    // applies the code itself when the link is opened (#369):
+    // handleCodeInApp cannot route a verifyAndChangeEmail code to this
+    // app, and the custom action URL is blocked for this project. So
+    // the link changes the email on Firebase's page and signs the user
+    // out; the continue URL below brings them back here, where the app
+    // tells them to sign in with the new address.
     await fbUser.verifyBeforeUpdateEmail(newEmail, {
-      url: location.href.split("?")[0],
-      handleCodeInApp: true,
+      url: location.href.split("?")[0] + "?emailChanged=1&email=" + encodeURIComponent(newEmail),
+      handleCodeInApp: false,
     });
     $("#changeEmailDialog").close();
     updateAuthUI();
-    toast("A verification email was sent to " + newEmail + ". Open the link in it to confirm the change.");
+    toast("A verification email was sent to " + newEmail + ". Clicking the link changes your email and signs you out; then sign in with the new address.");
   } catch (e) {
     if (e && e.code === "auth/email-already-in-use") err.textContent = "That email is already used by another account.";
     else if (e && e.code === "auth/invalid-email") err.textContent = "That email address is not valid.";
     else if (e && e.code === "auth/requires-recent-login") err.textContent = "Please sign in again, then try changing your email.";
     else if (e && e.code === "auth/unauthorized-continue-uri") err.textContent = "This app's address is not approved for email links yet. Please try again later.";
-    else err.textContent = e && e.message ? e.message : "Could not change your email.";
+    else if (!fbUser) { $("#changeEmailDialog").close(); toast("You were signed out. Sign in again to change your email."); }
+    else err.textContent = "Could not change your email. Please try again.";
   } finally {
     save.disabled = false;
   }
@@ -6846,6 +6881,7 @@ async function changePassword() {
     next = $("#changePasswordNew").value,
     confirm = $("#changePasswordConfirm").value;
   err.textContent = "";
+  if (!fbUser) { $("#changePasswordDialog").close(); toast("You are signed out. Sign in again to change your password."); return; }
   if (!current) { err.textContent = "Enter your current password."; return; }
   if (!next || next.length < 6) { err.textContent = "Use a new password of at least 6 characters."; return; }
   if (next !== confirm) { err.textContent = "The new passwords do not match."; return; }
@@ -6854,97 +6890,84 @@ async function changePassword() {
   save.disabled = true;
   try {
     try { await reauthWithPassword(current); }
-    catch (e) { err.textContent = "Your current password is incorrect."; return; }
+    catch (e) { err.textContent = reauthPasswordErrorMessage(e); return; }
     await fbUser.updatePassword(next);
     $("#changePasswordDialog").close();
     toast("Password changed.");
   } catch (e) {
     if (e && e.code === "auth/weak-password") err.textContent = "Choose a stronger password (at least 6 characters).";
     else if (e && e.code === "auth/requires-recent-login") err.textContent = "Please sign in again, then try changing your password.";
-    else err.textContent = e && e.message ? e.message : "Could not change your password.";
+    else if (!fbUser) { $("#changePasswordDialog").close(); toast("You were signed out. Sign in again to change your password."); }
+    else err.textContent = "Could not change your password. Please try again.";
   } finally {
     save.disabled = false;
   }
 }
 
-// Email-action links (verifyAndChangeEmail / verifyEmail). When the user
-// clicks the link in a Firebase email, handleCodeInApp brings them back to
-// this app with ?mode=...&oobCode=... instead of Firebase's handler page.
-// The code is single-use, so the app must NOT redeem it on page load: a
-// mail scanner that merely fetches the link would use it up. Instead the
-// dialog below names the address and waits for the user to tap Confirm.
-let pendingEmailAction = null;
-async function handleEmailActionLink() {
+// Email-change return (#369). Firebase's handler applies the
+// verifyAndChangeEmail code itself when the link is opened, then offers
+// a Continue button back here. The continue URL carries
+// ?emailChanged=1&email=<new>, so the app tells the user to sign in
+// with the new address and prefills the sign-in form.
+function handleEmailChangedReturn() {
   let params;
   try { params = new URLSearchParams(location.search); } catch (e) { return; }
-  const mode = params.get("mode"), code = params.get("oobCode");
-  if (!mode || !code) return;
-  if (mode !== "verifyAndChangeEmail" && mode !== "verifyEmail") return;
-  if (!firebaseReady()) return;
-  const d = $("#verifyEmailDialog");
-  if (!d) return;
-  // Look up what the code does (does not consume it) so the dialog can
-  // name the new address. If the lookup fails, the dialog still opens
-  // with generic text; applyActionCode is the authority on Confirm.
-  let email = "";
-  try {
-    const info = await fbAuth.checkActionCode(code);
-    email = info && info.data ? info.data.email || "" : "";
-  } catch (e) {}
-  pendingEmailAction = { mode, code, email };
-  $("#verifyEmailTitle").textContent = mode === "verifyEmail" ? "Confirm your email address" : "Confirm your new email";
-  $("#verifyEmailText").textContent = email
-    ? (mode === "verifyEmail"
-      ? "Tap Confirm to verify " + email + "."
-      : "Tap Confirm to change your email to " + email + ".")
-    : "Tap Confirm to finish verifying your email.";
-  const err = $("#verifyEmailError");
-  if (err) err.textContent = "";
-  const confirm = $("#verifyEmailConfirm");
-  if (confirm) {
-    confirm.disabled = false;
-    confirm.textContent = mode === "verifyEmail" ? "Confirm email" : "Confirm new email";
-  }
-  d.showModal();
-  // Take the code out of the URL so a reload does not reopen the dialog;
-  // it lives in pendingEmailAction until the user confirms or cancels.
+  if (params.get("emailChanged") !== "1") return;
+  const email = params.get("email") || "";
   try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
-}
-async function confirmEmailAction() {
-  const action = pendingEmailAction;
-  const err = $("#verifyEmailError"), confirm = $("#verifyEmailConfirm");
-  if (!action) { $("#verifyEmailDialog").close(); return; }
-  err.textContent = "";
-  confirm.disabled = true;
-  try {
-    await fbAuth.applyActionCode(action.code);
-    if (fbAuth.currentUser) {
-      try { await fbAuth.currentUser.reload(); } catch (e) {}
-    }
-    pendingEmailAction = null;
-    $("#verifyEmailDialog").close();
-    updateAuthUI();
-    toast(action.mode === "verifyEmail"
-      ? "Your email address is verified."
-      : "Your email is now " + (action.email || "updated") + ".");
-  } catch (e) {
-    if (e && (e.code === "auth/expired-action-code" || e.code === "auth/invalid-action-code")) {
-      err.textContent = "This link has expired or was already used. Request a new one from Settings > Account & sync.";
-    } else {
-      err.textContent = e && e.message ? e.message : "Could not confirm your email.";
-    }
-  } finally {
-    confirm.disabled = false;
-  }
+  const emailInput = $("#authEmail");
+  if (emailInput && email) emailInput.value = email;
+  toast("Your email is now " + (email || "changed") + ". Please sign in with it.");
 }
 async function sendPasswordReset() {
   const email = $("#authEmail").value.trim(), err = $("#authError");
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Enter your email address above first."; return; }
   try {
     await fbAuth.sendPasswordResetEmail(email);
+    $("#authDialog").close();
     toast("Password reset email sent to " + email + ".");
   } catch (e) {
     err.textContent = e && e.message ? e.message : "Could not send the reset email.";
+  }
+}
+/* Delete account (#360): the armed button opens this dialog, which
+   re-authenticates first — with the current password for email/password
+   accounts, with a Google popup for Google accounts. A stale sign-in
+   therefore fails before any cloud document is deleted, so the account
+   can no longer be left alive with its data already wiped. */
+function showDeleteAccountDialog() {
+  const d = $("#deleteAccountDialog");
+  if (!d || !fbUser) return;
+  const pwWrap = $("#deleteAccountPasswordWrap"), googleNote = $("#deleteAccountGoogleNote"),
+    err = $("#deleteAccountError");
+  const hasPassword = authHasPasswordProvider();
+  if (pwWrap) pwWrap.hidden = !hasPassword;
+  if (googleNote) googleNote.hidden = hasPassword;
+  if (err) err.textContent = "";
+  const pw = $("#deleteAccountPassword");
+  if (pw) pw.value = "";
+  d.showModal();
+}
+async function confirmDeleteAccount() {
+  const err = $("#deleteAccountError");
+  err.textContent = "";
+  if (!fbUser) { $("#deleteAccountDialog").close(); toast("You are signed out."); return; }
+  const confirmBtn = $("#deleteAccountConfirm");
+  confirmBtn.disabled = true;
+  try {
+    if (authHasPasswordProvider()) {
+      const password = $("#deleteAccountPassword").value;
+      if (!password) { err.textContent = "Enter your current password."; return; }
+      try { await reauthWithPassword(password); }
+      catch (e) { err.textContent = reauthPasswordErrorMessage(e); return; }
+    } else {
+      try { await reauthWithGoogle(); }
+      catch (e) { err.textContent = reauthGoogleErrorMessage(e); return; }
+    }
+    $("#deleteAccountDialog").close();
+    await deleteCloudAccount();
+  } finally {
+    confirmBtn.disabled = false;
   }
 }
 /* Sign out (#342): confirm first, then remove the local profile from
@@ -7756,7 +7779,7 @@ async function deleteCloudAccount() {
       await fbUser.delete();
     } catch (e) {
       if (e && e.code === "auth/requires-recent-login") {
-        toast("Please sign in again, then delete your account.");
+        toast("Your cloud data was deleted, but your account could not be deleted because your sign-in is too old. Sign in again, then delete your account to finish.");
         setSyncStatus("error");
         return;
       }
@@ -7822,7 +7845,7 @@ async function init() {
   }
   bind();
   initFirebase();
-  handleEmailActionLink();
+  handleEmailChangedReturn();
   applySettings();
   if (opened) {
     try {

@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS,
+const { normalizeFeedUrl, isLoadableFeedUrl, sameFeedUrl, canonicalUrl, dedupeItems, snippet, ruleMatches, cleanSummary, moveFeedInList, namedFolderNames, allFoldersCollapsed, authorIsFeedTitle, normalizeToolbarOrder, nextFeedSort, keyDesc, PRESETS, ACTION_LABELS,
   isInactiveFeed,
   classifyError,
   contentHash,
@@ -16,6 +16,18 @@ test("normalizeFeedUrl adds https to a bare address and upgrades http", () => {
   assert.equal(normalizeFeedUrl("example.com/feed"), "https://example.com/feed");
   assert.equal(normalizeFeedUrl("http://example.com/feed"), "https://example.com/feed");
   assert.equal(normalizeFeedUrl("https://example.com/feed"), "https://example.com/feed");
+});
+
+test("isLoadableFeedUrl requires http(s) and a real hostname (#365)", () => {
+  assert.equal(isLoadableFeedUrl("https://example.com/feed"), true);
+  assert.equal(isLoadableFeedUrl("http://example.com/feed"), true);
+  assert.equal(isLoadableFeedUrl("example.com/feed"), true);
+  assert.equal(isLoadableFeedUrl("https://localhost:8080/feed"), true);
+  assert.equal(isLoadableFeedUrl("https://127.0.0.1/feed"), true);
+  assert.equal(isLoadableFeedUrl("not a url"), false);
+  assert.equal(isLoadableFeedUrl("ftp://example.com/feed"), false);
+  assert.equal(isLoadableFeedUrl("https://example/feed"), false);
+  assert.equal(isLoadableFeedUrl(""), false);
 });
 
 test("sameFeedUrl ignores www and a trailing slash, but not path case", () => {
