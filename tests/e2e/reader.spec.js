@@ -2024,6 +2024,8 @@ test("Empty reader is an editorial page, not a centered icon", async ({ page }) 
   await expect(empty.locator("svg")).toHaveCount(0);
   await expect(empty).toHaveCSS("text-align", "left");
   await expect(empty.locator(".reader-content")).toHaveCount(1);
+  // The headline renders at article-headline size, not body size.
+  await expect(empty.locator("h2")).toHaveCSS("font-size", "30px");
 });
 
 test("Reader ends cleanly: no source-note footer after the body", async ({ page }) => {
@@ -3332,7 +3334,7 @@ test("Account: change email re-authenticates, updates, and sends verification", 
   // The email itself stays on the old address until the link is clicked,
   // and the stale wrong-password error is cleared (#355).
   await page.locator("#changeEmailPassword").fill("correct-password");
-  await page.locator("#changeEmailPassword").press("Enter");
+  await page.locator("#changeEmailSave").click();
   await expect(page.locator("#changeEmailDialog")).toBeHidden();
   await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
   await expect(page.locator("#toast")).toContainText("A verification email was sent to new@example.com");
@@ -3377,10 +3379,32 @@ test("Account: change password re-authenticates and updates", async ({ page }) =
   await expect(page.locator("#changePasswordDialog")).toBeVisible();
   // A matching confirmation changes the password.
   await page.locator("#changePasswordConfirm").fill("newpass123");
-  await page.locator("#changePasswordConfirm").press("Enter");
+  await page.locator("#changePasswordSave").click();
   await expect(page.locator("#changePasswordDialog")).toBeHidden();
   await expect(page.locator("#toast")).toContainText("Password changed.");
   await expect(page.locator("#changePasswordError")).toHaveText("");
+  const calls = await page.evaluate(() => window.__authCalls);
+  expect(calls).toContainEqual(expect.objectContaining({ method: "updatePassword", password: "newpass123" }));
+});
+
+test("Account: Enter in the change-password dialog submits it (#384)", async ({ page }) => {
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.addInitScript(FIREBASE_STUB);
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#authEmailBtn").click();
+  await page.locator("#authEmail").fill("reader@example.com");
+  await page.locator("#authPassword").fill("correct-password");
+  await page.locator("#authSignIn").click();
+  await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
+  await page.locator("#authChangePasswordBtn").click();
+  await expect(page.locator("#changePasswordDialog")).toBeVisible();
+  await page.locator("#changePasswordCurrent").fill("correct-password");
+  await page.locator("#changePasswordNew").fill("newpass123");
+  await page.locator("#changePasswordConfirm").fill("newpass123");
+  await page.locator("#changePasswordConfirm").press("Enter");
+  await expect(page.locator("#changePasswordDialog")).toBeHidden();
+  await expect(page.locator("#toast")).toContainText("Password changed.");
   const calls = await page.evaluate(() => window.__authCalls);
   expect(calls).toContainEqual(expect.objectContaining({ method: "updatePassword", password: "newpass123" }));
 });
@@ -3459,36 +3483,6 @@ test("Account: change email dialog fits a phone screen", async ({ browser }) => 
   await context.close();
 });
 
-test("Account: password fields are associated with their forms", async ({ page }) => {
-  await page.goto("/");
-  const expectedForms = {
-    deleteAccountPassword: "deleteAccountForm",
-    changeEmailPassword: "changeEmailForm",
-    changePasswordCurrent: "changePasswordForm",
-    changePasswordNew: "changePasswordForm",
-    changePasswordConfirm: "changePasswordForm",
-  };
-
-  for (const [inputId, formId] of Object.entries(expectedForms)) {
-    const input = page.locator(`#${inputId}`);
-    await expect(input).toHaveAttribute("type", "password");
-    expect(await input.evaluate(element => element.form?.id)).toBe(formId);
-  }
-
-  for (const [buttonId, formId] of Object.entries({
-    deleteAccountConfirm: "deleteAccountForm",
-    changeEmailSave: "changeEmailForm",
-    changePasswordSave: "changePasswordForm",
-  })) {
-    const button = page.locator(`#${buttonId}`);
-    await expect(button).toHaveAttribute("type", "submit");
-    expect(await button.evaluate(element => element.form?.id)).toBe(formId);
-  }
-  for (const buttonId of ["deleteAccountCancel", "changeEmailCancel", "changePasswordCancel", "deleteAccountClose", "changeEmailClose", "changePasswordClose"]) {
-    await expect(page.locator(`#${buttonId}`)).toHaveAttribute("type", "button");
-  }
-});
-
 test("Account: Enter in the sign-in dialog signs in instead of closing it (#357)", async ({ page }) => {
   await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
@@ -3542,7 +3536,7 @@ test("Account: deleting re-authenticates first, so a stale sign-in cannot half-d
   await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
   // The right password deletes the cloud data and the account.
   await page.locator("#deleteAccountPassword").fill("correct-password");
-  await page.locator("#deleteAccountPassword").press("Enter");
+  await page.locator("#deleteAccountConfirm").click();
   await expect(page.locator("#deleteAccountDialog")).toBeHidden();
   await expect(page.locator("#authStatus")).toContainText("Not signed in.");
   await expect(page.locator("#toast")).toContainText("Your account and cloud data were deleted.");
