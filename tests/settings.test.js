@@ -55,6 +55,19 @@ test("theme select offers the mode, and the previews offer the sets", () => {
   assert.ok(settingsDialog.includes('aria-label="Theme set"'), "previews are the set picker");
 });
 
+test("settings dialog has no eyebrow and sentence-case section headings", () => {
+  assert.ok(!settingsDialog.includes('class="eyebrow"'), "the PREFERENCES eyebrow is gone");
+  assert.ok(!settingsDialog.includes("PREFERENCES"), "no all-caps eyebrow text remains");
+  for (const heading of [
+    '<h3 class="settings-group" id="settingsReadingTitle">Reading</h3>',
+    '<h3 class="settings-group" id="settingsFeedsTitle">Feeds</h3>',
+    '<h3 class="settings-group" id="settingsAccountTitle">Account &amp; sync</h3>',
+    '<h3 class="settings-group" id="settingsDataTitle">Data</h3>',
+  ]) {
+    assert.ok(settingsDialog.includes(heading), `${heading} is present and sentence case`);
+  }
+});
+
 test("PWA installation guidance is inserted in the Data section", () => {
   assert.match(installScript, /#settingsDialog \.settings-section\[data-settings-section='data'\]/);
   assert.match(installScript, /applicationHeading\.after\(button\)/);

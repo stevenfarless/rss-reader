@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.70";
+const APP_VERSION = "1.10.71";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -2120,7 +2120,7 @@ function renderNav() {
   const groups = {};
   for (const f of navFeeds) (groups[f.group || ""] ||= []).push(f);
   const groupNames = Object.keys(groups).sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b)));
-  // The collapse/expand-all toggle at the YOUR FEEDS heading (#187):
+  // The collapse/expand-all toggle at the Your feeds heading (#187):
   // hidden with no named folders; otherwise it offers the opposite of
   // the current state (collapse all unless every folder is collapsed).
   const allBtn = $("#toggleAllFolders");
@@ -3749,7 +3749,7 @@ function render() {
   // here so the reader and the rule editor always offer current tags.
   const tl = $("#tagList");
   if (tl) tl.innerHTML = state.tags.map(t => `<option value="${esc(t)}">`).join("");
-  if (!state.selected) $("#reader").innerHTML = '<div class="reader-empty">' + icon("rss", "big") + '<h2>Nothing open yet</h2><p>Pick an article from the list to read it here.</p><small>Tip: press ? any time to see keyboard shortcuts.</small></div>';
+  if (!state.selected) $("#reader").innerHTML = '<div class="reader-empty"><div class="reader-content"><h2>Nothing open yet</h2><p>Pick an article from the list to read it here.</p><small>Tip: press ? any time to see keyboard shortcuts.</small></div></div>';
   saveAppSession();
 }
 
@@ -5802,7 +5802,7 @@ function bind() {
       renderNav();
       return;
     }
-    // Collapse/expand all folders from the YOUR FEEDS heading (#187).
+    // Collapse/expand all folders from the Your feeds heading (#187).
     const allFoldersBtn = e.target.closest("[data-toggle-all-folders]");
     if (allFoldersBtn) {
       const named = namedFolderNames(state.feeds);

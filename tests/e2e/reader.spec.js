@@ -1996,6 +1996,36 @@ test("Rail theme toggle flips the mode between Light and Dark", async ({ page })
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
+test("UI uses the system font and sentence-case labels", async ({ page }) => {
+  await page.goto("/");
+  // The UI face is the system stack, not the Inter webfont.
+  const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  expect(family).toContain("system-ui");
+  expect(family).not.toContain("Inter");
+  // Sidebar section labels are sentence case.
+  await expect(page.locator("#feedsSection summary span").first()).toHaveText("Your feeds");
+  await expect(page.locator("#tagsHead .side-label")).toHaveText("Tags");
+  await expect(page.locator("#savedSearchesHead .side-label")).toHaveText("Saved searches");
+  // Settings section headings are sentence case, not uppercased by CSS.
+  await page.locator("#settings").click();
+  const heading = page.locator("#settingsReadingTitle");
+  await expect(heading).toHaveText("Reading");
+  await expect(heading).toHaveCSS("text-transform", "none");
+  await expect(heading).toHaveCSS("font-size", "15px");
+  // The settings dialog has no eyebrow at all.
+  await expect(page.locator("#settingsDialog .eyebrow")).toHaveCount(0);
+});
+
+test("Empty reader is an editorial page, not a centered icon", async ({ page }) => {
+  await page.goto("/");
+  const empty = page.locator(".reader-empty");
+  await expect(empty.locator("h2")).toHaveText("Nothing open yet");
+  // No icon, and the text sits left-aligned in the reading column.
+  await expect(empty.locator("svg")).toHaveCount(0);
+  await expect(empty).toHaveCSS("text-align", "left");
+  await expect(empty.locator(".reader-content")).toHaveCount(1);
+});
+
 test("Reader ends cleanly: no source-note footer after the body", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
