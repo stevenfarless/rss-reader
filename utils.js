@@ -222,7 +222,7 @@ const ACTION_LABELS = {
   markUnreadSkip: "Mark as unread and move to next",
   save: "Save / unsave article", tag: "Add a tag to the open article", fullArticle: "Toggle full article / feed excerpt",
   share: "Share article", addFeed: "Add a feed", refresh: "Refresh all feeds", search: "Search articles",
-  help: "Show this help", closeReader: "Back to the article list", sidebarToggle: "Show / hide the sidebar",
+  help: "Show this help", closeReader: "Back to the article list", sidebarToggle: "Show / hide the sidebar", focusMode: "Toggle focus reading mode",
   textBigger: "Larger article text", textSmaller: "Smaller article text", textReset: "Reset article text size",
   unreadView: "Show unread only", allView: "Show all articles", folderToggle: "Expand / collapse the folder",
   nextFeed: "Next feed", prevFeed: "Previous feed", parentFolder: "Select the parent folder",
@@ -240,7 +240,7 @@ const ACTION_LABELS = {
 const PRESET_SPINE = {
   "o": "openSelected", "Enter": "openSelected", "v": "openOriginal", "m": "toggleRead",
   "s": "save", "t": "tag", "w": "fullArticle", "r": "refresh", "/": "search",
-  "Shift+/": "help", "h": "help", "Esc": "closeReader",
+  "Shift+/": "help", "h": "help", "Esc": "closeReader", "Ctrl+Shift+f": "focusMode",
   "g a": "goAll", "g u": "goUnread", "g s": "goSaved", "g z": "goSnoozed", "g h": "goHighlights",
   "g g": "firstArticle", "Ctrl+m": "markAbove", "Shift+m": "markBelow"
 };
