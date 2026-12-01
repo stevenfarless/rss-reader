@@ -2149,7 +2149,7 @@ function renderNav() {
 
   const unreadOnlyToggle = $("#unreadOnlyToggle");
   if (unreadOnlyToggle) unreadOnlyToggle.checked = state.view === "unread";
-  $(".nav, .rail-btn[data-view]").forEach(b => {
+  $$(".nav, .rail-btn[data-view]").forEach(b => {
     b.classList.toggle("active", b.dataset.view === state.view && state.view !== "feed");
     if (b.dataset.view === state.view && state.view !== "feed") b.setAttribute("aria-current", "true");
     else b.removeAttribute("aria-current");
