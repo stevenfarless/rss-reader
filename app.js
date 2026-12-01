@@ -79,9 +79,32 @@ const plainText = s => decodeHtml(stripTags(s));
 const icon = (name, cls) => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 /* Reader toolbar (#197): icon-only buttons, in an order the user can
    rearrange in Settings (stored in settings.toolbarOrder). */
-const TOOLBAR_KEYS = ["back", "save", "tags", "read", "fulltext", "listen", "note", "share", "snooze", "open", "close"];
+const TOOLBAR_KEYS = ["back", "save", "tags", "read", "fulltext", "listen", "note", "share", "snooze", "open", "close", "focus"];
 const TOOLBAR_DEFAULT = [...TOOLBAR_KEYS];
-const TOOLBAR_LABELS = { back: "Back", save: "Save", tags: "Add tags", read: "Mark read", fulltext: "Full article", listen: "Listen", note: "Add note", share: "Share", snooze: "Snooze", open: "Open original", close: "Close" };
+const TOOLBAR_LABELS = { back: "Back", save: "Save", tags: "Add tags", read: "Mark read", fulltext: "Full article", listen: "Listen", note: "Add note", share: "Share", snooze: "Snooze", open: "Open original", close: "Close", focus: "Focus mode" };
+const RAIL_ACTION_KEYS = ["snoozed", "highlights", "refresh", "commands", "activity", "theme"];
+const RAIL_ACTION_DEFAULT = [...RAIL_ACTION_KEYS];
+const RAIL_ACTION_LABELS = { snoozed: "Snoozed", highlights: "Highlights", refresh: "Refresh feeds", commands: "Commands", activity: "Activity", theme: "Toggle theme" };
+function normalizeRailOrder(order) {
+  const valid = Array.isArray(order) ? order.filter((key, index) => RAIL_ACTION_KEYS.includes(key) && order.indexOf(key) === index) : [];
+  return [...valid, ...RAIL_ACTION_DEFAULT.filter(key => !valid.includes(key))];
+}
+function railActionOrder() { return normalizeRailOrder(state.settings.railActionOrder); }
+function renderRailActionOrder(order = railActionOrder()) {
+  const list = $("#railOrderList");
+  if (!list) return;
+  list.innerHTML = order.map((key, index) => `<div class="toolbar-order-row" data-rail-key="${esc(key)}"><span>${esc(RAIL_ACTION_LABELS[key])}</span><span class="toolbar-order-btns"><button type="button" class="quiet" data-rail-move="${index}:-1" aria-label="Move ${esc(RAIL_ACTION_LABELS[key])} up" ${index===0?"disabled":""}>↑</button><button type="button" class="quiet" data-rail-move="${index}:1" aria-label="Move ${esc(RAIL_ACTION_LABELS[key])} down" ${index===RAIL_ACTION_KEYS.length-1?"disabled":""}>↓</button></span></div>`).join("");
+}
+function railOrderFromDialog() {
+  const items = [...document.querySelectorAll("#railOrderList [data-rail-key]")];
+  return items.length ? items.map(item => item.dataset.railKey) : null;
+}
+function applyRailActionOrder() {
+  const container = $("#railActionButtons");
+  if (!container) return;
+  const nodes = new Map([...container.children].map(node => [node.dataset.railAction, node]));
+  railActionOrder().forEach(key => { const node = nodes.get(key); if (node) container.append(node); });
+}
 function toolbarOrder() {
   return normalizeToolbarOrder(state.settings.toolbarOrder, TOOLBAR_KEYS, TOOLBAR_DEFAULT);
 }
@@ -101,6 +124,7 @@ function toolbarButtonHTML(key, x, ctx) {
     case "snooze": return `<button data-reader="snooze" class="reader-btn" title="Snooze article" aria-label="Snooze article" aria-haspopup="true" aria-expanded="false">${icon("clock")}</button>`;
     case "open": return `<button data-reader="open" class="reader-btn" title="Open original (v)" aria-label="Open original">↗</button>`;
     case "close": return `<button data-reader="close" class="reader-btn" title="Close (u / Esc)" aria-label="Close article">${icon("close")}</button>`;
+    case "focus": return `<button data-reader="focus" class="reader-btn" title="Focus reading mode" aria-label="Focus reading mode" aria-pressed="false">${icon("expand")}</button>`;
     default: return "";
   }
 }
@@ -799,7 +823,8 @@ function readSettingsFromDialog() {
     // The toolbar order comes from the reorder list in the dialog; if
     // the list is not populated (dialog never opened), keep the stored
     // order instead of wiping it.
-    toolbarOrder: toolbarOrderFromDialog() || state.settings.toolbarOrder || [...TOOLBAR_DEFAULT]
+    toolbarOrder: toolbarOrderFromDialog() || state.settings.toolbarOrder || [...TOOLBAR_DEFAULT],
+    railActionOrder: railOrderFromDialog() || normalizeRailOrder(state.settings.railActionOrder)
   };
 }
 function applySettingsFromDialog(runSync) {
@@ -2101,6 +2126,8 @@ function renderNav() {
   updateActivityIndicator();
   const shown = countableItems();
   $("#allCount").textContent = fmtCount(shown.length);
+  const allButton = document.querySelector('.side-rail [data-view="all"]');
+  if (allButton) { allButton.title = "All articles, including read articles"; allButton.setAttribute("aria-label", "All articles, including read articles"); }
   $("#unreadCount").textContent = fmtCount(shown.filter(x => !x.read).length);
   $("#savedCount").textContent = fmtCount(state.items.filter(x => x.saved && !isSnoozed(x)).length);
   $("#snoozedCount").textContent = fmtCount(state.items.filter(isSnoozed).length);
@@ -2349,7 +2376,8 @@ function renderList() {
   // The filter menu button shows the active filter (#175).
   const fb = $("#filterMenuBtn");
   if (fb) fb.querySelector(".disclosure-label").textContent = ({ all: "All", today: "Today", week: "This week" }[state.filter] || "All");
-  const base = state.view === "queue" ? "Articles arranged for your next reading session."
+  const base = state.view === "all" ? "All articles, including those already read."
+    : state.view === "queue" ? "Articles arranged for your next reading session."
     : state.view === "saved" ? "Articles you have kept for later."
     : state.view === "snoozed" ? "Articles waiting to come back."
     : state.view === "unread" ? "Stories you have not read yet."
@@ -2958,6 +2986,7 @@ function renderReader(x) {
   const lang = itemLang(x);
   $("#reader").innerHTML = `${progTop ? barHTML : ""}<div class="reader-content"><div class="reader-top"><button type="button" id="focusExit" class="focus-exit" title="Exit focus reading mode">Exit focus</button><span title="${esc(readerFeedTitle)}" aria-label="${esc(readerFeedTitle)}">${esc(readerFeedTitle)}</span><div class="reader-actions">${toolbarOrder().map(k => toolbarButtonHTML(k, x, {fullLabel, canListen, canFull, hasNote})).join("")}<button type="button" class="reader-btn" data-reader="queue" title="${x.queued ? "Remove from queue" : "Add to reading queue"}" aria-label="${x.queued ? "Remove from reading queue" : "Add to reading queue"}" aria-pressed="${!!x.queued}">${x.queued ? "☷" : "＋"}</button></div></div>${tagsRowHTML}${snoozeMenuHTML(x)}${ttsBarHTML(x)}<h1>${esc(x.title)}</h1><div class="byline">${[x.author ? esc(x.author) : "", esc(d ? fmtDateTime(d) : "No date"), rt, (lang ? "Language: " + esc(languageName(lang)) : "")].filter(Boolean).join(" · ")}</div>${articleNoteHTML(x)}${audioHTML}<div class="reader-body" id="body"></div>${highlightsSectionHTML(x)}</div>${progTop ? "" : barHTML}`;
   setupReaderToolbarOverflow();
+  updateFocusButton();
   const focusExit = $("#focusExit");
   if (focusExit) focusExit.onclick = () => { document.body.classList.remove("focus-mode"); updateFocusButton(); };
   const tagAdd = $("#tagAddBtn");
@@ -4891,6 +4920,7 @@ function showSettings() {
   if (st) st.textContent = updateBannerShown ? "A new version is available. Reload to update." : "";
   refreshSyncCapability();
   renderToolbarOrderList();
+  renderRailActionOrder();
   updateAuthUI();
   $("#settingsDialog").showModal();
 }
@@ -5585,14 +5615,13 @@ function showCommandPalette() {
   $("#commandInput").focus();
 }
 function updateFocusButton() {
-  const button = $("#railFocus");
+  const button = $('#reader [data-reader="focus"]');
   if (!button) return;
   const active = document.body.classList.contains("focus-mode");
-  button.setAttribute("aria-pressed",String(active));
-  const label = button.querySelector("span:last-child");
-  if (label) label.textContent = active ? "Exit focus" : "Focus";
-  else button.textContent = active ? "Exit focus" : "Focus";
+  button.setAttribute("aria-pressed", String(active));
+  button.setAttribute("aria-label", active ? "Exit focus reading mode" : "Focus reading mode");
   button.title = active ? "Exit focus reading mode" : "Focus reading mode";
+  button.innerHTML = icon(active ? "collapse" : "expand");
 }
 function toggleFocusMode() {
   if (!document.body.classList.contains("focus-mode") && !state.selected) {
@@ -5604,12 +5633,11 @@ function toggleFocusMode() {
   updateFocusButton();
 }
 function bindApplicationChrome() {
-  $("#railMore").onclick = (e) => { e.stopPropagation(); toggleRailMoreMenu(); };
-  $("#railCommands").onclick = () => { closeRailMoreMenu(); showCommandPalette(); };
   $("#appSearch").onclick = focusSearch;
-  $("#railRefresh").onclick = () => { closeRailMoreMenu(); refresh(); };
-  $("#railActivity").onclick = () => { closeRailMoreMenu(); showActivityCenter(); };
-  $("#railFocus").onclick = () => { closeRailMoreMenu(); toggleFocusMode(); };
+  $("#railRefresh").onclick = refresh;
+  $("#railCommands").onclick = showCommandPalette;
+  $("#railActivity").onclick = showActivityCenter;
+  applyRailActionOrder();
   document.querySelectorAll("[data-rail-commands]").forEach(button => button.addEventListener("click", showCommandPalette));
   document.querySelectorAll("[data-rail-activity]").forEach(button => button.addEventListener("click", showActivityCenter));
   document.querySelectorAll("[data-rail-focus]").forEach(button => button.addEventListener("click", toggleFocusMode));
@@ -5913,6 +5941,7 @@ function bind() {
       if (ra.dataset.reader === "fulltext") { toggleFullText(x); return; }
       if (ra.dataset.reader === "tags") { tagsExpandedId = tagsExpandedId === x.id ? null : x.id; renderReader(x); if (tagsExpandedId === x.id) { const inp = $("#tagInput"); if (inp) { inp.focus(); inp.select(); } } return; }
       if (ra.dataset.reader === "note") { showArticleNoteDialog(x); return; }
+      if (ra.dataset.reader === "focus") { toggleFocusMode(); return; }
       if (ra.dataset.reader === "close" || ra.dataset.reader === "back") { closeReader(); return; }
     }
     const noteEdit = e.target.closest("[data-note-edit]");
@@ -6143,6 +6172,16 @@ function bind() {
     if (j < 0 || j >= order.length) return;
     [order[idx], order[j]] = [order[j], order[idx]];
     renderToolbarOrderList(order);
+  });
+  $("#railOrderList")?.addEventListener("click", e => {
+    const b = e.target.closest("[data-rail-move]");
+    if (!b || b.disabled) return;
+    const [idx, delta] = b.dataset.railMove.split(":").map(Number);
+    const order = railOrderFromDialog() || railActionOrder();
+    const next = idx + delta;
+    if (next < 0 || next >= order.length) return;
+    [order[idx], order[next]] = [order[next], order[idx]];
+    renderRailActionOrder(order);
   });
   $("#hlDialog").addEventListener("click", e => {
     if (e.target.closest('button[value="cancel"]')) $("#hlDialog").close();
