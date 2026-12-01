@@ -472,6 +472,10 @@ body.vim-navigation-enabled #reader.vim-focused{outline:2px solid var(--accent);
   .feed-row-wrap > .feed-mute { right:52px; }
   .feed-row-wrap > .feed-err { flex:none; }
   .feed-row-wrap > .feed-count { margin-right:0; }
+  .feed-row-wrap:hover > .feed-row,
+  .feed-row-wrap:focus-within > .feed-row {
+    padding-right:112px;
+  }
 }
 
 .feed-row-wrap{position:relative}
