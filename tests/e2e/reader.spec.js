@@ -2340,17 +2340,172 @@ test("feed diagnostics distinguish attempted providers from the one that succeed
   });
   await page.reload();
   // The failed feed shows a "!" button; its dialog names what was tried
-  // and which provider returned usable content. Click it via evaluate:
-  // hovering the row grows the feed button's padding, which can shift
-  // the small "!" button under Playwright's pointer.
+  // and which provider returned usable content. A real mouse click opens
+  // it: the row buttons lay out in flow now (#373), so nothing covers it.
   await expect(page.locator('[data-feed="diag-feed"]')).toBeVisible();
-  await page.evaluate(() => document.querySelector('[data-feed-err="diag-feed"]').click());
+  await page.locator('[data-feed-err="diag-feed"]').click();
   await expect(page.locator("#feedErrorDialog")).toBeVisible();
   await expect(page.locator("#feedErrorText")).toContainText("Attempted: Direct \u2192 rss2json \u2192 AllOrigins");
   await expect(page.locator("#feedErrorText")).toContainText("Retrieved via: rss2json");
   // No URL or request data is shown — only provider names.
   await expect(page.locator("#feedErrorText")).not.toContainText("example.test");
   await expect(page.locator("#feedErrorText")).not.toContainText("https://");
+});
+
+test("Reading statistics button shows the 30-day count, not the click event (#372)", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "stats-article", feedId: "stats-feed", feedTitle: "Stats Feed",
+        title: "Stats article", url: "https://example.test/stats-article",
+        guid: "stats-article", canonical: "https://example.test/stats-article",
+        summary: "x", content: "<p>x</p>", author: "",
+        published: now, image: "", enclosure: "", read: true, readAt: Date.now(),
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "stats-feed", url: "https://example.test/feed.xml", title: "Stats Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "feed", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await page.locator("#settings").click();
+  await page.locator("#openStats").click();
+  await expect(page.locator("#statsDialog")).toBeVisible();
+  await expect(page.locator("#statsBody")).toContainText("1 articles marked read during the last 30 days");
+  await expect(page.locator("#statsBody")).not.toContainText("[object");
+});
+
+test("Opening an article leaves it unread when 'Mark articles read when opening' is off (#374)", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      const store = tx.objectStore("items");
+      for (const n of [1, 2]) {
+        store.put({
+          id: "mro-" + n, feedId: "mro-feed", feedTitle: "MRO Feed",
+          title: "MRO article " + n, url: "https://example.test/mro-" + n,
+          guid: "mro-" + n, canonical: "https://example.test/mro-" + n,
+          summary: "x", content: "<p>x</p>", author: "",
+          published: now, image: "", enclosure: "", read: false, readAt: null,
+          saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+        });
+      }
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "mro-feed", url: "https://example.test/feed.xml", title: "MRO Feed",
+      site: "https://example.test/", added: now, lastAttempt: Date.now(),
+      lastSuccess: Date.now(), error: "", via: "feed", wpRoot: "", group: ""
+    }]));
+    db.close();
+  });
+  await page.reload();
+  await expect(page.locator('[data-item="mro-1"]')).toBeVisible();
+  await page.locator("#settings").click();
+  await page.locator("#markReadOnOpenToggle").uncheck();
+  // Live-apply: unchecking saves at once; Done just closes.
+  await page.locator("#saveSettings").click();
+  await expect(page.locator("#settingsDialog")).not.toBeVisible();
+  await page.locator('[data-item="mro-1"]').click();
+  await expect(page.locator("#reader h1")).toHaveText("MRO article 1");
+  // Still unread: the row keeps its unread styling and the count holds.
+  await expect(page.locator('[data-item="mro-1"]')).toHaveClass(/unread/);
+  await expect(page.locator("#unreadCount")).toHaveText("2");
+});
+
+test("Settings dialog states that changes are saved automatically (#375)", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await expect(page.locator("#settingsDialog")).toContainText("Changes are saved automatically.");
+  await expect(page.locator("#saveSettings")).toHaveText("Done");
+  await page.locator("#settingsDialog .x").click();
+  await expect(page.locator("#settingsDialog")).not.toBeVisible();
+});
+
+test("Add-feed box rejects a mistyped address instead of searching (#376)", async ({ page }) => {
+  await page.route("**/*", route => {
+    const url = route.request().url();
+    if (url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost")) route.continue();
+    else route.abort();
+  });
+  await page.goto("/");
+  await page.locator("#add").click();
+  await expect(page.locator("#feedDialog")).toBeVisible();
+  const input = page.locator("#feedSearchInput");
+  const status = page.locator("#feedSearchStatus");
+  const bad = "That doesn't look like a feed address. Use an https:// address, or search by name or topic.";
+  await input.fill("ftp://example.test/feed.xml");
+  await expect(status).toHaveText(bad);
+  await expect(page.locator("#feedSearchResults")).toBeEmpty();
+  await input.fill("https://");
+  await expect(status).toHaveText(bad);
+  // Plain words are still a directory search, not an error.
+  await input.fill("space news");
+  await expect(status).toContainText("unique feeds found");
+  // Enter on a mistyped address does not search either.
+  await input.fill("ftp://example.test/feed.xml");
+  await input.press("Enter");
+  await expect(status).toHaveText(bad);
+});
+
+test("A failed feed's empty state names the failure; a healthy empty feed does not (#377)", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const now = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "empty-feed", url: "https://example.test/empty.xml", title: "Empty Feed", site: "https://example.test/", added: new Date().toISOString(), lastAttempt: now, lastSuccess: now, error: "", via: "feed", wpRoot: "", group: "" },
+      { id: "failed-feed", url: "https://example.test/failed.xml", title: "Failed Feed", site: "https://example.test/", added: new Date().toISOString(), lastAttempt: now, lastSuccess: now - 3600000, error: "Could not be reached from this browser.", lastError: "Could not be reached from this browser.", lastErrorAt: now, via: "feed", wpRoot: "", group: "" }
+    ]));
+  });
+  await page.reload();
+  await page.locator('[data-feed="failed-feed"]').click();
+  await expect(page.locator(".empty h2")).toHaveText("This feed failed to load.");
+  await expect(page.locator(".empty p")).toContainText("Could not be reached from this browser.");
+  await expect(page.locator("#emptyAction")).toHaveText("Refresh feeds");
+  await page.locator('[data-feed="empty-feed"]').click();
+  await expect(page.locator(".empty h2")).toHaveText("No articles from this feed.");
+});
+
+test("Feed-row buttons do not shift the row on hover (#378)", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const now = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
+      id: "shift-feed", url: "https://example.test/feed.xml", title: "Shift Feed",
+      site: "https://example.test/", added: new Date().toISOString(), lastAttempt: now,
+      lastSuccess: now, error: "", via: "feed", wpRoot: "", group: ""
+    }]));
+  });
+  await page.reload();
+  const row = page.locator('[data-feed="shift-feed"]');
+  await expect(row).toBeVisible();
+  const before = await row.evaluate(el => getComputedStyle(el).paddingRight);
+  await page.locator('.feed-row-wrap:has([data-feed="shift-feed"])').hover();
+  await page.waitForTimeout(300);
+  const after = await row.evaluate(el => getComputedStyle(el).paddingRight);
+  expect(before).toBe(after);
 });
 
 test("OPML import preserves nested folders, url= feeds, and titles", async ({ page }) => {

@@ -289,6 +289,10 @@ test("emptyStateFor distinguishes views and loading/offline/failed states", () =
   assert.equal(emptyStateFor("all", { refreshing: true }).title, "Loading articles\u2026", "refreshing is a loading state");
   assert.equal(emptyStateFor("all", { online: false, hasArticles: false }).title, "You\u2019re offline.", "offline with nothing cached is distinct");
   assert.equal(emptyStateFor("feed", { viewFailed: true }).action, "activity", "failed view points at diagnostics");
+  assert.equal(emptyStateFor("feed", { viewFailed: true, feedError: "Could not be reached from this browser." }).title, "This feed failed to load.", "a single failed feed names itself (#377)");
+  assert.equal(emptyStateFor("feed", { viewFailed: true, feedError: "Could not be reached from this browser." }).text, "Could not be reached from this browser.", "a single failed feed shows its own error (#377)");
+  assert.equal(emptyStateFor("feed", { viewFailed: true, feedError: "Could not be reached from this browser." }).action, "refresh", "a single failed feed offers a retry (#377)");
+  assert.equal(emptyStateFor("feed", {}).title, "No articles from this feed.", "a healthy empty feed is distinct from a failed one (#377)");
   assert.equal(emptyStateFor("all", { online: false, hasArticles: true }).action, "add", "offline with cached articles is a normal empty view");
 });
 
