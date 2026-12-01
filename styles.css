@@ -425,6 +425,36 @@ body.vim-navigation-enabled #reader.vim-focused{outline:2px solid var(--accent);
 
 @media(min-width:821px){
 }
+
+/* Compact desktop feed navigation: keep folder headings and sources
+   close together without reducing the mobile touch targets. */
+@media (min-width:821px) {
+  .feeds-section .folder-head {
+    min-height:28px;
+    margin:0;
+    padding:1px 6px;
+  }
+  .feeds-section .folder-head .folder-open {
+    padding-top:1px;
+    padding-bottom:1px;
+  }
+  .feeds-section .folder-feeds .feed-row-wrap {
+    min-height:0;
+  }
+  .feeds-section .feed-row {
+    min-height:0;
+    padding-top:3px;
+    padding-bottom:3px;
+  }
+  .feeds-section .folder-feeds .feed-row-wrap.nested-feed {
+    padding-left:14px;
+  }
+  .feeds-section .folder-feeds .feed-row-wrap.nested-feed .feed-row {
+    padding-top:3px;
+    padding-bottom:3px;
+  }
+}
+
 .feed-row-wrap{position:relative}
 .feed-row-wrap{width:100%;min-width:0;flex-wrap:nowrap;white-space:nowrap}
 .feed-row-wrap>.feed-row{flex:1 1 0;min-width:0;width:0}
