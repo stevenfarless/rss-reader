@@ -3472,7 +3472,7 @@ test("Account: password fields are associated with their forms", async ({ page }
   for (const [inputId, formId] of Object.entries(expectedForms)) {
     const input = page.locator(`#${inputId}`);
     await expect(input).toHaveAttribute("type", "password");
-    await expect(input).toHaveJSProperty("form", await page.locator(`#${formId}`).evaluate(form => form));
+    expect(await input.evaluate(element => element.form?.id)).toBe(formId);
   }
 });
 
