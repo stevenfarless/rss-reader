@@ -2124,15 +2124,21 @@ function renderNav() {
   renderGoalProgress();
   updateActivityIndicator();
   const shown = countableItems();
-  $("#allCount").textContent = fmtCount(shown.length);
+  const setRailCount = (id, count) => {
+    const badge = $(id);
+    if (!badge) return;
+    badge.textContent = fmtCount(count);
+    badge.hidden = count === 0;
+  };
+  setRailCount("#allCount", shown.length);
   const allButton = document.querySelector('.side-rail [data-view="all"]');
   if (allButton) { allButton.title = "All articles, including read articles"; allButton.setAttribute("aria-label", "All articles, including read articles"); }
-  $("#unreadCount").textContent = fmtCount(shown.filter(x => !x.read).length);
-  $("#savedCount").textContent = fmtCount(state.items.filter(x => x.saved && !isSnoozed(x)).length);
-  $("#snoozedCount").textContent = fmtCount(state.items.filter(isSnoozed).length);
-  $("#highlightsCount").textContent = fmtCount(state.highlights.length);
-  const queueCount = $("#queueCount"); if (queueCount) queueCount.textContent = fmtCount(state.items.filter(x => x.queued).length);
-  const podcastsCount = $("#podcastsCount"); if (podcastsCount) podcastsCount.textContent = fmtCount(state.items.filter(x => isPodcastItem(x) && !x.read && !isSnoozed(x)).length);
+  setRailCount("#unreadCount", shown.filter(x => !x.read).length);
+  setRailCount("#savedCount", state.items.filter(x => x.saved && !isSnoozed(x)).length);
+  setRailCount("#snoozedCount", state.items.filter(isSnoozed).length);
+  setRailCount("#highlightsCount", state.highlights.length);
+  setRailCount("#queueCount", state.items.filter(x => x.queued).length);
+  setRailCount("#podcastsCount", state.items.filter(x => isPodcastItem(x) && !x.read && !isSnoozed(x)).length);
 
   $$(".nav, .rail-btn[data-view]").forEach(b => {
     b.classList.toggle("active", b.dataset.view === state.view && state.view !== "feed");
