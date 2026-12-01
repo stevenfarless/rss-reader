@@ -3332,7 +3332,7 @@ test("Account: change email re-authenticates, updates, and sends verification", 
   // The email itself stays on the old address until the link is clicked,
   // and the stale wrong-password error is cleared (#355).
   await page.locator("#changeEmailPassword").fill("correct-password");
-  await page.locator("#changeEmailSave").click();
+  await page.locator("#changeEmailPassword").press("Enter");
   await expect(page.locator("#changeEmailDialog")).toBeHidden();
   await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
   await expect(page.locator("#toast")).toContainText("A verification email was sent to new@example.com");
@@ -3377,7 +3377,7 @@ test("Account: change password re-authenticates and updates", async ({ page }) =
   await expect(page.locator("#changePasswordDialog")).toBeVisible();
   // A matching confirmation changes the password.
   await page.locator("#changePasswordConfirm").fill("newpass123");
-  await page.locator("#changePasswordSave").click();
+  await page.locator("#changePasswordConfirm").press("Enter");
   await expect(page.locator("#changePasswordDialog")).toBeHidden();
   await expect(page.locator("#toast")).toContainText("Password changed.");
   await expect(page.locator("#changePasswordError")).toHaveText("");
@@ -3474,6 +3474,19 @@ test("Account: password fields are associated with their forms", async ({ page }
     await expect(input).toHaveAttribute("type", "password");
     expect(await input.evaluate(element => element.form?.id)).toBe(formId);
   }
+
+  for (const [buttonId, formId] of Object.entries({
+    deleteAccountConfirm: "deleteAccountForm",
+    changeEmailSave: "changeEmailForm",
+    changePasswordSave: "changePasswordForm",
+  })) {
+    const button = page.locator(`#${buttonId}`);
+    await expect(button).toHaveAttribute("type", "submit");
+    expect(await button.evaluate(element => element.form?.id)).toBe(formId);
+  }
+  for (const buttonId of ["deleteAccountCancel", "changeEmailCancel", "changePasswordCancel", "deleteAccountClose", "changeEmailClose", "changePasswordClose"]) {
+    await expect(page.locator(`#${buttonId}`)).toHaveAttribute("type", "button");
+  }
 });
 
 test("Account: Enter in the sign-in dialog signs in instead of closing it (#357)", async ({ page }) => {
@@ -3529,7 +3542,7 @@ test("Account: deleting re-authenticates first, so a stale sign-in cannot half-d
   await expect(page.locator("#authStatus")).toContainText("Signed in as reader@example.com");
   // The right password deletes the cloud data and the account.
   await page.locator("#deleteAccountPassword").fill("correct-password");
-  await page.locator("#deleteAccountConfirm").click();
+  await page.locator("#deleteAccountPassword").press("Enter");
   await expect(page.locator("#deleteAccountDialog")).toBeHidden();
   await expect(page.locator("#authStatus")).toContainText("Not signed in.");
   await expect(page.locator("#toast")).toContainText("Your account and cloud data were deleted.");
