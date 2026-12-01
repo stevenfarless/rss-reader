@@ -426,6 +426,11 @@ body.vim-navigation-enabled #reader.vim-focused{outline:2px solid var(--accent);
 @media(min-width:821px){
 }
 .feed-row-wrap{position:relative}
+.feed-row-wrap{width:100%;min-width:0;flex-wrap:nowrap;white-space:nowrap}
+.feed-row-wrap>.feed-row{flex:1 1 0;min-width:0;width:0}
+.feed-row-wrap>.feed-row .feed-name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feed-row-wrap>.feed-err,.feed-row-wrap>.feed-count,.feed-row-wrap>.feed-mute,.feed-row-wrap>.feed-opts,.feed-row-wrap>.feed-unsub{flex:none}
+.feed-group{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media(hover:hover){.feed-row-wrap .feed-mute,.feed-row-wrap .feed-unsub,.feed-row-wrap .feed-opts{opacity:0;pointer-events:none}.feed-row-wrap:hover .feed-mute,.feed-row-wrap:hover .feed-unsub,.feed-row-wrap:hover .feed-opts,.feed-row-wrap:focus-within .feed-mute,.feed-row-wrap:focus-within .feed-unsub,.feed-row-wrap:focus-within .feed-opts,.feed-row-wrap .feed-mute.on,.feed-row-wrap .feed-unsub.armed{opacity:1;pointer-events:auto}}
 dialog:focus:not(:focus-visible),dialog :focus:not(:focus-visible){outline:none;box-shadow:none}
 dialog .x:focus:not(:focus-visible){background:transparent}
