@@ -4,6 +4,11 @@ import { readFileSync } from "node:fs";
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+test("renderNav queries all view controls before updating their active state", () => {
+  assert.match(app, /\$\$\("\.nav, \.rail-btn\[data-view\]"\)\.forEach/);
+  assert.doesNotMatch(app, /\$\("\.nav, \.rail-btn\[data-view\]"\)\.forEach/);
+});
+
 test("full article loading and per-feed mode", () => {
   assert.match(app, /loadingFullTextIds/);
   assert.match(app, /fulltext-active/);
