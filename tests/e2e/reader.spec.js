@@ -3459,6 +3459,23 @@ test("Account: change email dialog fits a phone screen", async ({ browser }) => 
   await context.close();
 });
 
+test("Account: password fields are associated with their forms", async ({ page }) => {
+  await page.goto("/");
+  const expectedForms = {
+    deleteAccountPassword: "deleteAccountForm",
+    changeEmailPassword: "changeEmailForm",
+    changePasswordCurrent: "changePasswordForm",
+    changePasswordNew: "changePasswordForm",
+    changePasswordConfirm: "changePasswordForm",
+  };
+
+  for (const [inputId, formId] of Object.entries(expectedForms)) {
+    const input = page.locator(`#${inputId}`);
+    await expect(input).toHaveAttribute("type", "password");
+    await expect(input).toHaveJSProperty("form", await page.locator(`#${formId}`).evaluate(form => form));
+  }
+});
+
 test("Account: Enter in the sign-in dialog signs in instead of closing it (#357)", async ({ page }) => {
   await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
