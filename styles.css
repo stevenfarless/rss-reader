@@ -46,11 +46,11 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--sans);d
 .setting{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
 /* Theme preview cards (#325): a miniature of the app in each theme's own
    colors. The selected card gets an accent border and a check badge. */
-.theme-previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:8px 0 4px}
+.theme-previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0 4px}
 .theme-preview{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font-size:12px;text-align:left;cursor:pointer}
 .theme-preview:hover{border-color:var(--muted)}
 .theme-preview[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.theme-preview-swatch{display:block;height:46px;border:1px solid var(--pv-line);border-radius:4px;background:var(--pv-bg);padding:6px;position:relative;overflow:hidden}
+.theme-preview-swatches{display:flex;gap:6px}.theme-preview-swatch{flex:1;min-width:0;display:block;height:46px;border:1px solid var(--pv-line);border-radius:4px;background:var(--pv-bg);padding:6px;position:relative;overflow:hidden}
 .theme-preview-panel{display:block;height:10px;background:var(--pv-panel);border:1px solid var(--pv-line);border-radius:2px;margin-bottom:5px}
 .theme-preview-line{display:block;height:4px;background:var(--pv-text);border-radius:2px;margin-bottom:4px;opacity:.85}
 .theme-preview-line.short{width:60%;background:var(--pv-muted)}

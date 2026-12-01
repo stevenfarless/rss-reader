@@ -6,7 +6,8 @@ test("reader loads, changes appearance, and collapses its sidebar", async ({ pag
   await page.locator("#settings").click();
   await expect(page.locator("#settingsDialog")).toBeVisible();
   await expect(page.locator("#settingsDialog")).toBeFocused();
-  await page.locator("#themeSelect").selectOption("oled");
+  // The mode is Dark by default; the OLED set card picks its dark variant.
+  await page.locator('#themePreviews .theme-preview[data-theme-set="oled"]').click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "oled");
   await page.locator("#saveSettings").click();
   await expect(page.locator("#settingsDialog")).not.toBeVisible();
@@ -48,7 +49,8 @@ test("Dracula theme applies the spec background and accent", async ({ page }) =>
   });
   await page.reload();
   await page.locator("#settings").click();
-  await page.locator("#themeSelect").selectOption("dracula");
+  await page.locator("#themeSelect").selectOption("dark");
+  await page.locator('#themePreviews .theme-preview[data-theme-set="dracula"]').click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
   // Mockup mapping: Background #282A36, primary accent Pink #FF79C6,
   // structural borders Selection #44475A, links Cyan #8BE9FD.
@@ -239,7 +241,8 @@ test("Alucard theme applies the spec background and accent", async ({ page }) =>
   });
   await page.reload();
   await page.locator("#settings").click();
-  await page.locator("#themeSelect").selectOption("alucard");
+  await page.locator("#themeSelect").selectOption("light");
+  await page.locator('#themePreviews .theme-preview[data-theme-set="dracula"]').click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "alucard");
   // Alucard Classic tokens from the spec, same mapping as the Dracula
   // mockup: Background #FFFBEB, primary accent Pink #A3144D, structural
@@ -1914,32 +1917,83 @@ test("Text alignment: justify and center apply to the article body and persist",
   await expect(page.locator("#reader .reader-body")).toHaveCSS("text-align", "center");
 });
 
-test("Theme preview cards apply the theme and stay in sync", async ({ page }) => {
+test("Theme set cards pick a set and stay in sync with the mode", async ({ page }) => {
   await page.goto("/");
   await page.locator("#settings").click();
   const previews = page.locator("#themePreviews .theme-preview");
-  await expect(previews).toHaveCount(7);
-  // Each card shows its theme name.
-  for (const name of ["Dark", "Light", "OLED Black", "Pure White", "Dracula", "Alucard", "System"]) {
+  await expect(previews).toHaveCount(3);
+  // Each card names its set, and shows its light and dark variants side
+  // by side.
+  for (const name of ["Default", "Dracula", "OLED"]) {
     await expect(page.locator("#themePreviews")).toContainText(name);
   }
-  // The card matching the current theme is selected.
-  const current = await page.locator("#themeSelect").inputValue();
-  await expect(page.locator(`#themePreviews .theme-preview[data-theme-value="${current}"]`)).toHaveAttribute("aria-pressed", "true");
-  // Clicking a card applies that theme and keeps the select in sync.
-  await page.locator('#themePreviews .theme-preview[data-theme-value="dracula"]').click();
-  await expect(page.locator("#themeSelect")).toHaveValue("dracula");
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-set="dracula"] .theme-preview-swatch')).toHaveCount(2);
+  // The card matching the saved set is selected; the select holds the mode.
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-set="default"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#themeSelect")).toHaveValue("dark");
+  // Clicking a set applies its dark variant (the mode is Dark) and keeps
+  // the mode select as it is.
+  await page.locator('#themePreviews .theme-preview[data-theme-set="dracula"]').click();
+  await expect(page.locator("#themeSelect")).toHaveValue("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
-  await expect(page.locator('#themePreviews .theme-preview[data-theme-value="dracula"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator('#themePreviews .theme-preview[data-theme-value="light"]')).toHaveAttribute("aria-pressed", "false");
-  // Changing the select directly moves the selection too.
-  await page.locator("#themeSelect").selectOption("alucard");
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-set="dracula"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-set="default"]')).toHaveAttribute("aria-pressed", "false");
+  // Switching the mode to Light applies the same set's light variant.
+  await page.locator("#themeSelect").selectOption("light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "alucard");
-  await expect(page.locator('#themePreviews .theme-preview[data-theme-value="alucard"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-set="dracula"]')).toHaveAttribute("aria-pressed", "true");
   // The choice persists across a reload (settings are saved on change).
   await page.locator("#settingsDialog .x").click();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "alucard");
+});
+
+test("System mode follows the device color scheme", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#themeSelect").selectOption("system");
+  // The Default set: dark device -> dark, light device -> light.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
+test("A saved single theme migrates to its mode and set", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("rss-reader.settings.v1", JSON.stringify({ theme: "dracula" }));
+  });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dracula");
+  await page.locator("#settings").click();
+  await expect(page.locator("#themeSelect")).toHaveValue("dark");
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-set="dracula"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#settingsDialog .x").click();
+  // And a light legacy theme migrates the other way.
+  await page.evaluate(() => {
+    localStorage.setItem("rss-reader.settings.v1", JSON.stringify({ theme: "alucard" }));
+  });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "alucard");
+  await page.locator("#settings").click();
+  await expect(page.locator("#themeSelect")).toHaveValue("light");
+  await expect(page.locator('#themePreviews .theme-preview[data-theme-set="dracula"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Rail theme toggle flips the mode between Light and Dark", async ({ page }) => {
+  await page.goto("/");
+  // The default mode is Dark.
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.locator("#railMore").click();
+  await page.locator("#railTheme").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.locator("#settings").click();
+  await expect(page.locator("#themeSelect")).toHaveValue("light");
+  await page.locator("#settingsDialog .x").click();
+  await page.locator("#railMore").click();
+  await page.locator("#railTheme").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
 test("Reader ends cleanly: no source-note footer after the body", async ({ page }) => {

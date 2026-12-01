@@ -46,13 +46,13 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.69";
+const APP_VERSION = "1.10.70";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
   sort: "newest", query: "", selected: null, tag: null, savedSearch: null,
   folders: [], tags: [], savedSearches: [], rules: [],
-  settings: { theme: "dark", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, markReadOnOpen: true, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
+  settings: { themeMode: "dark", themeSet: "default", width: "comfortable", textAlign: "left", size: "normal", readerFont: "serif", lineHeight: "comfortable", ttsRate: 1, ttsVoice: "", ttsMarkRead: false, markReadOnOpen: true, hideDuplicates: true, sidebarCollapsed: false, sidebarWidth: 250, listWidth: 400, sort: "newest", filter: "all", progressPosition: "bottom", cardExcerpt: "none", cardImage: false, backgroundSync: false, notifyNew: false, mobileReaderBar: "bottom", shortcutPreset: "inoreader", shortcutCoaching: matchMedia("(min-width:821px)").matches, shortcutCoachingExplicit: false, shortcutBar: true, retentionDays: 0, retentionCount: 0, globalRefreshMinutes: 30, disableExternalExtraction: false, blockExternalImages: false, backupReminderDays: 0, goalType: "off", goalTarget: 5, goalResetAt: 0 }
 };
 let db, timer, pendingSeq = null, pendingSeqTimer = null, refreshAt = 0, orgEdit = null, pendingDelete = null, searchTimer = null, ruleEdit = null, automaticRefreshTimer = null, sessionSaveTimer = null;
 /* Text-to-speech state (#105): the article being read, its sentence
@@ -503,7 +503,16 @@ function validateSettings(d) {
   if (!d || typeof d !== "object") return {};
   const pick = (sel, val) => { const opts = [...$(sel).options].map(o => o.value); return opts.includes(val) ? val : null; };
   const next = {};
-  const theme = pick("#themeSelect", d.theme); if (theme) next.theme = theme;
+  const themeMode = pick("#themeSelect", d.themeMode); if (themeMode) next.themeMode = themeMode;
+  if (["default", "dracula", "oled"].includes(d.themeSet)) next.themeSet = d.themeSet;
+  // A stored single theme from before the split migrates: Dracula is
+  // mode Dark + set Dracula, Alucard is mode Light + set Dracula, and
+  // so on. New settings carry no `theme` key, so this runs once.
+  if (typeof d.theme === "string") {
+    const migrated = migrateTheme(d.theme);
+    if (!next.themeMode) next.themeMode = migrated.themeMode;
+    if (!next.themeSet) next.themeSet = migrated.themeSet;
+  }
   const width = pick("#widthSelect", d.width); if (width) next.width = width;
   const textAlign = pick("#textAlignSelect", d.textAlign); if (textAlign) next.textAlign = textAlign;
   const size = pick("#sizeSelect", d.size); if (size) next.size = size;
@@ -754,7 +763,7 @@ async function applyBackgroundSync(quiet) {
    closing with × no longer silently discards the change. */
 function readSettingsFromDialog() {
   return {
-    theme: $("#themeSelect").value, width: $("#widthSelect").value, textAlign: $("#textAlignSelect").value, size: $("#sizeSelect").value,
+    themeMode: $("#themeSelect").value, themeSet: selectedThemeSet(), width: $("#widthSelect").value, textAlign: $("#textAlignSelect").value, size: $("#sizeSelect").value,
     readerFont: $("#fontSelect").value, lineHeight: $("#lineHeightSelect").value,
     ttsRate: state.settings.ttsRate || 1,
     ttsVoice: state.settings.ttsVoice || "",
@@ -853,8 +862,11 @@ function setVimPaneFocus(pane) {
   applyVimPaneFocus();
 }
 function applySettings() {
-  let t = state.settings.theme;
-  if (t === "system") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  // The mode picks light or dark; the set picks which colors. System
+  // follows the device.
+  const mode = state.settings.themeMode || "dark";
+  const isDark = mode === "system" ? !matchMedia("(prefers-color-scheme: light)").matches : mode === "dark";
+  const t = resolveThemeName(state.settings.themeSet, isDark);
   document.documentElement.dataset.theme = t;
   // Keep the browser chrome (status bar, task switcher) on the same
   // color as the theme, so the theme never flashes the wrong color.
@@ -4800,12 +4812,10 @@ function renderToolbarOrderList(order) {
   order = order || toolbarOrder();
   list.innerHTML = order.map((k, i) => `<div class="toolbar-order-row" data-tb-key="${esc(k)}"><span>${esc(TOOLBAR_LABELS[k] || k)}</span><span class="toolbar-order-btns"><button type="button" class="quiet" data-tb-move="${i}:-1" aria-label="Move ${esc(TOOLBAR_LABELS[k] || k)} up" ${i === 0 ? "disabled" : ""}>↑</button><button type="button" class="quiet" data-tb-move="${i}:1" aria-label="Move ${esc(TOOLBAR_LABELS[k] || k)} down" ${i === order.length - 1 ? "disabled" : ""}>↓</button></span></div>`).join("");
 }
-/* Theme preview cards (#325): one miniature per theme, rendered in that
-   theme's own colors via inline custom properties on the card, so the
-   miniature looks right whatever the active theme is. The select stays
-   in the DOM and remains the source of truth; a card click sets it and
-   dispatches the same change the select would, so the theme applies at
-   once. "System" shows a split light/dark swatch. */
+/* Theme set cards: one card per set, with its light and dark variants
+   side by side in their own colors, so a family stays together. The
+   mode select above picks which variant of the chosen set applies; a
+   card click picks the set and applies it at once. */
 const THEME_PREVIEWS = {
   dark: { name: "Dark", bg: "#171916", panel: "#1d201c", line: "#343a31", text: "#e9e7df", muted: "#a2a597", accent: "#c5a77a" },
   light: { name: "Light", bg: "#f4f2ec", panel: "#faf9f5", line: "#d5d2c5", text: "#292b25", muted: "#44473b", accent: "#574120" },
@@ -4813,22 +4823,22 @@ const THEME_PREVIEWS = {
   white: { name: "Pure White", bg: "#ffffff", panel: "#ffffff", line: "#d8d8d8", text: "#171717", muted: "#383838", accent: "#514020" },
   dracula: { name: "Dracula", bg: "#282a36", panel: "#21222c", line: "#44475a", text: "#f8f8f2", muted: "#6272a4", accent: "#ff79c6" },
   alucard: { name: "Alucard", bg: "#fffbeb", panel: "#ece9df", line: "#cfcfde", text: "#1f1f1f", muted: "#6c664b", accent: "#a3144d" },
-  system: { name: "System", bg: "#f4f2ec", panel: "#faf9f5", line: "#d5d2c5", text: "#292b25", muted: "#44473b", accent: "#574120" },
 };
+function selectedThemeSet() {
+  const pressed = document.querySelector('#themePreviews .theme-preview[aria-pressed="true"]');
+  return pressed?.dataset.themeSet || state.settings.themeSet || "default";
+}
 function renderThemePreviews() {
   const wrap = $("#themePreviews");
   if (!wrap) return;
-  wrap.innerHTML = Object.entries(THEME_PREVIEWS).map(([value, t]) => {
-    const swatchStyle = value === "system"
-      ? ' style="background:linear-gradient(90deg,#f4f2ec 0 50%,#171916 50% 100%)"'
-      : "";
-    return `<button type="button" class="theme-preview" data-theme-value="${value}" aria-pressed="false" style="--pv-bg:${t.bg};--pv-panel:${t.panel};--pv-line:${t.line};--pv-text:${t.text};--pv-muted:${t.muted};--pv-accent:${t.accent}"><span class="theme-preview-swatch"${swatchStyle}><span class="theme-preview-panel"></span><span class="theme-preview-line"></span><span class="theme-preview-line short"></span><span class="theme-preview-dot"></span></span><span class="theme-preview-name">${esc(t.name)}</span><span class="theme-preview-check" aria-hidden="true">✓</span></button>`;
-  }).join("");
+  const swatch = t => `<span class="theme-preview-swatch" style="--pv-bg:${t.bg};--pv-panel:${t.panel};--pv-line:${t.line};--pv-text:${t.text};--pv-muted:${t.muted};--pv-accent:${t.accent}"><span class="theme-preview-panel"></span><span class="theme-preview-line"></span><span class="theme-preview-line short"></span><span class="theme-preview-dot"></span></span>`;
+  wrap.innerHTML = Object.entries(THEME_SETS).map(([setId, set]) =>
+    `<button type="button" class="theme-preview" data-theme-set="${setId}" aria-pressed="false"><span class="theme-preview-swatches">${swatch(THEME_PREVIEWS[set.light])}${swatch(THEME_PREVIEWS[set.dark])}</span><span class="theme-preview-name">${esc(set.name)}</span><span class="theme-preview-check" aria-hidden="true">✓</span></button>`
+  ).join("");
   wrap.querySelectorAll(".theme-preview").forEach(btn => {
     btn.onclick = () => {
-      const sel = $("#themeSelect");
-      sel.value = btn.dataset.themeValue;
-      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      wrap.querySelectorAll(".theme-preview").forEach(other => other.setAttribute("aria-pressed", String(other === btn)));
+      btn.dispatchEvent(new Event("change", { bubbles: true }));
       syncThemePreviews();
     };
   });
@@ -4837,13 +4847,13 @@ function renderThemePreviews() {
 function syncThemePreviews() {
   const wrap = $("#themePreviews");
   if (!wrap) return;
-  const current = $("#themeSelect")?.value || state.settings.theme;
+  const current = state.settings.themeSet || "default";
   wrap.querySelectorAll(".theme-preview").forEach(btn => {
-    btn.setAttribute("aria-pressed", String(btn.dataset.themeValue === current));
+    btn.setAttribute("aria-pressed", String(btn.dataset.themeSet === current));
   });
 }
 function showSettings() {
-  $("#themeSelect").value = state.settings.theme;
+  $("#themeSelect").value = state.settings.themeMode || "dark";
   renderThemePreviews();
   $("#widthSelect").value = state.settings.width;
   $("#textAlignSelect").value = state.settings.textAlign || "left";
@@ -5475,7 +5485,8 @@ const COMMANDS = [
   ["export","Export subscriptions (OPML)","Data",()=>exportOPML()]
 ];
 const QUICK_SETTINGS = [
-  { key:"theme", label:"Appearance", choices:[["dark","Dark"],["light","Light"],["oled","OLED Black"],["white","Pure White"],["system","System"]] },
+  { key:"themeMode", label:"Theme mode", choices:[["light","Light"],["dark","Dark"],["system","System"]] },
+  { key:"themeSet", label:"Theme set", choices:[["default","Default"],["dracula","Dracula"],["oled","OLED"]] },
   { key:"width", label:"Reading width", choices:[["narrow","Narrow"],["comfortable","Comfortable"],["wide","Wide"]] },
   { key:"size", label:"Text size", choices:[["small","Small"],["normal","Normal"],["large","Large"]] },
   { key:"readerFont", label:"Reader font", choices:[["serif","Serif"],["sans","Sans-serif"],["nunito","Nunito"],["ubuntu","Ubuntu"]] },
@@ -6161,7 +6172,11 @@ function bind() {
   window.addEventListener("resize", updateReadProgress);
   $("#settings").onclick = showSettings;
   $("#railTheme").onclick = () => { closeRailMoreMenu();
-    state.settings.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    // Flip the mode between Light and Dark; from System, take the
+    // opposite of what the device currently shows.
+    const sysDark = !matchMedia("(prefers-color-scheme: light)").matches;
+    const isDark = state.settings.themeMode === "dark" || (state.settings.themeMode === "system" && sysDark);
+    state.settings.themeMode = isDark ? "light" : "dark";
     local(S, state.settings);
     applySettings();
   };
@@ -6428,7 +6443,7 @@ function bind() {
   });
   // Follow the OS theme live when the user chose "System".
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
-    if (state.settings.theme === "system") applySettings();
+    if (state.settings.themeMode === "system") applySettings();
   });
   let vimPendingG = false, vimPendingGTimer = null;
   function visibleVimSidebarItems() {
