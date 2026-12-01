@@ -455,6 +455,25 @@ body.vim-navigation-enabled #reader.vim-focused{outline:2px solid var(--accent);
   }
 }
 
+
+/* Keep hidden feed actions out of the row's layout. They overlay the
+   right edge on hover instead of reserving a wide empty control column. */
+@media (min-width:821px) {
+  .feed-row-wrap > .feed-mute,
+  .feed-row-wrap > .feed-opts,
+  .feed-row-wrap > .feed-unsub {
+    position:absolute;
+    z-index:2;
+    top:50%;
+    transform:translateY(-50%);
+  }
+  .feed-row-wrap > .feed-unsub { right:0; }
+  .feed-row-wrap > .feed-opts { right:27px; }
+  .feed-row-wrap > .feed-mute { right:52px; }
+  .feed-row-wrap > .feed-err { flex:none; }
+  .feed-row-wrap > .feed-count { margin-right:0; }
+}
+
 .feed-row-wrap{position:relative}
 .feed-row-wrap{width:100%;min-width:0;flex-wrap:nowrap;white-space:nowrap}
 .feed-row-wrap>.feed-row{flex:1 1 0;min-width:0;width:0}
