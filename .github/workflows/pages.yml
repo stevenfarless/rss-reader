@@ -29,7 +29,7 @@ jobs:
       # Firebase is bundled into the site so runtime sync does not depend on
       # loading SDK scripts from a third-party CDN.
       - name: Install build dependencies
-        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       # A broken commit must never reach production: syntax-check every
       # script and run the tests before anything is uploaded.
       - name: Check JavaScript syntax
