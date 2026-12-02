@@ -25,6 +25,9 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      # The browser suite serves the source tree directly, so build the same
+      # local Firebase bundle that GitHub Pages deploys before opening the app.
+      - run: npx --yes esbuild@0.25.11 firebase-sdk.js --bundle --minify --target=es2020 --outfile=firebase-bundle.js
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
