@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.75";
+const APP_VERSION = "1.10.76";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -2149,7 +2149,7 @@ function renderNav() {
 
   const unreadOnlyToggle = $("#unreadOnlyToggle");
   if (unreadOnlyToggle) unreadOnlyToggle.checked = state.view === "unread";
-  $$(".nav, .rail-btn[data-view]").forEach(b => {
+  Array.from(document.querySelectorAll(".nav, .rail-btn[data-view]")).forEach(b => {
     b.classList.toggle("active", b.dataset.view === state.view && state.view !== "feed");
     if (b.dataset.view === state.view && state.view !== "feed") b.setAttribute("aria-current", "true");
     else b.removeAttribute("aria-current");
