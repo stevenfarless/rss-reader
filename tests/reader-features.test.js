@@ -84,3 +84,15 @@ test("Vim pane focus survives settings validation", () => {
   assert.match(app, /function setVimPaneFocus\(pane\)[^]*local\(S, state\.settings\)/);
   assert.match(app, /function handleVimNavigation\(e\)[^]*if \(key === "j" \|\| key === "k"\)/);
 });
+
+
+test("Firebase SDK is bundled locally and cached with the app shell", () => {
+  const firebaseEntry = readFileSync(new URL("../firebase-sdk.js", import.meta.url), "utf8");
+  const serviceWorker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(html, /src="\.\/firebase-bundle\.js" defer/);
+  assert.doesNotMatch(html, /gstatic\.com\/firebasejs/);
+  assert.match(firebaseEntry, /firebase\/compat\/app/);
+  assert.match(firebaseEntry, /firebase\/compat\/auth/);
+  assert.match(firebaseEntry, /firebase\/compat\/firestore/);
+  assert.match(serviceWorker, /firebase-bundle\.js/);
+});
