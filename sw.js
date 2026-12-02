@@ -1,7 +1,7 @@
-const CACHE = "rss-reader-shell-v157";
+const CACHE = "rss-reader-shell-v158";
 const RUNTIME_CACHE = "rss-reader-runtime-v8";
 const RUNTIME_MAX = 50;
-const FILES = ["./", "./index.html", "./styles.css", "./markdown.js", "./purify.min.js", "./utils.js", "./app.js", "./pwa-install.js", "./manifest.webmanifest", "./assets/icon.svg", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable-512.png", "./assets/apple-touch-icon.png", "./fonts/GentiumBookPlus-Regular.woff2", "./fonts/GentiumBookPlus-Bold.woff2", "./fonts/GentiumBookPlus-Italic.woff2", "./fonts/GentiumBookPlus-BoldItalic.woff2", "./fonts/NunitoVariable.woff2", "./fonts/NunitoVariable-Italic.woff2", "./fonts/Ubuntu-Regular.woff2", "./fonts/Ubuntu-Bold.woff2", "./fonts/Ubuntu-Italic.woff2", "./fonts/Ubuntu-BoldItalic.woff2"];
+const FILES = ["./", "./index.html", "./styles.css", "./markdown.js", "./purify.min.js", "./utils.js", "./app.js", "./firebase-bundle.js", "./pwa-install.js", "./manifest.webmanifest", "./assets/icon.svg", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/icon-maskable-512.png", "./assets/apple-touch-icon.png", "./fonts/GentiumBookPlus-Regular.woff2", "./fonts/GentiumBookPlus-Bold.woff2", "./fonts/GentiumBookPlus-Italic.woff2", "./fonts/GentiumBookPlus-BoldItalic.woff2", "./fonts/NunitoVariable.woff2", "./fonts/NunitoVariable-Italic.woff2", "./fonts/Ubuntu-Regular.woff2", "./fonts/Ubuntu-Bold.woff2", "./fonts/Ubuntu-Italic.woff2", "./fonts/Ubuntu-BoldItalic.woff2"];
 /* Install is per-file, not all-or-nothing: one missing file (a font,
    an icon) must not reject the whole install and leave the worker
    unregistered, with no offline and no background sync. A failed file
@@ -37,7 +37,7 @@ async function trimRuntime(cache) {
    deployments. Versioned application assets are cache-first for fast
    repeat visits; bump CACHE when the shell changes. Other static assets
    use the runtime cache and are capped to limit storage growth. */
-const SHELL_RE = /(^|\/)(index\.html|styles\.css|markdown\.js|purify\.min\.js|utils\.js|readability\.js|app\.js|pwa-install\.js)$|\/$/;
+const SHELL_RE = /(^|\/)(index\.html|styles\.css|markdown\.js|purify\.min\.js|utils\.js|readability\.js|app\.js|firebase-bundle\.js|pwa-install\.js)$|\/$/;
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const u = new URL(e.request.url);
