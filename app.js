@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.74";
+const APP_VERSION = "1.10.75";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -6781,15 +6781,21 @@ const FIREBASE_CONFIG = {
 };
 let fbApp = null, fbAuth = null, fbDb = null;
 let fbUser = null; // the signed-in Firebase user, or null
+let firebaseInitError = null;
 function firebaseReady() {
-  return !!(window.firebase && fbApp && fbAuth);
+  return !!(window.firebase && window.firebase.apps && fbApp && fbAuth);
 }
 function initFirebase() {
-  if (!window.firebase || !window.firebase.apps) return;
+  if (!window.firebase || !window.firebase.apps) {
+    firebaseInitError = new Error("The local Firebase SDK bundle did not load.");
+    console.error("[RSS Reader] Firebase SDK unavailable.", firebaseInitError);
+    return;
+  }
   try {
     fbApp = window.firebase.apps.length ? window.firebase.app() : window.firebase.initializeApp(FIREBASE_CONFIG);
     fbAuth = window.firebase.auth();
     fbDb = window.firebase.firestore();
+    firebaseInitError = null;
     fbAuth.onAuthStateChanged(user => {
       const was = fbUser;
       fbUser = user || null;
@@ -6801,6 +6807,8 @@ function initFirebase() {
     window.addEventListener("offline", () => { if (syncOn) setSyncStatus("offline"); });
   } catch (e) {
     fbApp = fbAuth = fbDb = null;
+    firebaseInitError = e instanceof Error ? e : new Error(String(e));
+    console.error("[RSS Reader] Firebase initialization failed.", e);
   }
 }
 function updateAuthUI() {
@@ -6808,7 +6816,7 @@ function updateAuthUI() {
     emailBtn = $("#authEmailBtn"), signOutBtn = $("#authSignOutBtn");
   if (!status) return;
   if (!firebaseReady()) {
-    status.textContent = "Sync is unavailable (the account service could not be reached). Your data stays in this browser.";
+    status.textContent = "Sync is unavailable (the account service could not be initialized)." + (firebaseInitError && firebaseInitError.message ? " Details: " + firebaseInitError.message : "") + " Your data stays in this browser.";
     if (googleBtn) googleBtn.disabled = true;
     if (emailBtn) emailBtn.disabled = true;
     if (signOutBtn) signOutBtn.hidden = true;

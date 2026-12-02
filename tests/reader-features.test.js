@@ -6,7 +6,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 test("renderNav queries all view controls before updating their active state", () => {
   assert.match(app, /\$\$\("\.nav, \.rail-btn\[data-view\]"\)\.forEach/);
-  assert.doesNotMatch(app, /\$\("\.nav, \.rail-btn\[data-view\]"\)\.forEach/);
+  assert.doesNotMatch(app, /(?<!\$)\$\("\.nav, \.rail-btn\[data-view\]"\)\.forEach/);
 });
 
 test("full article loading and per-feed mode", () => {
@@ -83,4 +83,16 @@ test("Vim pane focus survives settings validation", () => {
   assert.match(app, /if \(\["sidebar", "list", "article"\]\.includes\(d\.vimPane\)\) next\.vimPane = d\.vimPane/);
   assert.match(app, /function setVimPaneFocus\(pane\)[^]*local\(S, state\.settings\)/);
   assert.match(app, /function handleVimNavigation\(e\)[^]*if \(key === "j" \|\| key === "k"\)/);
+});
+
+
+test("Firebase SDK is bundled locally and cached with the app shell", () => {
+  const firebaseEntry = readFileSync(new URL("../firebase-sdk.js", import.meta.url), "utf8");
+  const serviceWorker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(html, /src="\.\/firebase-bundle\.js" defer/);
+  assert.doesNotMatch(html, /gstatic\.com\/firebasejs/);
+  assert.match(firebaseEntry, /firebase\/compat\/app/);
+  assert.match(firebaseEntry, /firebase\/compat\/auth/);
+  assert.match(firebaseEntry, /firebase\/compat\/firestore/);
+  assert.match(serviceWorker, /firebase-bundle\.js/);
 });

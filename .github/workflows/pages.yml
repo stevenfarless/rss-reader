@@ -26,6 +26,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Firebase is bundled into the site so runtime sync does not depend on
+      # loading SDK scripts from a third-party CDN.
+      - name: Install build dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
       # A broken commit must never reach production: syntax-check every
       # script and run the tests before anything is uploaded.
       - name: Check JavaScript syntax
@@ -47,6 +51,7 @@ jobs:
           mkdir -p dist
           cp index.html styles.css manifest.webmanifest .nojekyll dist/
           npx --yes esbuild@0.25.11 app.js markdown.js purify.min.js utils.js readability.js pwa-install.js sw.js --minify --outdir=dist
+          npx --yes esbuild@0.25.11 firebase-sdk.js --bundle --minify --legal-comments=inline --target=es2020 --outfile=dist/firebase-bundle.js
           for f in dist/*.js; do node --check "$f"; done
           cp -r assets fonts licenses dist/
       # Guard against a missing staged file: every local script and

@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: npm test
 
   browser:
@@ -24,7 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
+      # The browser suite serves the source tree directly, so build the same
+      # local Firebase bundle that GitHub Pages deploys before opening the app.
+      - run: npx --yes esbuild@0.25.11 firebase-sdk.js --bundle --minify --legal-comments=inline --target=es2020 --outfile=firebase-bundle.js
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
@@ -45,5 +48,5 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm install
+      - run: npm ci
       - run: npm run test:rules
