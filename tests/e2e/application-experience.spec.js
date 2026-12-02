@@ -1,5 +1,18 @@
 import { test, expect } from "@playwright/test";
 
+test("Firebase SDK initializes from the locally bundled app asset", async ({ page }) => {
+  await page.goto("/");
+  await expect.poll(() => page.evaluate(() =>
+    Boolean(window.firebase?.apps?.length &&
+      typeof window.firebase.auth === "function" &&
+      typeof window.firebase.firestore === "function")
+  )).toBe(true);
+
+  await page.locator("#railSignIn").click();
+  await expect(page.locator("#authStatus")).not.toContainText("Sync is unavailable");
+  await expect(page.locator("#authEmailBtn")).toBeEnabled();
+});
+
 test("desktop sidebar controls open commands and activity without a top toolbar", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
