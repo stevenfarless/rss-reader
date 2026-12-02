@@ -61,6 +61,7 @@ jobs:
         run: |
           for f in $(grep -oE '(src|href)="[^"]+"' index.html | cut -d'"' -f2 | grep -v '^#' | grep -v '^https\?://'); do
             f="${f#./}"
+            f="${f%%\?*}"
             if [ ! -e "dist/$f" ]; then echo "MISSING from dist: $f"; exit 1; fi
           done
           echo "All referenced files are staged."
