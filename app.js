@@ -5059,6 +5059,27 @@ function renderShortcutBar() {
   bar.innerHTML = items.map(([key, label]) =>
     `<span class="shortcut-bar-item"><kbd>${esc(key)}</kbd><span>${esc(label)}</span></span>`
   ).join("");
+  fitShortcutBar();
+}
+
+/* The bar shows as many shortcuts as fit: when the rendered items are
+   wider than the bar, hide the widest item (other than the "All
+   shortcuts" help item, which is always last) and repeat, so the most
+   items stay visible. This keeps the bar from scrolling on a 1920px
+   screen where wider system fonts push it past the edge. */
+function fitShortcutBar() {
+  const bar = $("#shortcutBar");
+  if (!bar || bar.hidden) return;
+  const items = [...bar.querySelectorAll(".shortcut-bar-item")];
+  const help = items[items.length - 1];
+  let guard = items.length;
+  while (bar.scrollWidth > bar.clientWidth && guard-- > 0) {
+    const shown = items.filter(it => it !== help && it.style.display !== "none");
+    if (!shown.length) break;
+    const widest = shown.reduce((a, b) =>
+      a.getBoundingClientRect().width >= b.getBoundingClientRect().width ? a : b);
+    widest.style.display = "none";
+  }
 }
 /* ---------- shortcut actions (#185) ----------
    The preset maps above name these actions; each one is a small

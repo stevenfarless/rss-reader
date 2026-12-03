@@ -2112,6 +2112,17 @@ test("Shortcut bar shows many shortcuts, as many as fit", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("Shortcut bar hides the widest items instead of overflowing on a narrow desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.goto("/");
+  const bar = page.locator("#shortcutBar");
+  await expect(bar).toBeVisible();
+  const overflow = await bar.evaluate(el => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  // The help item always stays visible.
+  await expect(bar).toContainText("All shortcuts");
+});
+
 test("empty states name the view and offer the matching action", async ({ page }) => {
   await page.goto("/");
   // No feeds at all: All articles offers Add a feed.
