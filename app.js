@@ -5662,7 +5662,7 @@ function toggleFocusMode() {
 }
 function bindApplicationChrome() {
   $("#appSearch").onclick = focusSearch;
-  $("#railRefresh").onclick = refresh;
+  $("#railRefresh").onclick = () => refresh();
   $("#railCommands").onclick = showCommandPalette;
   $("#railActivity").onclick = showActivityCenter;
   applyRailActionOrder();
@@ -6095,7 +6095,7 @@ function bind() {
     else if (e.target.id === "orgEditInput") { e.preventDefault(); doRename(e.target.value); }
   });
   $("#unreadOnlyToggle").addEventListener("change", e => goView(e.target.checked ? "unread" : "all"));
-  $("#refresh").onclick = refresh;
+  $("#refresh").onclick = () => refresh();
   // Persistent podcast player (#347): the mini bar, the full player,
   // and the audio element's events. A finished episode is marked read,
   // the way a podcast app marks it played.

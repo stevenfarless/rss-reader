@@ -18,10 +18,10 @@ test("desktop sidebar controls open commands and activity without a top toolbar"
   await page.goto("/");
   await expect(page.locator("#appToolbar")).toHaveCount(0);
   await expect(page.locator("#sidebar")).toBeVisible();
-  await expect(page.locator("#railMore")).toBeVisible();
+  await expect(page.locator("#railCommands")).toBeVisible();
+  await expect(page.locator("#railActivity")).toBeVisible();
   await expect(page.locator("#panePreset")).toHaveCount(0);
 
-  await page.locator("#railMore").click();
   await page.locator("#railCommands").click();
   await expect(page.locator("#commandDialog")).toBeVisible();
   await page.locator("#commandInput").fill("settings");
@@ -32,7 +32,6 @@ test("desktop sidebar controls open commands and activity without a top toolbar"
   await page.keyboard.press("Control+k");
   await expect(page.locator("#commandDialog")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.locator("#railMore").click();
   await page.locator("#railCommands").click();
   await page.locator("#commandInput").fill("text size: large");
   await page.getByRole("option", { name: /Text size: Large/ }).click();
@@ -42,7 +41,6 @@ test("desktop sidebar controls open commands and activity without a top toolbar"
   await expect(page.locator("#sizeSelect")).toHaveValue("large");
   await page.locator("#settingsDialog .x").click();
 
-  await page.locator("#railMore").click();
   await page.locator("#railActivity").click();
   await expect(page.locator("#activityDialog")).toBeVisible();
   await expect(page.locator("#activityContent")).toContainText("Online");
@@ -135,8 +133,7 @@ test("mobile navigation exposes primary and secondary library views", async ({ p
 test("focus mode requires an article and exits cleanly", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.locator("#railMore").click();
-  await page.locator("#railFocus").click();
+  await page.keyboard.press("Control+Shift+f");
   await expect(page.locator("body")).not.toHaveClass(/focus-mode/);
   await expect(page.locator("#toast")).toContainText("Open an article");
 });
