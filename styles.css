@@ -427,64 +427,10 @@ body.vim-navigation-enabled #reader.vim-focused{outline:2px solid var(--accent);
 @media(min-width:821px){
 }
 
-/* Compact desktop feed navigation: keep folder headings and sources
-   close together without reducing the mobile touch targets. */
-@media (min-width:821px) {
-  .feeds-section .folder-head {
-    min-height:28px;
-    margin:0;
-    padding:1px 6px;
-  }
-  .feeds-section .folder-head .folder-open {
-    padding-top:1px;
-    padding-bottom:1px;
-  }
-  .feeds-section .folder-feeds .feed-row-wrap {
-    min-height:0;
-  }
-  .feeds-section .feed-row {
-    min-height:0;
-    padding-top:3px;
-    padding-bottom:3px;
-  }
-  .feeds-section .folder-feeds .feed-row-wrap.nested-feed {
-    padding-left:14px;
-  }
-  .feeds-section .folder-feeds .feed-row-wrap.nested-feed .feed-row {
-    padding-top:3px;
-    padding-bottom:3px;
-  }
-}
 
 
-/* Keep hidden feed actions out of the row's layout. They overlay the
-   right edge on hover instead of reserving a wide empty control column. */
-@media (min-width:821px) {
-  .feed-row-wrap > .feed-mute,
-  .feed-row-wrap > .feed-opts,
-  .feed-row-wrap > .feed-unsub {
-    position:absolute;
-    z-index:2;
-    top:50%;
-    transform:translateY(-50%);
-  }
-  .feed-row-wrap > .feed-unsub { right:0; }
-  .feed-row-wrap > .feed-opts { right:27px; }
-  .feed-row-wrap > .feed-mute { right:52px; }
-  .feed-row-wrap > .feed-err { flex:none; }
-  .feed-row-wrap > .feed-count { margin-right:0; }
-  .feed-row-wrap:hover > .feed-row,
-  .feed-row-wrap:focus-within > .feed-row {
-    padding-right:112px;
-  }
-}
 
 .feed-row-wrap{position:relative}
-.feed-row-wrap{width:100%;min-width:0;flex-wrap:nowrap;white-space:nowrap}
-.feed-row-wrap>.feed-row{flex:1 1 0;min-width:0;width:0}
-.feed-row-wrap>.feed-row .feed-name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.feed-row-wrap>.feed-err,.feed-row-wrap>.feed-count,.feed-row-wrap>.feed-mute,.feed-row-wrap>.feed-opts,.feed-row-wrap>.feed-unsub{flex:none}
-.feed-group{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media(hover:hover){.feed-row-wrap .feed-mute,.feed-row-wrap .feed-unsub,.feed-row-wrap .feed-opts{opacity:0;pointer-events:none}.feed-row-wrap:hover .feed-mute,.feed-row-wrap:hover .feed-unsub,.feed-row-wrap:hover .feed-opts,.feed-row-wrap:focus-within .feed-mute,.feed-row-wrap:focus-within .feed-unsub,.feed-row-wrap:focus-within .feed-opts,.feed-row-wrap .feed-mute.on,.feed-row-wrap .feed-unsub.armed{opacity:1;pointer-events:auto}}
 dialog:focus:not(:focus-visible),dialog :focus:not(:focus-visible){outline:none;box-shadow:none}
 dialog .x:focus:not(:focus-visible){background:transparent}

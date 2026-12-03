@@ -383,19 +383,19 @@ test("shortcut coaching stays disabled on mobile while remaining enabled on desk
   await context.close();
 });
 
-test("rail navigation reaches every view and the More menu opens", async ({ page }) => {
+test("rail navigation reaches every view and the rail actions are direct", async ({ page }) => {
   await page.goto("/");
   // Every library view is a rail icon now (no "More library" disclosure).
   await page.locator('.side-rail [data-view="queue"]').click();
   await expect(page.locator("#heading")).toHaveText("Reading queue");
   await page.locator('.side-rail [data-view="saved"]').click();
   await expect(page.locator("#heading")).toHaveText("Saved");
-  // The More menu holds the less-used actions.
-  await page.locator("#railMore").click();
-  await expect(page.locator("#railMoreMenu")).toBeVisible();
-  await expect(page.locator("#railMoreMenu")).toContainText("Refresh feeds");
-  await page.locator("#railMoreMenu #railTheme").click();
-  await expect(page.locator("#railMoreMenu")).toBeHidden();
+  // The rail actions are direct buttons now (no More menu).
+  await expect(page.locator("#railCommands")).toBeVisible();
+  await expect(page.locator("#railActivity")).toBeVisible();
+  await page.locator("#railCommands").click();
+  await expect(page.locator("#commandDialog")).toBeVisible();
+  await page.keyboard.press("Escape");
   // The rail Sign in button opens the auth dialog.
   await page.locator("#railSignIn").click();
   await expect(page.locator("#authDialog")).toBeVisible();
@@ -1860,7 +1860,6 @@ test("Refresh toast is a short summary and never names a feed", async ({ page })
   // The app auto-refreshes on load, which arms the 2s refresh
   // debounce; wait past it or this click is swallowed silently.
   await page.waitForTimeout(3000);
-  await page.locator("#railMore").click();
   await page.locator("#railRefresh").click();
   // One feed refreshed, one failed: a short count, no feed names.
   await expect(page.locator("#toast")).toHaveText("Feeds refreshed \u2014 1 couldn\u2019t load.", { timeout: 30000 });
@@ -1985,13 +1984,11 @@ test("Rail theme toggle flips the mode between Light and Dark", async ({ page })
   await page.goto("/");
   // The default mode is Dark.
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.locator("#railMore").click();
   await page.locator("#railTheme").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.locator("#settings").click();
   await expect(page.locator("#themeSelect")).toHaveValue("light");
   await page.locator("#settingsDialog .x").click();
-  await page.locator("#railMore").click();
   await page.locator("#railTheme").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
@@ -2113,6 +2110,17 @@ test("Shortcut bar shows many shortcuts, as many as fit", async ({ page }) => {
   // All items fit: no horizontal overflow, so the last item is not clipped.
   const overflow = await bar.evaluate(el => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("Shortcut bar hides the widest items instead of overflowing on a narrow desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.goto("/");
+  const bar = page.locator("#shortcutBar");
+  await expect(bar).toBeVisible();
+  const overflow = await bar.evaluate(el => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  // The help item always stays visible.
+  await expect(bar).toContainText("All shortcuts");
 });
 
 test("empty states name the view and offer the matching action", async ({ page }) => {
@@ -3149,7 +3157,7 @@ test("Account sign-in with Google and email, and sign-out", async ({ page }) => 
   await expect(page.locator("#authEmailBtn")).toHaveClass(/linklike/);
   await page.locator("#settingsDialog .x").click();
   // Block the real Firebase SDK so the stub below is the only firebase.
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(() => {
     let user = null;
     const listeners = [];
@@ -3309,7 +3317,7 @@ const FIREBASE_STUB = () => {
 };
 
 test("Account: change email re-authenticates, updates, and sends verification", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3346,7 +3354,7 @@ test("Account: change email re-authenticates, updates, and sends verification", 
 });
 
 test("Account: returning from the email-change link signs in with the new address", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/?emailChanged=1&email=new%40example.com");
   // The app says the email changed, prefills the sign-in form with the
@@ -3359,7 +3367,7 @@ test("Account: returning from the email-change link signs in with the new addres
 });
 
 test("Account: change password re-authenticates and updates", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3388,7 +3396,7 @@ test("Account: change password re-authenticates and updates", async ({ page }) =
 });
 
 test("Account: Enter in the change-password dialog submits it (#384)", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3410,7 +3418,7 @@ test("Account: Enter in the change-password dialog submits it (#384)", async ({ 
 });
 
 test("Account: forgot password sends a reset email", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3423,7 +3431,7 @@ test("Account: forgot password sends a reset email", async ({ page }) => {
 });
 
 test("Account: a Google account has no password to change", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3455,7 +3463,7 @@ test("Account: change email dialog fits a phone screen", async ({ browser }) => 
     hasTouch: true,
   });
   const page = await context.newPage();
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   // On a phone the Settings button lives in the sidebar drawer.
@@ -3484,7 +3492,7 @@ test("Account: change email dialog fits a phone screen", async ({ browser }) => 
 });
 
 test("Account: Enter in the sign-in dialog signs in instead of closing it (#357)", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3497,7 +3505,7 @@ test("Account: Enter in the sign-in dialog signs in instead of closing it (#357)
 });
 
 test("Account: double-clicking Sign in fires only one sign-in request (#358)", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3511,7 +3519,7 @@ test("Account: double-clicking Sign in fires only one sign-in request (#358)", a
 });
 
 test("Account: deleting re-authenticates first, so a stale sign-in cannot half-delete (#360)", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3544,7 +3552,7 @@ test("Account: deleting re-authenticates first, so a stale sign-in cannot half-d
 });
 
 test("Account: the Delete button does not stay armed across sign-out and sign-in (#362)", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3575,7 +3583,7 @@ test("Account: the Delete button does not stay armed across sign-out and sign-in
 });
 
 test("Account: forgot password closes the sign-in dialog on success (#364)", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.locator("#settings").click();
@@ -3601,7 +3609,7 @@ test("OPML preview counts unloadable addresses as invalid, not available (#365)"
 });
 
 test("Sync: sign-in offers migration, upload sends feeds to the cloud, remote feed is pulled in", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.addInitScript(() => {
     const feeds = [
@@ -3628,7 +3636,7 @@ test("Sync: sign-in offers migration, upload sends feeds to the cloud, remote fe
 });
 
 test("Sync: once set up, signing in does not re-show the migration dialog", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.addInitScript(() => {
     const feeds = [
@@ -3648,7 +3656,7 @@ test("Sync: once set up, signing in does not re-show the migration dialog", asyn
 });
 
 test("Sign-out from the rail clears the local profile", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.addInitScript(() => {
     localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
@@ -3718,7 +3726,7 @@ test("Sign-out from the rail clears the local profile", async ({ page }) => {
 });
 
 test("Sign-out with sync set up keeps the cloud copy", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.addInitScript(() => {
     // Sync was already set up for this account on this device.
@@ -3752,7 +3760,7 @@ test("Sign-out with sync set up keeps the cloud copy", async ({ page }) => {
 });
 
 test("Sync: download brings cloud feeds onto an empty device", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.goto("/");
   await page.evaluate(() => {
@@ -3772,7 +3780,7 @@ test("Sync: download brings cloud feeds onto an empty device", async ({ page }) 
 });
 
 test("Sync: marking an article read and saved pushes to the cloud; a remote read marks it read", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.addInitScript(() => {
     const feeds = [
@@ -3839,7 +3847,7 @@ test("Sync: marking an article read and saved pushes to the cloud; a remote read
 });
 
 test("Sync: queue, saved searches, rules, and tags push to the cloud; a remote queue marks it queued", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.addInitScript(() => {
     const feeds = [
@@ -3909,7 +3917,7 @@ test("Sync: queue, saved searches, rules, and tags push to the cloud; a remote q
 });
 
 test("Sync: notes and highlights push to the cloud; a remote note appears locally", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.addInitScript(() => {
     const feeds = [
@@ -3989,7 +3997,7 @@ test("Sync: notes and highlights push to the cloud; a remote note appears locall
 });
 
 test("Sync: a duplicate feed URL is not added twice; deleting the account clears the cloud", async ({ page }) => {
-  await page.route((url) => url.href.includes("gstatic.com/firebasejs"), (route) => route.abort());
+  await page.route((url) => url.href.includes("gstatic.com/firebasejs") || url.href.includes("firebase-bundle.js"), (route) => route.abort());
   await page.addInitScript(FIREBASE_STUB);
   await page.addInitScript(() => {
     const feeds = [

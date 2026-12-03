@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.75";
+const APP_VERSION = "1.10.76";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -2149,7 +2149,7 @@ function renderNav() {
 
   const unreadOnlyToggle = $("#unreadOnlyToggle");
   if (unreadOnlyToggle) unreadOnlyToggle.checked = state.view === "unread";
-  $$(".nav, .rail-btn[data-view]").forEach(b => {
+  Array.from(document.querySelectorAll(".nav, .rail-btn[data-view]")).forEach(b => {
     b.classList.toggle("active", b.dataset.view === state.view && state.view !== "feed");
     if (b.dataset.view === state.view && state.view !== "feed") b.setAttribute("aria-current", "true");
     else b.removeAttribute("aria-current");
@@ -5059,6 +5059,27 @@ function renderShortcutBar() {
   bar.innerHTML = items.map(([key, label]) =>
     `<span class="shortcut-bar-item"><kbd>${esc(key)}</kbd><span>${esc(label)}</span></span>`
   ).join("");
+  fitShortcutBar();
+}
+
+/* The bar shows as many shortcuts as fit: when the rendered items are
+   wider than the bar, hide the widest item (other than the "All
+   shortcuts" help item, which is always last) and repeat, so the most
+   items stay visible. This keeps the bar from scrolling on a 1920px
+   screen where wider system fonts push it past the edge. */
+function fitShortcutBar() {
+  const bar = $("#shortcutBar");
+  if (!bar || bar.hidden) return;
+  const items = [...bar.querySelectorAll(".shortcut-bar-item")];
+  const help = items[items.length - 1];
+  let guard = items.length;
+  while (bar.scrollWidth > bar.clientWidth && guard-- > 0) {
+    const shown = items.filter(it => it !== help && it.style.display !== "none");
+    if (!shown.length) break;
+    const widest = shown.reduce((a, b) =>
+      a.getBoundingClientRect().width >= b.getBoundingClientRect().width ? a : b);
+    widest.style.display = "none";
+  }
 }
 /* ---------- shortcut actions (#185) ----------
    The preset maps above name these actions; each one is a small
@@ -5662,7 +5683,7 @@ function toggleFocusMode() {
 }
 function bindApplicationChrome() {
   $("#appSearch").onclick = focusSearch;
-  $("#railRefresh").onclick = refresh;
+  $("#railRefresh").onclick = () => refresh();
   $("#railCommands").onclick = showCommandPalette;
   $("#railActivity").onclick = showActivityCenter;
   applyRailActionOrder();
@@ -6095,7 +6116,7 @@ function bind() {
     else if (e.target.id === "orgEditInput") { e.preventDefault(); doRename(e.target.value); }
   });
   $("#unreadOnlyToggle").addEventListener("change", e => goView(e.target.checked ? "unread" : "all"));
-  $("#refresh").onclick = refresh;
+  $("#refresh").onclick = () => refresh();
   // Persistent podcast player (#347): the mini bar, the full player,
   // and the audio element's events. A finished episode is marked read,
   // the way a podcast app marks it played.
