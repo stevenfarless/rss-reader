@@ -2757,6 +2757,52 @@ test("Folder names truncate instead of wrapping in a narrow sidebar", async ({ p
   expect(btn).toBeLessThanOrEqual(33);
 });
 
+test("Rail buttons have labels, subtle badges, and Settings sits above the account button", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "rail-label-article", feedId: "rail-label-feed", feedTitle: "Label Feed",
+        title: "Label article", url: "https://example.test/label-article",
+        guid: "rail-label-article", canonical: "https://example.test/label-article",
+        summary: "", content: "<p>Label article.</p>", author: "",
+        published: new Date().toISOString(), image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    const stamp = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "rail-label-feed", url: "https://example.test/a.xml", title: "Label Feed", site: "https://example.test/", group: "", lastAttempt: stamp, lastSuccess: stamp },
+    ]));
+  });
+  await page.reload();
+  await expect(page.locator("#unreadCount")).toHaveText("1");
+  // Every rail button carries a visible small label, in rail order.
+  const labels = await page.locator(".side-rail .rail-btn .rail-label, .side-rail .rail-btn .rail-signin-label").allTextContents();
+  expect(labels).toEqual(["Collapse", "All", "Unread", "Saved", "Queue", "Podcasts", "Snoozed", "Highlights", "Add feed", "Search", "Refresh", "Commands", "Activity", "Theme", "Settings", "Sign in"]);
+  // Badges are quiet: muted panel background and muted text, not the accent.
+  await expect(page.locator("#unreadCount")).toHaveCSS("background-color", "rgb(35, 39, 32)");
+  await expect(page.locator("#unreadCount")).toHaveCSS("color", "rgb(162, 165, 151)");
+  // Sections: Theme and Settings sit at the base, Settings directly above the account button.
+  const order = await page.locator(".side-rail > *").evaluateAll((els) => els.map((el) => el.id || el.className.split(" ")[0]));
+  expect(order.slice(order.indexOf("rail-spacer"))).toEqual(["rail-spacer", "railTheme", "settings", "railSignIn"]);
+  // The collapse toggle's label flips with the sidebar state.
+  await page.locator("#sideToggle").click();
+  await expect(page.locator("body")).toHaveClass(/sidebar-collapsed/);
+  await expect(page.locator("#sideToggle .rail-label")).toHaveText("Expand");
+  await page.locator("#sideToggle").click();
+  await expect(page.locator("#sideToggle .rail-label")).toHaveText("Collapse");
+});
+
 test("OPML import preserves nested folders, url= feeds, and titles", async ({ page }) => {
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());
