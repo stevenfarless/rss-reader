@@ -2582,24 +2582,38 @@ test("A failed feed's empty state names the failure; a healthy empty feed does n
   await expect(page.locator(".empty h2")).toHaveText("No articles from this feed.");
 });
 
-test("Feed-row buttons do not shift the row on hover (#378)", async ({ page }) => {
+test("Feed-row buttons take no space until hover, and the name truncates when they appear (#378)", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => {
     const now = Date.now();
     localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([{
-      id: "shift-feed", url: "https://example.test/feed.xml", title: "Shift Feed",
+      id: "shift-feed", url: "https://example.test/feed.xml",
+      title: "A Very Long Feed Name That Should Reach The Edge Of The Panel",
       site: "https://example.test/", added: new Date().toISOString(), lastAttempt: now,
       lastSuccess: now, error: "", via: "feed", wpRoot: "", group: ""
     }]));
   });
   await page.reload();
-  const row = page.locator('[data-feed="shift-feed"]');
-  await expect(row).toBeVisible();
-  const before = await row.evaluate(el => getComputedStyle(el).paddingRight);
-  await page.locator('.feed-row-wrap:has([data-feed="shift-feed"])').hover();
-  await page.waitForTimeout(300);
-  const after = await row.evaluate(el => getComputedStyle(el).paddingRight);
-  expect(before).toBe(after);
+  const wrap = page.locator('.feed-row-wrap:has([data-feed="shift-feed"])');
+  const name = wrap.locator(".feed-name");
+  await expect(page.locator('[data-feed="shift-feed"]')).toBeVisible();
+  // Before hover the tools take no space: hidden, and the name runs to the edge.
+  await expect(wrap.locator(".feed-mute")).toBeHidden();
+  await expect(wrap.locator(".feed-opts")).toBeHidden();
+  await expect(wrap.locator(".feed-unsub")).toBeHidden();
+  const gapBefore = await wrap.evaluate(el => {
+    const nameEl = el.querySelector(".feed-name");
+    return el.getBoundingClientRect().right - nameEl.getBoundingClientRect().right;
+  });
+  expect(gapBefore).toBeLessThanOrEqual(16);
+  const wide = await name.evaluate(el => el.getBoundingClientRect().width);
+  await wrap.hover();
+  // On hover the tools appear in flow and the name truncates to make room.
+  await expect(wrap.locator(".feed-mute")).toBeVisible();
+  await expect(wrap.locator(".feed-opts")).toBeVisible();
+  await expect(wrap.locator(".feed-unsub")).toBeVisible();
+  const narrow = await name.evaluate(el => el.getBoundingClientRect().width);
+  expect(narrow).toBeLessThan(wide);
 });
 
 test("OPML import preserves nested folders, url= feeds, and titles", async ({ page }) => {

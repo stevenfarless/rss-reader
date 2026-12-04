@@ -272,16 +272,17 @@ mark.hl.hl-flash{outline:2px solid var(--accent);outline-offset:2px}
 .update-banner .quiet{padding:5px 9px;color:var(--text)}
 #updateStatus{min-height:18px;margin:8px 0 0}
 
-/* Declutter (#146): per-row actions stay quiet until needed, so the
-   list reads like a reading app, not a dashboard. On a pointer device
-   they appear on hover or keyboard focus, and on the selected article;
-   on touch they are always visible. A button that carries state — a
-   muted feed, an armed unsubscribe, a saved article — stays visible
-   so its state is never hidden. */
+/* Declutter (#146, revised #378): per-row actions take no space until
+   needed, so the feed name runs to the edge of the list. On a pointer
+   device they appear on hover or keyboard focus, and the name truncates
+   to make room for them; on touch they are always visible. A button
+   that carries state — a muted feed, an armed unsubscribe, a saved
+   article — stays visible so its state is never hidden. */
 @media (hover:hover) {
-  .feed-row-wrap .feed-mute, .feed-row-wrap .feed-unsub, .feed-row-wrap .feed-opts { opacity: 0; transition: opacity .12s; }
+  .feed-row-wrap .feed-mute, .feed-row-wrap .feed-unsub, .feed-row-wrap .feed-opts { display: none; }
   .feed-row-wrap:hover .feed-mute, .feed-row-wrap:focus-within .feed-mute, .feed-row-wrap:hover .feed-unsub, .feed-row-wrap:focus-within .feed-unsub, .feed-row-wrap:hover .feed-opts, .feed-row-wrap:focus-within .feed-opts,
-  .feed-row-wrap .feed-mute.on, .feed-row-wrap .feed-unsub.armed, .article-actions button[data-action="save"][aria-pressed="true"] { opacity: 1; }
+  .feed-row-wrap .feed-mute.on, .feed-row-wrap .feed-unsub.armed { display: block; }
+  .article-actions button[data-action="save"][aria-pressed="true"] { opacity: 1; }
 }
 /* Mark read dropdown (#146): one button in the list header holding
    the three mark-read actions, instead of three buttons. */
@@ -431,7 +432,6 @@ body.vim-navigation-enabled #reader.vim-focused{outline:2px solid var(--accent);
 
 
 .feed-row-wrap{position:relative}
-@media(hover:hover){.feed-row-wrap .feed-mute,.feed-row-wrap .feed-unsub,.feed-row-wrap .feed-opts{opacity:0;pointer-events:none}.feed-row-wrap:hover .feed-mute,.feed-row-wrap:hover .feed-unsub,.feed-row-wrap:hover .feed-opts,.feed-row-wrap:focus-within .feed-mute,.feed-row-wrap:focus-within .feed-unsub,.feed-row-wrap:focus-within .feed-opts,.feed-row-wrap .feed-mute.on,.feed-row-wrap .feed-unsub.armed{opacity:1;pointer-events:auto}}
 dialog:focus:not(:focus-visible),dialog :focus:not(:focus-visible){outline:none;box-shadow:none}
 dialog .x:focus:not(:focus-visible){background:transparent}
 .stats-days{display:grid;gap:5px;margin-top:12px}
