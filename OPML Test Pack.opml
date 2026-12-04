@@ -2,940 +2,303 @@
 <opml version="2.0">
   <head>
     <title>Inoreader Top RSS Feeds by Topic</title>
-    <dateCreated>Fri, 04 Dec 2026 05:21:13 GMT</dateCreated>
+    <dateCreated>Fri, 04 Dec 2026 05:32:06 GMT</dateCreated>
     <ownerName>Inoreader Top Feeds</ownerName>
   </head>
   <body>
 
-    <!-- Top half of each topic's top 50 RSS feeds, ranked by Inoreader readers.
+    <!-- RSS Reader starter pack — a quick-start demo and a useful first set of
+         feeds for anyone new to RSS. The 5 most popular feeds from each
+         of Inoreader's 32 topics, ranked by Inoreader readers.
          Source: https://www.inoreader.com/rss-feeds
-         799 feeds across 32 topics, trimmed from the 1595-feed pack Fri, 04 Dec 2026 05:21:13 GMT. -->
+         160 feeds across 32 topics, trimmed from the 799-feed pack Fri, 04 Dec 2026 05:32:06 GMT. -->
 
-    <!-- ================= AI (25) ================= -->
+    <!-- ================= AI (5) ================= -->
     <outline text="AI" title="AI">
       <outline type="rss" text="MIT News - Computer Science and Artificial Intelligence Laboratory (CSAIL)" title="MIT News - Computer Science and Artificial Intelligence Laboratory (CSAIL)" htmlUrl="https://newsoffice.mit.edu" xmlUrl="https://web.mit.edu/newsoffice/topic/mitcomputers-rss.xml"/>
       <outline type="rss" text="Artificial intelligence (AI) | The Guardian" title="Artificial intelligence (AI) | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://www.guardian.co.uk/technology/artificialintelligenceai/rss"/>
       <outline type="rss" text="Artificial Intelligence News -- ScienceDaily" title="Artificial Intelligence News -- ScienceDaily" htmlUrl="https://sciencedaily.com" xmlUrl="https://www.sciencedaily.com/rss/computers_math/artificial_intelligence.xml"/>
       <outline type="rss" text="Machine Learning Mastery" title="Machine Learning Mastery" htmlUrl="https://machinelearningmastery.com" xmlUrl="https://feeds.feedburner.com/MachineLearningMastery"/>
       <outline type="rss" text="DeepMind Blog" title="DeepMind Blog" htmlUrl="https://deepmind.com" xmlUrl="https://deepmind.com/blog/rss.xml"/>
-      <outline type="rss" text="Towards Data Science - Medium" title="Towards Data Science - Medium" htmlUrl="https://towardsdatascience.com" xmlUrl="https://towardsdatascience.com/feed"/>
-      <outline type="rss" text="Communications of the ACM: Artificial Intelligence" title="Communications of the ACM: Artificial Intelligence" htmlUrl="https://cacm.acm.org" xmlUrl="https://cacm.acm.org/browse-by-subject/artificial-intelligence.rss"/>
-      <outline type="rss" text="Simon Willison&#x27;s Weblog" title="Simon Willison&#x27;s Weblog" htmlUrl="https://simonwillison.net" xmlUrl="https://simonwillison.net/atom/everything/"/>
-      <outline type="rss" text="Microsoft Research" title="Microsoft Research" htmlUrl="https://microsoft.com" xmlUrl="https://www.microsoft.com/en-us/research/feed/"/>
-      <outline type="rss" text="KDnuggets" title="KDnuggets" htmlUrl="https://kdnuggets.com" xmlUrl="https://www.kdnuggets.com/feed/"/>
-      <outline type="rss" text="Hugging Face - Blog" title="Hugging Face - Blog" htmlUrl="https://huggingface.co" xmlUrl="https://huggingface.co/blog/feed.xml"/>
-      <outline type="rss" text="The Berkeley Artificial Intelligence Research Blog" title="The Berkeley Artificial Intelligence Research Blog" htmlUrl="https://bair.berkeley.edu" xmlUrl="https://bair.berkeley.edu/blog/feed.xml"/>
-      <outline type="rss" text="AI | TechCrunch" title="AI | TechCrunch" htmlUrl="https://techcrunch.com" xmlUrl="https://techcrunch.com/category/artificial-intelligence/feed/"/>
-      <outline type="rss" text="Analytics Vidhya" title="Analytics Vidhya" htmlUrl="https://analyticsvidhya.com" xmlUrl="https://www.analyticsvidhya.com/feed/"/>
-      <outline type="rss" text="AWS Machine Learning Blog" title="AWS Machine Learning Blog" htmlUrl="https://aws.amazon.com" xmlUrl="https://aws.amazon.com/blogs/machine-learning/feed"/>
-      <outline type="rss" text="The Verge -  Artificial Intelligences" title="The Verge -  Artificial Intelligences" htmlUrl="https://theverge.com" xmlUrl="https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"/>
-      <outline type="rss" text="NVIDIA" title="NVIDIA" htmlUrl="https://blogs.nvidia.com" xmlUrl="https://feeds.feedburner.com/nvidiablog"/>
-      <outline type="rss" text="Latest Post" title="Latest Post" htmlUrl="https://deepmind.com" xmlUrl="https://deepmind.com/blog/feed/basic/"/>
-      <outline type="rss" text="Machine Learning (Theory)" title="Machine Learning (Theory)" htmlUrl="https://hunch.net" xmlUrl="https://hunch.net/?feed=rss2"/>
-      <outline type="rss" text="Becoming Human - Medium" title="Becoming Human - Medium" htmlUrl="https://becominghuman.ai" xmlUrl="https://becominghuman.ai/feed"/>
-      <outline type="rss" text="机器之心" title="机器之心" htmlUrl="https://yiding.9.cn" xmlUrl="http://feedmaker.kindle4rss.com/feeds/almosthuman2014.weixin.xml"/>
-      <outline type="rss" text="MIT News - Artificial intelligence" title="MIT News - Artificial intelligence" htmlUrl="https://news.mit.edu" xmlUrl="https://news.mit.edu/rss/topic/artificial-intelligence2"/>
-      <outline type="rss" text="Artificial Intelligence Weekly" title="Artificial Intelligence Weekly" htmlUrl="https://aiweekly.co" xmlUrl="https://aiweekly.co/issues.rss"/>
-      <outline type="rss" text="One Useful Thing" title="One Useful Thing" htmlUrl="https://oneusefulthing.org" xmlUrl="https://www.oneusefulthing.org/feed"/>
-      <outline type="rss" text="DeepMind Blog" title="DeepMind Blog" htmlUrl="https://deepmind.google" xmlUrl="https://deepmind.google/blog/rss.xml"/>
     </outline>
 
-    <!-- ================= ANDROID AND MOBILE (25) ================= -->
+    <!-- ================= ANDROID AND MOBILE (5) ================= -->
     <outline text="Android and mobile" title="Android and mobile">
       <outline type="rss" text="Android Central - Android Forums - News - Reviews - Help and Android Wallpapers" title="Android Central - Android Forums - News - Reviews - Help and Android Wallpapers" htmlUrl="https://androidcentral.com" xmlUrl="https://www.androidcentral.com/feed"/>
       <outline type="rss" text="Android Authority" title="Android Authority" htmlUrl="https://androidauthority.com" xmlUrl="https://www.androidauthority.com/feed/"/>
       <outline type="rss" text="Android Police - Android News, Apps, Games, Phones, Tablets" title="Android Police - Android News, Apps, Games, Phones, Tablets" htmlUrl="https://androidpolice.com" xmlUrl="https://www.androidpolice.com/feed/"/>
       <outline type="rss" text="Official Android Blog" title="Official Android Blog" htmlUrl="https://officialandroid.blogspot.com" xmlUrl="https://officialandroid.blogspot.com/feeds/posts/default"/>
       <outline type="rss" text="Android News, Rumours, and Updates" title="Android News, Rumours, and Updates" htmlUrl="https://talkandroid.com" xmlUrl="https://www.talkandroid.com/feed/"/>
-      <outline type="rss" text="Phandroid" title="Phandroid" htmlUrl="https://phandroid.com" xmlUrl="https://phandroid.com/feed/"/>
-      <outline type="rss" text="Droid Life" title="Droid Life" htmlUrl="https://droid-life.com" xmlUrl="https://feeds.feedburner.com/DroidLife"/>
-      <outline type="rss" text="AndroidGuys" title="AndroidGuys" htmlUrl="https://androidguys.com" xmlUrl="https://www.androidguys.com/feed/"/>
-      <outline type="rss" text="MobileSyrup.com" title="MobileSyrup.com" htmlUrl="https://mobilesyrup.com" xmlUrl="https://mobilesyrup.com/feed/"/>
-      <outline type="rss" text="El Androide Libre" title="El Androide Libre" htmlUrl="https://elandroidelibre.com" xmlUrl="https://feeds.feedburner.com/elandroidelibre"/>
-      <outline type="rss" text="Droider.ru" title="Droider.ru" htmlUrl="https://droider.ru" xmlUrl="http://droider.ru/?feed=rss2"/>
-      <outline type="rss" text="Andro4all" title="Andro4all" htmlUrl="https://andro4all.com" xmlUrl="https://feeds.feedburner.com/Andro4all"/>
-      <outline type="rss" text="Androidsis" title="Androidsis" htmlUrl="https://androidsis.com" xmlUrl="https://www.androidsis.com/feed/"/>
-      <outline type="rss" text="S-MAX（エスマックス） - スマートフォンとモバイルを活用するブログメディア" title="S-MAX（エスマックス） - スマートフォンとモバイルを活用するブログメディア" htmlUrl="https://s-max.jp" xmlUrl="https://s-max.jp/index.rdf"/>
-      <outline type="rss" text="携帯総合研究所" title="携帯総合研究所" htmlUrl="https://mobilelaby.com" xmlUrl="http://xenonews.blog50.fc2.com/?xml"/>
-      <outline type="rss" text="Phonandroid : actualité sur le système android" title="Phonandroid : actualité sur le système android" htmlUrl="https://phonandroid.com" xmlUrl="https://feeds.feedburner.com/phonandroid"/>
-      <outline type="rss" text="orefolder.net" title="orefolder.net" htmlUrl="https://orefolder.net" xmlUrl="https://www.orefolder.net/feed/"/>
-      <outline type="rss" text="AndroidInsider.ru" title="AndroidInsider.ru" htmlUrl="https://androidinsider.ru" xmlUrl="https://androidinsider.ru/feed"/>
-      <outline type="rss" text="アプリオ" title="アプリオ" htmlUrl="https://appllio.com" xmlUrl="https://appllio.com/rss.xml"/>
-      <outline type="rss" text="AndroidHeadlines.com |" title="AndroidHeadlines.com |" htmlUrl="https://androidheadlines.com" xmlUrl="http://androidheadlines.com/feed"/>
-      <outline type="rss" text="Android(アンドロイド)スマートフォン・アプリ情報 ガプシス" title="Android(アンドロイド)スマートフォン・アプリ情報 ガプシス" htmlUrl="https://gapsis.jp" xmlUrl="https://www.gapsis.jp/feeds/posts/default"/>
-      <outline type="rss" text="shimajiro@mobiler" title="shimajiro@mobiler" htmlUrl="https://shimajiro-mobiler.net" xmlUrl="https://shimajiro-mobiler.net/feed/"/>
-      <outline type="rss" text="Tutto Android" title="Tutto Android" htmlUrl="https://tuttoandroid.net" xmlUrl="https://www.tuttoandroid.net/feed/"/>
-      <outline type="rss" text="タブクル »  |" title="タブクル »  |" htmlUrl="https://tabkul.com" xmlUrl="https://feeds.feedburner.com/tabkul"/>
-      <outline type="rss" text="Android(アンドロイド)おすすめアプリ・カスタムニュース|AndroidLover.Net" title="Android(アンドロイド)おすすめアプリ・カスタムニュース|AndroidLover.Net" htmlUrl="https://androidlover.net" xmlUrl="https://androidlover.net/feed"/>
     </outline>
 
-    <!-- ================= APPLE (25) ================= -->
+    <!-- ================= APPLE (5) ================= -->
     <outline text="Apple" title="Apple">
       <outline type="rss" text="MacStories" title="MacStories" htmlUrl="https://macstories.net" xmlUrl="https://www.macstories.net/feed/"/>
       <outline type="rss" text="AppleInsider - Frontpage News" title="AppleInsider - Frontpage News" htmlUrl="https://appleinsider.com" xmlUrl="https://www.appleinsider.com/appleinsider.rss"/>
       <outline type="rss" text="土木坛子" title="土木坛子" htmlUrl="https://tumutanzi.com" xmlUrl="https://tumutanzi.com/feed"/>
       <outline type="rss" text="iMore - The #1 iPhone, iPad, and iPod touch blog" title="iMore - The #1 iPhone, iPad, and iPod touch blog" htmlUrl="https://imore.com" xmlUrl="https://feeds.feedburner.com/theiphoneblog"/>
       <outline type="rss" text="孤岛客" title="孤岛客" htmlUrl="https://huangjiwei.com" xmlUrl="https://blog.huangjiwei.com/?feed=rss2"/>
-      <outline type="rss" text="iOS Dev Weekly" title="iOS Dev Weekly" htmlUrl="https://iosdevweekly.com" xmlUrl="https://iosdevweekly.com/issues.rss"/>
-      <outline type="rss" text="唐巧的技术博客" title="唐巧的技术博客" htmlUrl="https://blog.devtang.com" xmlUrl="https://blog.devtang.com/atom.xml"/>
-      <outline type="rss" text="iPhone Mania" title="iPhone Mania" htmlUrl="https://iphone-mania.jp" xmlUrl="https://iphone-mania.jp/feed/"/>
-      <outline type="rss" text="The Loop" title="The Loop" htmlUrl="https://loopinsight.com" xmlUrl="https://www.loopinsight.com/feed/"/>
-      <outline type="rss" text="Apple Inc. Press Releases" title="Apple Inc. Press Releases" htmlUrl="https://apple.com" xmlUrl="https://www.apple.com/pr/feeds/pr.rss"/>
-      <outline type="rss" text="Ars Technica » Infinite Loop" title="Ars Technica » Infinite Loop" htmlUrl="https://arstechnica.com" xmlUrl="https://feeds.arstechnica.com/arstechnica/apple/"/>
-      <outline type="rss" text="德国之声" title="德国之声" htmlUrl="https://feedx.net" xmlUrl="https://feedx.net/rss/dw.xml"/>
-      <outline type="rss" text="TidBITS: Apple News for the Rest of Us" title="TidBITS: Apple News for the Rest of Us" htmlUrl="https://tidbits.com" xmlUrl="https://tidbits.com/feeds/tidbits_blurb.rss"/>
-      <outline type="rss" text="Apple Newsroom" title="Apple Newsroom" htmlUrl="https://apple.com" xmlUrl="https://www.apple.com/newsroom/rss-feed.rss"/>
-      <outline type="rss" text="Above Avalon" title="Above Avalon" htmlUrl="https://aboveavalon.com" xmlUrl="https://www.aboveavalon.com/notes?format=RSS"/>
-      <outline type="rss" text="MACお宝鑑定団 blog（羅針盤）" title="MACお宝鑑定団 blog（羅針盤）" htmlUrl="https://macotakara.jp" xmlUrl="https://feeds2.feedburner.com/macotakara/fMAL"/>
-      <outline type="rss" text="NSHipster" title="NSHipster" htmlUrl="https://nshipster.com" xmlUrl="https://nshipster.com/feed.xml"/>
-      <outline type="rss" text="iPhoneアプリ/iPadアプリをおすすめするAppBank" title="iPhoneアプリ/iPadアプリをおすすめするAppBank" htmlUrl="https://appbank.net" xmlUrl="https://www.appbank.net/feed"/>
-      <outline type="rss" text="AAPL Ch." title="AAPL Ch." htmlUrl="https://applech2.com" xmlUrl="https://applech2.com/feed"/>
-      <outline type="rss" text="Taiwan 2.0 » Taiwan 2.0" title="Taiwan 2.0 » Taiwan 2.0" htmlUrl="https://taiwan.chtsai.org" xmlUrl="https://taiwan.chtsai.org/feed/"/>
-      <outline type="rss" text="纽约时报" title="纽约时报" htmlUrl="https://feedx.net" xmlUrl="https://feedx.net/rss/nytimes.xml"/>
-      <outline type="rss" text="MacSparky" title="MacSparky" htmlUrl="https://macsparky.com" xmlUrl="https://macsparky.com/blog?format=rss"/>
-      <outline type="rss" text="News and Updates - Apple Developer" title="News and Updates - Apple Developer" htmlUrl="https://developer.apple.com" xmlUrl="https://developer.apple.com/news/rss/news.rss"/>
-      <outline type="rss" text="iPhone / iPad. Новости и советы" title="iPhone / iPad. Новости и советы" htmlUrl="https://iphones.ru" xmlUrl="https://www.iphones.ru/feed"/>
-      <outline type="rss" text="Apple" title="Apple" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCE_M8A5yxnLfW0KghEeajjw"/>
     </outline>
 
-    <!-- ================= ART (25) ================= -->
+    <!-- ================= ART (5) ================= -->
     <outline text="Art" title="Art">
       <outline type="rss" text="The Marginalian" title="The Marginalian" htmlUrl="https://themarginalian.org" xmlUrl="https://www.themarginalian.org/feed/"/>
       <outline type="rss" text="NYT &gt; Arts" title="NYT &gt; Arts" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/Arts.xml"/>
       <outline type="rss" text="BOOOOOOOM!" title="BOOOOOOOM!" htmlUrl="https://booooooom.com" xmlUrl="https://www.booooooom.com/feed/"/>
       <outline type="rss" text="STREET ART UTOPIA" title="STREET ART UTOPIA" htmlUrl="https://streetartutopia.com" xmlUrl="https://www.streetartutopia.com/?feed=rss2"/>
       <outline type="rss" text="Wooster Collective" title="Wooster Collective" htmlUrl="https://woostercollective.com" xmlUrl="http://www.woostercollective.com/atom.xml"/>
-      <outline type="rss" text="Contemporary Art Daily" title="Contemporary Art Daily" htmlUrl="https://contemporaryartdaily.com" xmlUrl="https://www.contemporaryartdaily.com/feed/"/>
-      <outline type="rss" text="Austin Kleon" title="Austin Kleon" htmlUrl="https://austinkleon.com" xmlUrl="https://austinkleon.com/feed/"/>
-      <outline type="rss" text="artnet News" title="artnet News" htmlUrl="https://news.artnet.com" xmlUrl="https://news.artnet.com/feed/"/>
-      <outline type="rss" text="ARTnews" title="ARTnews" htmlUrl="https://artnews.com" xmlUrl="https://www.artnews.com/feed/"/>
-      <outline type="rss" text="Hyperallergic" title="Hyperallergic" htmlUrl="https://hyperallergic.com" xmlUrl="https://hyperallergic.com/feed/"/>
-      <outline type="rss" text="Artsy News" title="Artsy News" htmlUrl="https://artsy.net" xmlUrl="https://www.artsy.net/rss/news"/>
-      <outline type="rss" text="Featured Posts - My Modern Met" title="Featured Posts - My Modern Met" htmlUrl="https://mymodernmet.com" xmlUrl="https://www.mymodernmet.com/profiles/blogs/feed/featured"/>
-      <outline type="rss" text="Arts &amp; Life" title="Arts &amp; Life" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/rss.php?id=1008"/>
-      <outline type="rss" text="The Art Newspaper" title="The Art Newspaper" htmlUrl="https://github.com" xmlUrl="https://theartnewspaper.com/rss.xml"/>
-      <outline type="rss" text="Art and design | The Guardian" title="Art and design | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://www.theguardian.com/artanddesign/rss"/>
-      <outline type="rss" text="AtsJournal" title="AtsJournal" htmlUrl="https://artsjournal.com" xmlUrl="http://www.artsjournal.com/artsjournal1/atom.xml"/>
-      <outline type="rss" text="Hi-Fructose Magazine" title="Hi-Fructose Magazine" htmlUrl="https://hifructose.com" xmlUrl="https://hifructose.com/feed/"/>
-      <outline type="rss" text="Connaissance des Arts" title="Connaissance des Arts" htmlUrl="https://connaissancedesarts.com" xmlUrl="https://www.connaissancedesarts.com/feed/"/>
-      <outline type="rss" text="artforum.com" title="artforum.com" htmlUrl="https://artforum.com" xmlUrl="https://www.artforum.com/rss"/>
-      <outline type="rss" text="Шакко" title="Шакко" htmlUrl="https://shakko-kitsune.livejournal.com" xmlUrl="https://shakko-kitsune.livejournal.com/data/rss"/>
-      <outline type="rss" text="DailyArtMagazine.com – Art History Stories" title="DailyArtMagazine.com – Art History Stories" htmlUrl="https://dailyartmagazine.com" xmlUrl="https://www.dailyartmagazine.com/feed/"/>
-      <outline type="rss" text="The Creative Independent" title="The Creative Independent" htmlUrl="https://thecreativeindependent.com" xmlUrl="https://thecreativeindependent.com/feed.xml"/>
-      <outline type="rss" text="La Tribune de l&#x27;Art" title="La Tribune de l&#x27;Art" htmlUrl="https://latribunedelart.com" xmlUrl="https://www.latribunedelart.com/spip.php?page=backend"/>
-      <outline type="rss" text="Aesthetica: The Art &amp; Culture Magazine" title="Aesthetica: The Art &amp; Culture Magazine" htmlUrl="https://aestheticamagazine.com" xmlUrl="https://www.aestheticamagazine.com/feed"/>
-      <outline type="rss" text="JetPens Blog" title="JetPens Blog" htmlUrl="https://jetpens.com" xmlUrl="https://www.jetpens.com/blog/feed"/>
     </outline>
 
-    <!-- ================= BUSINESS AND MARKETING (25) ================= -->
+    <!-- ================= BUSINESS AND MARKETING (5) ================= -->
     <outline text="Business and marketing" title="Business and marketing">
       <outline type="rss" text="The Blog of Author Tim Ferriss" title="The Blog of Author Tim Ferriss" htmlUrl="https://tim.blog" xmlUrl="https://tim.blog/feed/"/>
       <outline type="rss" text="Business Insider" title="Business Insider" htmlUrl="https://businessinsider.com" xmlUrl="https://feeds2.feedburner.com/businessinsider"/>
       <outline type="rss" text="Inbound Hub | Marketing" title="Inbound Hub | Marketing" htmlUrl="https://blog.hubspot.com" xmlUrl="https://blog.hubspot.com/marketing/rss.xml"/>
       <outline type="rss" text="Social Media Examiner" title="Social Media Examiner" htmlUrl="https://socialmediaexaminer.com" xmlUrl="https://www.socialmediaexaminer.com/feed/"/>
       <outline type="rss" text="Entrepreneur" title="Entrepreneur" htmlUrl="https://entrepreneur.com" xmlUrl="https://feeds.feedburner.com/entrepreneur/latest"/>
-      <outline type="rss" text="Steve Blank" title="Steve Blank" htmlUrl="https://steveblank.com" xmlUrl="https://steveblank.com/feed/"/>
-      <outline type="rss" text="Fast Company" title="Fast Company" htmlUrl="https://fastcompany.com" xmlUrl="https://www.fastcompany.com/rss.xml"/>
-      <outline type="rss" text="HBR.org" title="HBR.org" htmlUrl="https://hbr.org" xmlUrl="http://feeds.harvardbusiness.org/harvardbusiness/"/>
-      <outline type="rss" text="Fortune » - Fortune" title="Fortune » - Fortune" htmlUrl="https://fortune.com" xmlUrl="https://fortune.com/feed"/>
-      <outline type="rss" text="Search Engine Land: News &amp; Info About SEO, PPC, SEM, Search Engines &amp; Search Marketing" title="Search Engine Land: News &amp; Info About SEO, PPC, SEM, Search Engines &amp; Search Marketing" htmlUrl="https://searchengineland.com" xmlUrl="https://feeds.searchengineland.com/searchengineland"/>
-      <outline type="rss" text="Seth Godin&#x27;s Blog on marketing, tribes and respect" title="Seth Godin&#x27;s Blog on marketing, tribes and respect" htmlUrl="https://sethgodin.typepad.com" xmlUrl="https://sethgodin.typepad.com/seths_blog/atom.xml"/>
-      <outline type="rss" text="Inc.com" title="Inc.com" htmlUrl="https://inc.com" xmlUrl="https://www.inc.com/rss/homepage.xml"/>
-      <outline type="rss" text="Feed:  » stratechery by Ben Thompson" title="Feed:  » stratechery by Ben Thompson" htmlUrl="https://stratechery.com" xmlUrl="https://stratechery.com/feed/"/>
-      <outline type="rss" text="Search Engine Journal" title="Search Engine Journal" htmlUrl="https://searchenginejournal.com" xmlUrl="http://feeds.searchenginejournal.com/SearchEngineJournal"/>
-      <outline type="rss" text="Copyblogger" title="Copyblogger" htmlUrl="https://copyblogger.com" xmlUrl="https://feeds.copyblogger.com/Copyblogger"/>
-      <outline type="rss" text="McKinsey Insights &amp; Publications" title="McKinsey Insights &amp; Publications" htmlUrl="https://mckinsey.com" xmlUrl="https://www.mckinsey.com/Insights/rss.aspx"/>
-      <outline type="rss" text="SEOmoz Blog" title="SEOmoz Blog" htmlUrl="https://moz.com" xmlUrl="https://feeds.feedburner.com/seomoz"/>
-      <outline type="rss" text="Entrepreneur: Latest Articles" title="Entrepreneur: Latest Articles" htmlUrl="https://entrepreneur.com" xmlUrl="https://www.entrepreneur.com/latest.rss"/>
-      <outline type="rss" text="Adweek" title="Adweek" htmlUrl="https://adweek.com" xmlUrl="https://www.adweek.com/feed/"/>
-      <outline type="rss" text="MIT Sloan Management Review" title="MIT Sloan Management Review" htmlUrl="https://sloanreview.mit.edu" xmlUrl="https://sloanreview.mit.edu/feed/"/>
-      <outline type="rss" text="BBC News - Home" title="BBC News - Home" htmlUrl="https://bbc.co.uk" xmlUrl="https://feeds.bbci.co.uk/news/rss.xml"/>
-      <outline type="rss" text="SEMrush Blog" title="SEMrush Blog" htmlUrl="https://semrush.com" xmlUrl="https://www.semrush.com/blog/feed/"/>
-      <outline type="rss" text="Think with Google" title="Think with Google" htmlUrl="https://thinkwithgoogle.com" xmlUrl="https://feeds.feedburner.com/google/think"/>
-      <outline type="rss" text="Neil Patel" title="Neil Patel" htmlUrl="https://neilpatel.com" xmlUrl="https://neilpatel.com/feed/"/>
-      <outline type="rss" text="Search Engine Roundtable" title="Search Engine Roundtable" htmlUrl="https://seroundtable.com" xmlUrl="https://www.seroundtable.com/index.rdf"/>
     </outline>
 
-    <!-- ================= CARS (25) ================= -->
+    <!-- ================= CARS (5) ================= -->
     <outline text="Cars" title="Cars">
       <outline type="rss" text="Top Gear" title="Top Gear" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCjOl2AUblVmg2rA_cRgZkFg"/>
       <outline type="rss" text="The Truth About Cars" title="The Truth About Cars" htmlUrl="https://thetruthaboutcars.com" xmlUrl="https://www.thetruthaboutcars.com/feed/"/>
       <outline type="rss" text="BMW BLOG" title="BMW BLOG" htmlUrl="https://bmwblog.com" xmlUrl="https://feeds2.feedburner.com/BmwBlog"/>
       <outline type="rss" text="Autoblog" title="Autoblog" htmlUrl="https://autoblog.com" xmlUrl="https://www.autoblog.com/rss.xml"/>
       <outline type="rss" text="Electric Cars Report" title="Electric Cars Report" htmlUrl="https://electriccarsreport.com" xmlUrl="https://electriccarsreport.com/feed/"/>
-      <outline type="rss" text="Carscoops" title="Carscoops" htmlUrl="https://carscoops.com" xmlUrl="https://www.carscoops.com/feed/"/>
-      <outline type="rss" text="Jalopnik" title="Jalopnik" htmlUrl="https://jalopnik.com" xmlUrl="https://www.jalopnik.com/feed/"/>
-      <outline type="rss" text="Autocar RSS Feed" title="Autocar RSS Feed" htmlUrl="https://autocar.co.uk" xmlUrl="https://www.autocar.co.uk/rss/latestnews/"/>
-      <outline type="rss" text="Latest Content - Car and Driver" title="Latest Content - Car and Driver" htmlUrl="https://caranddriver.com" xmlUrl="https://www.caranddriver.com/rss/all.xml/"/>
-      <outline type="rss" text="NYT &gt; Automobiles" title="NYT &gt; Automobiles" htmlUrl="https://nytimes.com" xmlUrl="http://www.nytimes.com/services/xml/rss/nyt/Automobiles.xml"/>
-      <outline type="rss" text="The Drive" title="The Drive" htmlUrl="https://thedrive.com" xmlUrl="https://www.thedrive.com/feed"/>
-      <outline type="rss" text="Motor1.com - all - news" title="Motor1.com - all - news" htmlUrl="https://motor1.com" xmlUrl="https://www.motor1.com/rss/news/all/"/>
-      <outline type="rss" text="Inside EVs" title="Inside EVs" htmlUrl="https://insideevs.com" xmlUrl="https://insideevs.com/feed/"/>
-      <outline type="rss" text="Car Watch" title="Car Watch" htmlUrl="https://car.watch.impress.co.jp" xmlUrl="https://car.watch.impress.co.jp/docs/car.rdf"/>
-      <outline type="rss" text="Autos" title="Autos" htmlUrl="https://cnbc.com" xmlUrl="https://www.cnbc.com/id/10000101/device/rss/rss.html"/>
-      <outline type="rss" text="The Car Connection" title="The Car Connection" htmlUrl="https://thecarconnection.com" xmlUrl="https://feeds.feedburner.com/TheCarConnection"/>
-      <outline type="rss" text="レスポンス" title="レスポンス" htmlUrl="https://response.jp" xmlUrl="https://response.jp/rss/index.rdf"/>
-      <outline type="rss" text="Motorpasion" title="Motorpasion" htmlUrl="https://motorpasion.com" xmlUrl="http://feeds.weblogssl.com/motorpasion"/>
-      <outline type="rss" text="Latest Car Dealer news, Franchised Car Dealer Industry News | Automotive News | AM-online" title="Latest Car Dealer news, Franchised Car Dealer Industry News | Automotive News | AM-online" htmlUrl="https://am-online.com" xmlUrl="https://www.am-online.com/RSS.xml?SectionID=3&amp;amp;ArticleType=news"/>
-      <outline type="rss" text="Tesla Motors" title="Tesla Motors" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC5WjFrtBdufl6CZojX3D8dQ"/>
-      <outline type="rss" text="汽车点评网" title="汽车点评网" htmlUrl="https://xgo.com.cn" xmlUrl="https://www.xgo.com.cn/rss/index.xml"/>
-      <outline type="rss" text="Bike EXIF" title="Bike EXIF" htmlUrl="https://bikeexif.com" xmlUrl="https://www.bikeexif.com/feed"/>
-      <outline type="rss" text="Electric Vehicles Research" title="Electric Vehicles Research" htmlUrl="https://electricvehiclesresearch.com" xmlUrl="http://www.electricvehiclesresearch.com/rss/?t=556&amp;amp;u="/>
-      <outline type="rss" text="Charged EVs" title="Charged EVs" htmlUrl="https://chargedevs.com" xmlUrl="https://chargedevs.com/feed/"/>
-      <outline type="rss" text="Caradisiac.com : toute l&#x27;actu auto en continu" title="Caradisiac.com : toute l&#x27;actu auto en continu" htmlUrl="https://caradisiac.com" xmlUrl="https://www.caradisiac.com/rss.xml"/>
     </outline>
 
-    <!-- ================= COMICS AND ANIME (25) ================= -->
+    <!-- ================= COMICS AND ANIME (5) ================= -->
     <outline text="Comics and anime" title="Comics and anime">
       <outline type="rss" text="xkcd.com" title="xkcd.com" htmlUrl="https://xkcd.com" xmlUrl="https://xkcd.com/rss.xml"/>
       <outline type="rss" text="The Oatmeal - Comics, Quizzes, &amp; Stories" title="The Oatmeal - Comics, Quizzes, &amp; Stories" htmlUrl="https://theoatmeal.com" xmlUrl="https://feeds.feedburner.com/oatmealfeed"/>
       <outline type="rss" text="Dummies of the Year" title="Dummies of the Year" htmlUrl="https://dummiesoftheyear.com" xmlUrl="https://feeds.feedburner.com/dummiesoftheyear"/>
       <outline type="rss" text="Saturday Morning Breakfast Cereal (updated daily)" title="Saturday Morning Breakfast Cereal (updated daily)" htmlUrl="https://smbc-comics.com" xmlUrl="https://www.smbc-comics.com/rss.php"/>
       <outline type="rss" text="Poorly Drawn Lines" title="Poorly Drawn Lines" htmlUrl="https://poorlydrawnlines.com" xmlUrl="https://feeds.feedburner.com/PoorlyDrawnLines"/>
-      <outline type="rss" text="Indexed" title="Indexed" htmlUrl="https://thisisindexed.com" xmlUrl="https://thisisindexed.com/feed/"/>
-      <outline type="rss" text="QC RSS" title="QC RSS" htmlUrl="https://questionablecontent.net" xmlUrl="https://www.questionablecontent.net/QCRSS.xml"/>
-      <outline type="rss" text="Penny Arcade" title="Penny Arcade" htmlUrl="https://penny-arcade.com" xmlUrl="http://feeds.penny-arcade.com/pa-mainsite/"/>
-      <outline type="rss" text="The Perry Bible Fellowship" title="The Perry Bible Fellowship" htmlUrl="https://pbfcomics.com" xmlUrl="https://pbfcomics.com/feed/feed.xml"/>
-      <outline type="rss" text="Order of the Stick" title="Order of the Stick" htmlUrl="https://giantitp.com" xmlUrl="https://www.giantitp.com/comics/oots.rss"/>
-      <outline type="rss" text="和邪社" title="和邪社" htmlUrl="https://hexieshe.com" xmlUrl="https://www.hexieshe.com/feed/"/>
-      <outline type="rss" text="Explosm.net" title="Explosm.net" htmlUrl="https://explosm.net" xmlUrl="https://explosm.net/rss.xml"/>
-      <outline type="rss" text="Anime News Network - News" title="Anime News Network - News" htmlUrl="https://animenewsnetwork.com" xmlUrl="https://www.animenewsnetwork.com/newsfeed/rss.xml"/>
-      <outline type="rss" text="Ctrl+Alt+Del" title="Ctrl+Alt+Del" htmlUrl="https://cad-comic.com" xmlUrl="https://www.cad-comic.com/rss/rss.xml"/>
-      <outline type="rss" text="Existential Comics" title="Existential Comics" htmlUrl="https://existentialcomics.com" xmlUrl="https://existentialcomics.com/rss.xml"/>
-      <outline type="rss" text="Poorly Drawn Lines » Comic" title="Poorly Drawn Lines » Comic" htmlUrl="https://poorlydrawnlines.com" xmlUrl="https://poorlydrawnlines.com/category/comic/feed/"/>
-      <outline type="rss" text="やらおん！" title="やらおん！" htmlUrl="https://yaraon-blog.com" xmlUrl="http://yaraon-blog.com/feed"/>
-      <outline type="rss" text="Buttersafe" title="Buttersafe" htmlUrl="https://buttersafe.com" xmlUrl="https://feeds.feedburner.com/Buttersafe"/>
-      <outline type="rss" text="Girl Genius" title="Girl Genius" htmlUrl="https://girlgeniusonline.com" xmlUrl="https://www.girlgeniusonline.com/ggmain.rss"/>
-      <outline type="rss" text="Savage Chickens - Cartoons on Sticky Notes by Doug Savage" title="Savage Chickens - Cartoons on Sticky Notes by Doug Savage" htmlUrl="https://savagechickens.com" xmlUrl="https://www.savagechickens.com/feed"/>
-      <outline type="rss" text="Awkward Zombie RSS Feed" title="Awkward Zombie RSS Feed" htmlUrl="https://awkwardzombie.com" xmlUrl="http://www.awkwardzombie.com/awkward.php"/>
-      <outline type="rss" text="FoxTrot | FoxTrot" title="FoxTrot | FoxTrot" htmlUrl="https://foxtrot.com" xmlUrl="https://www.foxtrot.com/feed/"/>
-      <outline type="rss" text="Wondermark" title="Wondermark" htmlUrl="https://wondermark.com" xmlUrl="https://feeds.feedburner.com/wondermark"/>
-      <outline type="rss" text="Loading Artist" title="Loading Artist" htmlUrl="https://loadingartist.com" xmlUrl="https://www.loadingartist.com/feed/"/>
-      <outline type="rss" text="アニメ！アニメ！" title="アニメ！アニメ！" htmlUrl="https://animeanime.jp" xmlUrl="https://animeanime.jp/rss/index.rdf"/>
     </outline>
 
-    <!-- ================= DIY AND HOME (25) ================= -->
+    <!-- ================= DIY AND HOME (5) ================= -->
     <outline text="DIY and home" title="DIY and home">
       <outline type="rss" text="The Art of Manliness" title="The Art of Manliness" htmlUrl="https://artofmanliness.com" xmlUrl="https://www.artofmanliness.com/feed/"/>
       <outline type="rss" text="IKEA Hackers" title="IKEA Hackers" htmlUrl="https://ikeahackers.net" xmlUrl="https://feeds.feedburner.com/Ikeahacker"/>
       <outline type="rss" text="ライフハッカー［日本版］" title="ライフハッカー［日本版］" htmlUrl="https://lifehacker.jp" xmlUrl="https://feeds.lifehacker.jp/rss/lifehacker/index.xml"/>
       <outline type="rss" text="Lifehack" title="Lifehack" htmlUrl="https://lifehack.org" xmlUrl="https://www.lifehack.org/feed/"/>
       <outline type="rss" text="MAKE" title="MAKE" htmlUrl="https://makezine.com" xmlUrl="https://makezine.com/feed/"/>
-      <outline type="rss" text="Лайфхакер" title="Лайфхакер" htmlUrl="https://lifehacker.ru" xmlUrl="https://lifehacker.ru/feed/"/>
-      <outline type="rss" text="roomie（ルーミー）" title="roomie（ルーミー）" htmlUrl="https://roomie.jp" xmlUrl="https://www.roomie.jp/feed/"/>
-      <outline type="rss" text="ライフハックちゃんねる弐式" title="ライフハックちゃんねる弐式" htmlUrl="https://lifehack2ch.livedoor.biz" xmlUrl="https://lifehack2ch.livedoor.biz/index.rdf"/>
-      <outline type="rss" text="Arduino Blog" title="Arduino Blog" htmlUrl="https://blog.arduino.cc" xmlUrl="https://arduino.cc/blog/?feed=rss2"/>
-      <outline type="rss" text="Dumb Little Man - Tips for Life" title="Dumb Little Man - Tips for Life" htmlUrl="https://dumblittleman.com" xmlUrl="https://feeds.feedburner.com/DumbLittleMan"/>
-      <outline type="rss" text="A Beautiful Mess" title="A Beautiful Mess" htmlUrl="https://abeautifulmess.com" xmlUrl="http://abeautifulmess.typepad.com/my_weblog/atom.xml"/>
-      <outline type="rss" text="男子ハック" title="男子ハック" htmlUrl="https://danshihack.com" xmlUrl="https://www.danshihack.com/feed"/>
-      <outline type="rss" text="IDEA*IDEA" title="IDEA*IDEA" htmlUrl="https://ideaxidea.com" xmlUrl="https://www.ideaxidea.com/feed"/>
-      <outline type="rss" text="Lifehacking.jp" title="Lifehacking.jp" htmlUrl="https://lifehacking.jp" xmlUrl="https://lifehacking.jp/feed/atom/"/>
-      <outline type="rss" text="Centsational Style" title="Centsational Style" htmlUrl="https://centsationalstyle.com" xmlUrl="https://centsationalstyle.com/feed/"/>
-      <outline type="rss" text="adafruit industries blog" title="adafruit industries blog" htmlUrl="https://adafruit.com" xmlUrl="https://www.adafruit.com/blog/feed/"/>
-      <outline type="rss" text="パレオな男" title="パレオな男" htmlUrl="https://yuchrszk.blogspot.com" xmlUrl="https://yuchrszk.blogspot.com/feeds/posts/default"/>
-      <outline type="rss" text="DoItYourself.com | Latest Articles" title="DoItYourself.com | Latest Articles" htmlUrl="https://doityourself.com" xmlUrl="https://www.doityourself.com/rss"/>
-      <outline type="rss" text="colinfurze" title="colinfurze" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCp68_FLety0O-n9QU6phsgw"/>
-      <outline type="rss" text="Study Hacker スタディーハッカー" title="Study Hacker スタディーハッカー" htmlUrl="https://studyhacker.net" xmlUrl="https://studyhacker.net/feed"/>
-      <outline type="rss" text="ごりゅご.com" title="ごりゅご.com" htmlUrl="https://goryugo.com" xmlUrl="https://goryugo.com/feed/"/>
-      <outline type="rss" text="PR Daily News Feed" title="PR Daily News Feed" htmlUrl="https://prdaily.com" xmlUrl="https://www.prdaily.com/Rss.aspx?sn=RSSHome"/>
-      <outline type="rss" text="Craft Gossip" title="Craft Gossip" htmlUrl="https://craftgossip.com" xmlUrl="https://craftgossip.com/feed/"/>
-      <outline type="rss" text="LifeDev" title="LifeDev" htmlUrl="https://lifedev.net" xmlUrl="https://lifedev.net/feed"/>
-      <outline type="rss" text="DIY Perks" title="DIY Perks" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCUQo7nzH1sXVpzL92VesANw"/>
     </outline>
 
-    <!-- ================= DESIGN (25) ================= -->
+    <!-- ================= DESIGN (5) ================= -->
     <outline text="Design" title="Design">
       <outline type="rss" text="Colossal" title="Colossal" htmlUrl="https://thisiscolossal.com" xmlUrl="https://www.thisiscolossal.com/feed/"/>
       <outline type="rss" text="Design Milk" title="Design Milk" htmlUrl="https://design-milk.com" xmlUrl="https://design-milk.com/feed/"/>
       <outline type="rss" text="Yanko Design" title="Yanko Design" htmlUrl="https://yankodesign.com" xmlUrl="https://www.yankodesign.com/feed/"/>
       <outline type="rss" text="Abduzeedo Design Inspiration - Design Inspiration &amp; Tutorials" title="Abduzeedo Design Inspiration - Design Inspiration &amp; Tutorials" htmlUrl="https://abduzeedo.com" xmlUrl="https://feeds.feedburner.com/abduzeedo"/>
       <outline type="rss" text="Smashing Magazine" title="Smashing Magazine" htmlUrl="https://smashingmagazine.com" xmlUrl="https://www.smashingmagazine.com/feed/"/>
-      <outline type="rss" text="FlowingData" title="FlowingData" htmlUrl="https://flowingdata.com" xmlUrl="https://flowingdata.com/feed/"/>
-      <outline type="rss" text="designboom | architecture &amp; design magazine" title="designboom | architecture &amp; design magazine" htmlUrl="https://designboom.com" xmlUrl="https://www.designboom.com/weblog/rss.php"/>
-      <outline type="rss" text="ArchDaily" title="ArchDaily" htmlUrl="https://archdaily.com" xmlUrl="https://www.archdaily.com/.xml"/>
-      <outline type="rss" text="Core77" title="Core77" htmlUrl="https://core77.com" xmlUrl="https://www.core77.com/blog/rss.xml"/>
-      <outline type="rss" text="Apartment Therapy | Saving the world, one room at a time" title="Apartment Therapy | Saving the world, one room at a time" htmlUrl="https://apartmenttherapy.com" xmlUrl="https://feeds.apartmenttherapy.com/apartmenttherapy/main"/>
-      <outline type="rss" text="It&#x27;s Nice That" title="It&#x27;s Nice That" htmlUrl="https://itsnicethat.com" xmlUrl="https://feeds2.feedburner.com/itsnicethat/SlXC"/>
-      <outline type="rss" text="I Love Typography" title="I Love Typography" htmlUrl="https://ilovetypography.com" xmlUrl="https://feeds.feedburner.com/ILoveTypography"/>
-      <outline type="rss" text="Webdesigner Depot" title="Webdesigner Depot" htmlUrl="https://webdesignerdepot.com" xmlUrl="https://www.webdesignerdepot.com/feed/"/>
-      <outline type="rss" text="UX Planet — Medium" title="UX Planet — Medium" htmlUrl="https://uxplanet.org" xmlUrl="https://uxplanet.org/feed"/>
-      <outline type="rss" text="コリス" title="コリス" htmlUrl="https://coliss.com" xmlUrl="https://coliss.com/feed/"/>
-      <outline type="rss" text="Logo Design Love" title="Logo Design Love" htmlUrl="https://logodesignlove.com" xmlUrl="https://feeds.feedburner.com/logodesignlove"/>
-      <outline type="rss" text="Co.Design" title="Co.Design" htmlUrl="https://fastcodesign.com" xmlUrl="https://www.fastcodesign.com/rss.xml"/>
-      <outline type="rss" text="swissmiss" title="swissmiss" htmlUrl="https://swiss-miss.com" xmlUrl="https://www.swiss-miss.com/feed"/>
-      <outline type="rss" text="DIY | Apartment Therapy" title="DIY | Apartment Therapy" htmlUrl="https://apartmenttherapy.com" xmlUrl="http://feeds.apartmenttherapy.com/apartmenttherapy/diy"/>
-      <outline type="rss" text="Design Milk » Interior Design" title="Design Milk » Interior Design" htmlUrl="https://design-milk.com" xmlUrl="https://design-milk.com/category/interior-design/feed/"/>
-      <outline type="rss" text="Young House Love" title="Young House Love" htmlUrl="https://younghouselove.com" xmlUrl="https://www.younghouselove.com/feed/"/>
-      <outline type="rss" text="Design daily news" title="Design daily news" htmlUrl="https://designer-daily.com" xmlUrl="https://feeds.feedburner.com/DailyDesignerNews"/>
-      <outline type="rss" text="Abduzeedo Design Inspiration - Design Inspiration &amp; Tutorials" title="Abduzeedo Design Inspiration - Design Inspiration &amp; Tutorials" htmlUrl="https://abduzeedo.com" xmlUrl="https://abduzeedo.com/rss.xml"/>
-      <outline type="rss" text="uxdesign.cc – User Experience Design — Medium" title="uxdesign.cc – User Experience Design — Medium" htmlUrl="https://uxdesign.cc" xmlUrl="https://uxdesign.cc/feed"/>
-      <outline type="rss" text="Motionographer" title="Motionographer" htmlUrl="https://motionographer.com" xmlUrl="https://motionographer.com/feed/"/>
     </outline>
 
-    <!-- ================= EDUCATION (25) ================= -->
+    <!-- ================= EDUCATION (5) ================= -->
     <outline text="Education" title="Education">
       <outline type="rss" text="Open Culture" title="Open Culture" htmlUrl="https://openculture.com" xmlUrl="https://www.openculture.com/feed"/>
       <outline type="rss" text="TED-Ed" title="TED-Ed" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCsooa4yRKGN_zEE8iknghZA"/>
       <outline type="rss" text="Education" title="Education" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/rss.php?id=1013"/>
       <outline type="rss" text="ustc.edu.cn" title="ustc.edu.cn" htmlUrl="https://ustc.edu.cn" xmlUrl="https://www.ustc.edu.cn/system/resource/code/rss/rssfeedg.jsp?type=list&amp;amp;treeid=1175&amp;amp;viewid=249541&amp;amp;mode=10&amp;amp;dbname=vsb&amp;amp;owner=1585251974&amp;amp;ownername=zz&amp;amp;contentid=236926&amp;amp;number=20&amp;amp;httproot="/>
       <outline type="rss" text="Éducation : Toute l&#x27;actualité sur Le Monde.fr." title="Éducation : Toute l&#x27;actualité sur Le Monde.fr." htmlUrl="https://lemonde.fr" xmlUrl="https://www.lemonde.fr/education/rss_full.xml"/>
-      <outline type="rss" text="NYT &gt; Education" title="NYT &gt; Education" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/Education.xml"/>
-      <outline type="rss" text="L&#x27;atelier du formateur" title="L&#x27;atelier du formateur" htmlUrl="https://latelierduformateur.fr" xmlUrl="https://latelierduformateur.fr/feed/"/>
-      <outline type="rss" text="BBC News - Education &amp; Family" title="BBC News - Education &amp; Family" htmlUrl="https://bbc.co.uk" xmlUrl="http://newsrss.bbc.co.uk/rss/newsonline_uk_edition/education/rss.xml"/>
-      <outline type="rss" text="Wendoverproductions" title="Wendoverproductions" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC9RM-iSvTu1uPJb8X5yp3EQ"/>
-      <outline type="rss" text="La Digital Learning Academy" title="La Digital Learning Academy" htmlUrl="https://digital-learning-academy.com" xmlUrl="https://digital-learning-academy.com/feed/"/>
-      <outline type="rss" text="Ness Labs" title="Ness Labs" htmlUrl="https://nesslabs.com" xmlUrl="https://nesslabs.com/feed"/>
-      <outline type="rss" text="Education | The Guardian" title="Education | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://feeds.guardian.co.uk/theguardian/education/rss"/>
-      <outline type="rss" text="Inside Higher Ed" title="Inside Higher Ed" htmlUrl="https://insidehighered.com" xmlUrl="https://www.insidehighered.com/rss/feed/ihe"/>
-      <outline type="rss" text="vlogbrothers" title="vlogbrothers" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCGaVdbSav8xWuFWTadK6loA"/>
-      <outline type="rss" text="Réseau Canopé" title="Réseau Canopé" htmlUrl="https://reseau-canope.fr" xmlUrl="https://www.reseau-canope.fr/?type=100"/>
-      <outline type="rss" text="Coursera Blog" title="Coursera Blog" htmlUrl="https://blog.coursera.org" xmlUrl="https://blog.coursera.org/rss"/>
-      <outline type="rss" text="Ideas and Thoughts" title="Ideas and Thoughts" htmlUrl="https://ideasandthoughts.org" xmlUrl="https://ideasandthoughts.org/feed/"/>
-      <outline type="rss" text="Medical Education" title="Medical Education" htmlUrl="https://onlinelibrary.wiley.com" xmlUrl="http://onlinelibrary.wiley.com/rss/journal/10.1111/(ISSN)1365-2923"/>
-      <outline type="rss" text="Les essentiels du e-learning" title="Les essentiels du e-learning" htmlUrl="https://blogs.articulate.com" xmlUrl="https://blogs.articulate.com/les-essentiels-du-elearning/feed/"/>
-      <outline type="rss" text="YouTube Help" title="YouTube Help" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?user=TEDtalksDirector"/>
-      <outline type="rss" text="TEDx Talks" title="TEDx Talks" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCsT0YIqwnpJCM-mx7-gSA4Q"/>
-      <outline type="rss" text="Half as Interesting" title="Half as Interesting" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCuCkxoKLYO_EQ2GeFtbM_bw"/>
-      <outline type="rss" text="The Chronicle of Higher Education" title="The Chronicle of Higher Education" htmlUrl="https://chronicle.com" xmlUrl="https://www.chronicle.com/index.atom"/>
-      <outline type="rss" text="文部科学省　新着情報" title="文部科学省　新着情報" htmlUrl="https://mext.go.jp" xmlUrl="https://www.mext.go.jp/b_menu/news/index.rdf"/>
-      <outline type="rss" text="历史上的今天" title="历史上的今天" htmlUrl="https://wikipedia.org" xmlUrl="https://feedx.net/rss/wikihistory.xml"/>
     </outline>
 
-    <!-- ================= FASHION AND BEAUTY (25) ================= -->
+    <!-- ================= FASHION AND BEAUTY (5) ================= -->
     <outline text="Fashion and beauty" title="Fashion and beauty">
       <outline type="rss" text="Gentleman&#x27;s Gazette" title="Gentleman&#x27;s Gazette" htmlUrl="https://gentlemansgazette.com" xmlUrl="https://www.gentlemansgazette.com/feed/"/>
       <outline type="rss" text="Vogue" title="Vogue" htmlUrl="https://vogue.com" xmlUrl="https://www.vogue.com/rss"/>
       <outline type="rss" text="Hypebeast" title="Hypebeast" htmlUrl="https://hypebeast.com" xmlUrl="https://hypebeast.com/feed/"/>
       <outline type="rss" text="The Business of Fashion" title="The Business of Fashion" htmlUrl="https://businessoffashion.com" xmlUrl="https://www.businessoffashion.com/feed"/>
       <outline type="rss" text="Refinery29" title="Refinery29" htmlUrl="https://refinery29.com" xmlUrl="https://www.refinery29.com/index.xml"/>
-      <outline type="rss" text="Put This On" title="Put This On" htmlUrl="https://putthison.com" xmlUrl="https://putthison.com/rss"/>
-      <outline type="rss" text="NYT &gt; Fashion &amp; Style" title="NYT &gt; Fashion &amp; Style" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/svc/collections/v1/publish/https://www.nytimes.com/section/fashion/rss.xml"/>
-      <outline type="rss" text="Latest Content - Harper&#x27;s BAZAAR" title="Latest Content - Harper&#x27;s BAZAAR" htmlUrl="https://harpersbazaar.com" xmlUrl="http://www.harpersbazaar.com/rss/all.xml?syndication=true"/>
-      <outline type="rss" text="NYLON Magazine" title="NYLON Magazine" htmlUrl="https://nylon.com" xmlUrl="https://www.nylon.com/rss"/>
-      <outline type="rss" text="Glamour" title="Glamour" htmlUrl="https://glamour.com" xmlUrl="https://www.glamour.com/feed/rss"/>
-      <outline type="rss" text="Marie Claire" title="Marie Claire" htmlUrl="https://marieclaire.co.uk" xmlUrl="https://www.marieclaire.co.uk/feed"/>
-      <outline type="rss" text="A Day Magazine 時尚生活雜誌" title="A Day Magazine 時尚生活雜誌" htmlUrl="https://adaymag.com" xmlUrl="http://www.adaymag.com/feed/"/>
-      <outline type="rss" text="Allure" title="Allure" htmlUrl="https://allure.com" xmlUrl="https://www.allure.com/feed/rss"/>
-      <outline type="rss" text="HODINKEE - Wristwatch News, Reviews, &amp; Original Stories" title="HODINKEE - Wristwatch News, Reviews, &amp; Original Stories" htmlUrl="https://hodinkee.com" xmlUrl="https://www.hodinkee.com/blog/atom.xml"/>
-      <outline type="rss" text="Trendland - Fashion &amp; Trends Blogzine" title="Trendland - Fashion &amp; Trends Blogzine" htmlUrl="https://trendland.com" xmlUrl="https://feeds.feedburner.com/cyanatrendland"/>
-      <outline type="rss" text="W" title="W" htmlUrl="https://wmagazine.com" xmlUrl="https://www.wmagazine.com/rss"/>
-      <outline type="rss" text="Real Men Real Style" title="Real Men Real Style" htmlUrl="https://realmenrealstyle.com" xmlUrl="https://www.realmenrealstyle.com/feed/"/>
-      <outline type="rss" text="WWD JAPAN.com" title="WWD JAPAN.com" htmlUrl="https://wwdjapan.com" xmlUrl="https://www.wwdjapan.com/feed"/>
-      <outline type="rss" text="Celebrity Style and Fashion Trend Coverage | WhoWhatWear.com" title="Celebrity Style and Fashion Trend Coverage | WhoWhatWear.com" htmlUrl="https://whowhatwear.com" xmlUrl="http://feeds.whowhatwear.com/whowhatwear"/>
-      <outline type="rss" text="Global Cosmetics News" title="Global Cosmetics News" htmlUrl="https://globalcosmeticsnews.com" xmlUrl="https://globalcosmeticsnews.com/feed/"/>
-      <outline type="rss" text="worn&amp;wound" title="worn&amp;wound" htmlUrl="https://wornandwound.com" xmlUrl="https://wornandwound.com/feed/"/>
-      <outline type="rss" text="Effortless Gent" title="Effortless Gent" htmlUrl="https://effortlessgent.com" xmlUrl="https://feeds.feedburner.com/TheEffortlessGent"/>
-      <outline type="rss" text="Valet." title="Valet." htmlUrl="https://valetmag.com" xmlUrl="https://www.valetmag.com/distribution/rss_all.xml"/>
-      <outline type="rss" text="Premium Beauty News" title="Premium Beauty News" htmlUrl="https://premiumbeautynews.com" xmlUrl="https://www.premiumbeautynews.com/spip.php?page=backend"/>
-      <outline type="rss" text="Free Textile and Fashion Industry News RSS XML Feeds - Fibre2fashion" title="Free Textile and Fashion Industry News RSS XML Feeds - Fibre2fashion" htmlUrl="https://fibre2fashion.com" xmlUrl="https://feeds.feedburner.com/fibre2fashion"/>
     </outline>
 
-    <!-- ================= FINANCE AND INVESTING (25) ================= -->
+    <!-- ================= FINANCE AND INVESTING (5) ================= -->
     <outline text="Finance and investing" title="Finance and investing">
       <outline type="rss" text="The Economist: Finance and economics" title="The Economist: Finance and economics" htmlUrl="https://economist.com" xmlUrl="https://www.economist.com/finance-and-economics/rss.xml"/>
       <outline type="rss" text="FT中文网_英国《金融时报》(Financial Times)" title="FT中文网_英国《金融时报》(Financial Times)" htmlUrl="https://ftchinese.com" xmlUrl="https://www.ftchinese.com/rss/feed"/>
       <outline type="rss" text="The Economist: The world this week" title="The Economist: The world this week" htmlUrl="https://economist.com" xmlUrl="https://www.economist.com/the-world-this-week/rss.xml"/>
       <outline type="rss" text="Financial Times: Markets" title="Financial Times: Markets" htmlUrl="https://ft.com" xmlUrl="https://www.ft.com/markets?format=rss"/>
       <outline type="rss" text="FT | World News" title="FT | World News" htmlUrl="https://ft.com" xmlUrl="https://www.ft.com/rss/world"/>
-      <outline type="rss" text="The Economist: International" title="The Economist: International" htmlUrl="https://economist.com" xmlUrl="https://www.economist.com/international/rss.xml"/>
-      <outline type="rss" text="CoinDesk" title="CoinDesk" htmlUrl="https://coindesk.com" xmlUrl="https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml"/>
-      <outline type="rss" text="Editors&#x27; Picks Articles on Seeking Alpha" title="Editors&#x27; Picks Articles on Seeking Alpha" htmlUrl="https://seekingalpha.com" xmlUrl="https://seekingalpha.com/tag/editors-picks.xml"/>
-      <outline type="rss" text="MarketWatch.com - Top Stories" title="MarketWatch.com - Top Stories" htmlUrl="https://marketwatch.com" xmlUrl="https://www.marketwatch.com/rss/topstories"/>
-      <outline type="rss" text="Economy News" title="Economy News" htmlUrl="https://investing.com" xmlUrl="https://www.investing.com/rss/news_14.rss"/>
-      <outline type="rss" text="Finance" title="Finance" htmlUrl="https://cnbc.com" xmlUrl="https://www.cnbc.com/id/10000664/device/rss/rss.html"/>
-      <outline type="rss" text="Cointelegraph.com News" title="Cointelegraph.com News" htmlUrl="https://cointelegraph.com" xmlUrl="https://cointelegraph.com/rss"/>
-      <outline type="rss" text="今日话题 - 雪球" title="今日话题 - 雪球" htmlUrl="https://xueqiu.com" xmlUrl="https://xueqiu.com/hots/topic/rss"/>
-      <outline type="rss" text="Latest from Kiplinger" title="Latest from Kiplinger" htmlUrl="https://kiplinger.com" xmlUrl="https://www.kiplinger.com/feeds.xml"/>
-      <outline type="rss" text="The Economist: China" title="The Economist: China" htmlUrl="https://economist.com" xmlUrl="https://www.economist.com/china/rss.xml"/>
-      <outline type="rss" text="Bitcoin News" title="Bitcoin News" htmlUrl="https://news.bitcoin.com" xmlUrl="https://news.bitcoin.com/feed/"/>
-      <outline type="rss" text="Investing" title="Investing" htmlUrl="https://cnbc.com" xmlUrl="https://www.cnbc.com/id/15839069/device/rss/rss.html"/>
-      <outline type="rss" text="Seeking Alpha: Stock Market Analysis" title="Seeking Alpha: Stock Market Analysis" htmlUrl="https://seekingalpha.com" xmlUrl="https://seekingalpha.com/feed.xml"/>
-      <outline type="rss" text="Marginal REVOLUTION" title="Marginal REVOLUTION" htmlUrl="https://marginalrevolution.com" xmlUrl="https://www.marginalrevolution.com/marginalrevolution/index.rdf"/>
-      <outline type="rss" text="Zero Hedge" title="Zero Hedge" htmlUrl="https://zerohedge.com" xmlUrl="https://feeds.feedburner.com/zerohedge/feed"/>
-      <outline type="rss" text="Financial Times" title="Financial Times" htmlUrl="https://ft.com" xmlUrl="https://www.ft.com/rss/markets/emerging"/>
-      <outline type="rss" text="The Big Picture" title="The Big Picture" htmlUrl="https://ritholtz.com" xmlUrl="http://www.ritholtz.com/blog/feed/"/>
-      <outline type="rss" text="FT中文网一周十大热门文章" title="FT中文网一周十大热门文章" htmlUrl="https://ftchinese.com" xmlUrl="https://www.ftchinese.com/rss/hotstoryby7day"/>
-      <outline type="rss" text="Crypto Briefing" title="Crypto Briefing" htmlUrl="https://cryptobriefing.com" xmlUrl="https://cryptobriefing.com/feed/"/>
-      <outline type="rss" text="Long Investing Ideas from Seeking Alpha" title="Long Investing Ideas from Seeking Alpha" htmlUrl="https://seekingalpha.com" xmlUrl="https://seekingalpha.com/tag/long-ideas.xml"/>
     </outline>
 
-    <!-- ================= FOOD AND COOKING (25) ================= -->
+    <!-- ================= FOOD AND COOKING (5) ================= -->
     <outline text="Food and cooking" title="Food and cooking">
       <outline type="rss" text="smitten kitchen" title="smitten kitchen" htmlUrl="https://smittenkitchen.com" xmlUrl="https://feeds.feedburner.com/smittenkitchen"/>
       <outline type="rss" text="101 Cookbooks" title="101 Cookbooks" htmlUrl="https://101cookbooks.com" xmlUrl="https://feeds.101cookbooks.com/101cookbooks"/>
       <outline type="rss" text="The Kitchn | Inspiring cooks, nourishing homes" title="The Kitchn | Inspiring cooks, nourishing homes" htmlUrl="https://thekitchn.com" xmlUrl="https://feeds.feedburner.com/apartmenttherapy/thekitchn"/>
       <outline type="rss" text="Skinnytaste" title="Skinnytaste" htmlUrl="https://skinnytaste.com" xmlUrl="https://www.skinnytaste.com/feed/"/>
       <outline type="rss" text="Budget Bytes" title="Budget Bytes" htmlUrl="https://budgetbytes.com" xmlUrl="https://budgetbytes.blogspot.com/feeds/posts/default"/>
-      <outline type="rss" text="Love and Lemons" title="Love and Lemons" htmlUrl="https://loveandlemons.com" xmlUrl="https://www.loveandlemons.com/feed/"/>
-      <outline type="rss" text="Joy the Baker" title="Joy the Baker" htmlUrl="https://joythebaker.com" xmlUrl="https://joythebaker.com/feed/"/>
-      <outline type="rss" text="David Lebovitz" title="David Lebovitz" htmlUrl="https://davidlebovitz.com" xmlUrl="https://www.davidlebovitz.com/feed/"/>
-      <outline type="rss" text="Love and Olive Oil" title="Love and Olive Oil" htmlUrl="https://loveandoliveoil.com" xmlUrl="https://www.loveandoliveoil.com/feed"/>
-      <outline type="rss" text="Cookie and Kate" title="Cookie and Kate" htmlUrl="https://cookieandkate.com" xmlUrl="https://cookieandkate.com/feed/"/>
-      <outline type="rss" text="A Couple Cooks" title="A Couple Cooks" htmlUrl="https://acouplecooks.com" xmlUrl="https://www.acouplecooks.com/feed/"/>
-      <outline type="rss" text="NYT &gt; Food" title="NYT &gt; Food" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/DiningandWine.xml"/>
-      <outline type="rss" text="Closet Cooking" title="Closet Cooking" htmlUrl="https://closetcooking.com" xmlUrl="https://www.closetcooking.com/feed/"/>
-      <outline type="rss" text="Damn Delicious" title="Damn Delicious" htmlUrl="https://damndelicious.net" xmlUrl="https://damndelicious.net/feed/"/>
-      <outline type="rss" text="お料理速報" title="お料理速報" htmlUrl="https://oryouri.2chblog.jp" xmlUrl="http://oryouri.2chblog.jp/index.rdf"/>
-      <outline type="rss" text="Food &amp; drink industry | The Guardian" title="Food &amp; drink industry | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://www.theguardian.com/business/fooddrinks/rss"/>
-      <outline type="rss" text="Food Dive - Latest News" title="Food Dive - Latest News" htmlUrl="https://fooddive.com" xmlUrl="https://www.fooddive.com/feeds/news/"/>
-      <outline type="rss" text="Two Peas &amp; Their Pod" title="Two Peas &amp; Their Pod" htmlUrl="https://twopeasandtheirpod.com" xmlUrl="https://www.twopeasandtheirpod.com/feed/"/>
-      <outline type="rss" text="Food" title="Food" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/rss.php?id=1053"/>
-      <outline type="rss" text="Minimalist Baker" title="Minimalist Baker" htmlUrl="https://minimalistbaker.com" xmlUrl="https://minimalistbaker.com/feed/"/>
-      <outline type="rss" text="Directo al Paladar" title="Directo al Paladar" htmlUrl="https://directoalpaladar.com" xmlUrl="http://feeds.weblogssl.com/directoalpaladar"/>
-      <outline type="rss" text="Pinch of Yum" title="Pinch of Yum" htmlUrl="https://pinchofyum.com" xmlUrl="https://pinchofyum.com/feed"/>
-      <outline type="rss" text="Food Business News" title="Food Business News" htmlUrl="https://foodbusinessnews.net" xmlUrl="https://www.foodbusinessnews.net/rss/articles"/>
-      <outline type="rss" text="メシ通" title="メシ通" htmlUrl="https://hotpepper.jp" xmlUrl="https://www.hotpepper.jp/mesitsu/feed"/>
-      <outline type="rss" text="Just Food" title="Just Food" htmlUrl="https://just-food.com" xmlUrl="https://www.just-food.com/feed/"/>
     </outline>
 
-    <!-- ================= GAMING (25) ================= -->
+    <!-- ================= GAMING (5) ================= -->
     <outline text="Gaming" title="Gaming">
       <outline type="rss" text="Rock, Paper, Shotgun" title="Rock, Paper, Shotgun" htmlUrl="https://rockpapershotgun.com" xmlUrl="https://feeds.feedburner.com/RockPaperShotgun"/>
       <outline type="rss" text="Ars Technica » Opposable Thumbs" title="Ars Technica » Opposable Thumbs" htmlUrl="https://arstechnica.com" xmlUrl="https://feeds.arstechnica.com/arstechnica/gaming/"/>
       <outline type="rss" text="Polygon -  All" title="Polygon -  All" htmlUrl="https://polygon.com" xmlUrl="https://www.polygon.com/rss/index.xml"/>
       <outline type="rss" text="Kotaku" title="Kotaku" htmlUrl="https://kotaku.com" xmlUrl="https://kotaku.com/rss"/>
       <outline type="rss" text="GameSpot" title="GameSpot" htmlUrl="https://gamespot.com" xmlUrl="https://www.gamespot.com/feeds/mashup"/>
-      <outline type="rss" text="Eurogamer.net" title="Eurogamer.net" htmlUrl="https://eurogamer.net" xmlUrl="https://www.eurogamer.net/?format=rss"/>
-      <outline type="rss" text="オレ的ゲーム速報＠刃" title="オレ的ゲーム速報＠刃" htmlUrl="https://jin115.com" xmlUrl="https://jin115.com/index.rdf"/>
-      <outline type="rss" text="Steam RSS News Feed" title="Steam RSS News Feed" htmlUrl="https://steampowered.com" xmlUrl="https://store.steampowered.com/feeds/news.xml"/>
-      <outline type="rss" text="PC Gamer" title="PC Gamer" htmlUrl="https://pcgamer.com" xmlUrl="https://www.pcgamer.com/rss/?feed=rss"/>
-      <outline type="rss" text="GamesIndustry.biz" title="GamesIndustry.biz" htmlUrl="https://gamesindustry.biz" xmlUrl="https://www.gamesindustry.biz/rss/gamesindustry_news_feed.rss"/>
-      <outline type="rss" text="机核" title="机核" htmlUrl="https://gcores.com" xmlUrl="https://www.gcores.com/rss"/>
-      <outline type="rss" text="Nintendo Life | Latest Updates" title="Nintendo Life | Latest Updates" htmlUrl="https://nintendolife.com" xmlUrl="https://www.nintendolife.com/feeds/latest"/>
-      <outline type="rss" text="IGN Video Games" title="IGN Video Games" htmlUrl="https://pipes.yahoo.com" xmlUrl="https://feeds.ign.com/ign/games-all"/>
-      <outline type="rss" text="Unity Technologies Blog" title="Unity Technologies Blog" htmlUrl="https://blogs.unity3d.com" xmlUrl="https://blogs.unity3d.com/feed/"/>
-      <outline type="rss" text="游研社" title="游研社" htmlUrl="https://yystv.cn" xmlUrl="https://www.yystv.cn/rss/feed"/>
-      <outline type="rss" text="Xbox Live&#x27;s Major Nelson" title="Xbox Live&#x27;s Major Nelson" htmlUrl="https://majornelson.com" xmlUrl="https://feeds.feedburner.com/MajorNelson"/>
-      <outline type="rss" text="GamingOnLinux.com Latest Articles" title="GamingOnLinux.com Latest Articles" htmlUrl="https://gamingonlinux.com" xmlUrl="https://www.gamingonlinux.com/article_rss.php"/>
-      <outline type="rss" text="Vidaextra" title="Vidaextra" htmlUrl="https://vidaextra.com" xmlUrl="http://feeds.weblogssl.com/vidaextra"/>
-      <outline type="rss" text="GAME Watch" title="GAME Watch" htmlUrl="https://game.watch.impress.co.jp" xmlUrl="https://game.watch.impress.co.jp/data/rss/1.0/gmw/feed.rdf"/>
-      <outline type="rss" text="Aftermath" title="Aftermath" htmlUrl="https://aftermath.site" xmlUrl="https://aftermath.site/feed"/>
-      <outline type="rss" text="Polygon -  Gaming" title="Polygon -  Gaming" htmlUrl="https://polygon.com" xmlUrl="https://www.polygon.com/rss/gaming/index.xml"/>
-      <outline type="rss" text="Game Developer" title="Game Developer" htmlUrl="https://gamedeveloper.com" xmlUrl="https://www.gamedeveloper.com/rss.xml"/>
-      <outline type="rss" text="Game Informer" title="Game Informer" htmlUrl="https://gameinformer.com" xmlUrl="https://www.gameinformer.com/rss.xml"/>
-      <outline type="rss" text="Gematsu" title="Gematsu" htmlUrl="https://gematsu.com" xmlUrl="https://gematsu.com/feed"/>
-      <outline type="rss" text="FitGirl Repacks" title="FitGirl Repacks" htmlUrl="https://fitgirl-repacks.site" xmlUrl="https://fitgirl-repacks.site/feed/"/>
     </outline>
 
-    <!-- ================= HEALTH AND FITNESS (25) ================= -->
+    <!-- ================= HEALTH AND FITNESS (5) ================= -->
     <outline text="Health and fitness" title="Health and fitness">
       <outline type="rss" text="Mark&#x27;s Daily Apple" title="Mark&#x27;s Daily Apple" htmlUrl="https://marksdailyapple.com" xmlUrl="https://www.marksdailyapple.com/feed/"/>
       <outline type="rss" text="NYT &gt; Health" title="NYT &gt; Health" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/Health.xml"/>
       <outline type="rss" text="BBC News - Health" title="BBC News - Health" htmlUrl="https://bbc.co.uk" xmlUrl="http://newsrss.bbc.co.uk/rss/newsonline_world_edition/health/rss.xml"/>
       <outline type="rss" text="Forbes - Pharma &amp; Healthcare" title="Forbes - Pharma &amp; Healthcare" htmlUrl="https://forbes.com" xmlUrl="http://www.forbes.com/healthcare/index.xml"/>
       <outline type="rss" text="MIT News - Health sciences and technology - Medicine - Health - Health care - Institute for Medical Engineering and Science (IMES)" title="MIT News - Health sciences and technology - Medicine - Health - Health care - Institute for Medical Engineering and Science (IMES)" htmlUrl="https://news.mit.edu" xmlUrl="https://news.mit.edu/rss/topic/health-sciences-and-technology"/>
-      <outline type="rss" text="Health &amp; wellbeing | The Guardian" title="Health &amp; wellbeing | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="http://feeds.guardian.co.uk/theguardian/lifeandstyle/health-and-wellbeing/rss"/>
-      <outline type="rss" text="MindBodyGreen" title="MindBodyGreen" htmlUrl="https://mindbodygreen.com" xmlUrl="https://www.mindbodygreen.com/rss/featured.xml"/>
-      <outline type="rss" text="Greatist RSS" title="Greatist RSS" htmlUrl="https://greatist.com" xmlUrl="https://greatist.com/feed"/>
-      <outline type="rss" text="Health | The Atlantic" title="Health | The Atlantic" htmlUrl="https://theatlantic.com" xmlUrl="https://www.theatlantic.com/feed/channel/health/"/>
-      <outline type="rss" text="Stat" title="Stat" htmlUrl="https://statnews.com" xmlUrl="https://www.statnews.com/feed/"/>
-      <outline type="rss" text="Nerd Fitness » Blog" title="Nerd Fitness » Blog" htmlUrl="https://nerdfitness.com" xmlUrl="https://www.nerdfitness.com/blog/feed/"/>
-      <outline type="rss" text="Health : The Atlantic" title="Health : The Atlantic" htmlUrl="https://theatlantic.com" xmlUrl="https://feeds.feedburner.com/AtlanticFood"/>
-      <outline type="rss" text="NaturalNews.com" title="NaturalNews.com" htmlUrl="https://naturalnews.com" xmlUrl="https://www.naturalnews.com/rss.xml"/>
-      <outline type="rss" text="Health Care" title="Health Care" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/rss.php?id=1027"/>
-      <outline type="rss" text="Health &amp; Medicine News -- ScienceDaily" title="Health &amp; Medicine News -- ScienceDaily" htmlUrl="https://sciencedaily.com" xmlUrl="https://www.sciencedaily.com/rss/health_medicine.xml"/>
-      <outline type="rss" text="Kaiser Health News" title="Kaiser Health News" htmlUrl="https://kaiserhealthnews.org" xmlUrl="http://feeds.kaiserhealthnews.org/khn"/>
-      <outline type="rss" text="厚生労働省新着情報" title="厚生労働省新着情報" htmlUrl="https://mhlw.go.jp" xmlUrl="https://www.mhlw.go.jp/stf/news.rdf"/>
-      <outline type="rss" text="医学界" title="医学界" htmlUrl="https://chuansong.me" xmlUrl="http://feedmaker.kindle4rss.com/feeds/yixuejiezazhi.weixin.xml"/>
-      <outline type="rss" text="Medscape Medical News Headlines" title="Medscape Medical News Headlines" htmlUrl="https://medscape.com" xmlUrl="https://www.medscape.com/cx/rssfeeds/2700.xml"/>
-      <outline type="rss" text="Nesting Place" title="Nesting Place" htmlUrl="https://thenester.com" xmlUrl="https://thenester.com/feed"/>
-      <outline type="rss" text="Latest headlines from BMJ" title="Latest headlines from BMJ" htmlUrl="https://bmj.com" xmlUrl="http://feeds.bmj.com/bmj/recent"/>
-      <outline type="rss" text="Dan Flying Solo" title="Dan Flying Solo" htmlUrl="https://danflyingsolo.com" xmlUrl="https://www.danflyingsolo.com/feed/"/>
-      <outline type="rss" text="POPSUGAR Fitness" title="POPSUGAR Fitness" htmlUrl="https://popsugar.com" xmlUrl="https://feeds.feedburner.com/fitsugar"/>
-      <outline type="rss" text="NutritionFacts.org" title="NutritionFacts.org" htmlUrl="https://nutritionfacts.org" xmlUrl="https://nutritionfacts.org/feed/"/>
-      <outline type="rss" text="The Health Care Blog" title="The Health Care Blog" htmlUrl="https://thehealthcareblog.com" xmlUrl="https://thehealthcareblog.com/feed/"/>
     </outline>
 
-    <!-- ================= HISTORY AND CULTURE (25) ================= -->
+    <!-- ================= HISTORY AND CULTURE (5) ================= -->
     <outline text="History and culture" title="History and culture">
       <outline type="rss" text="Books" title="Books" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/rss.php?id=1032"/>
       <outline type="rss" text="The New York Review of Books" title="The New York Review of Books" htmlUrl="https://nybooks.com" xmlUrl="https://feeds.feedburner.com/nybooks"/>
       <outline type="rss" text="Aeon" title="Aeon" htmlUrl="https://aeon.co" xmlUrl="https://aeon.co/feed.rss"/>
       <outline type="rss" text="Longreads.com" title="Longreads.com" htmlUrl="https://longreads.com" xmlUrl="https://longreads.com/rss"/>
       <outline type="rss" text="NYT &gt; Books" title="NYT &gt; Books" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/Books.xml"/>
-      <outline type="rss" text="Books | The Guardian" title="Books | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://www.theguardian.com/books/rss"/>
-      <outline type="rss" text="The New Yorker: Culture" title="The New Yorker: Culture" htmlUrl="https://newyorker.com" xmlUrl="https://www.newyorker.com/feed/culture"/>
-      <outline type="rss" text="Literary  Hub" title="Literary  Hub" htmlUrl="https://lithub.com" xmlUrl="https://lithub.com/feed/"/>
-      <outline type="rss" text="Culture | The Guardian" title="Culture | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="http://feeds.guardian.co.uk/theguardian/culture/rss"/>
-      <outline type="rss" text="Rolling Stone Latest Music News" title="Rolling Stone Latest Music News" htmlUrl="https://rollingstone.com" xmlUrl="https://www.rollingstone.com/music/rss"/>
-      <outline type="rss" text="Music" title="Music" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/rss.php?id=1039"/>
-      <outline type="rss" text="The Paris Review" title="The Paris Review" htmlUrl="https://theparisreview.org" xmlUrl="https://www.theparisreview.org/blog/feed/"/>
-      <outline type="rss" text="わたしが知らないスゴ本は、きっとあなたが読んでいる" title="わたしが知らないスゴ本は、きっとあなたが読んでいる" htmlUrl="https://dain.cocolog-nifty.com" xmlUrl="https://dain.cocolog-nifty.com/myblog/atom.xml"/>
-      <outline type="rss" text="Vanity Fair" title="Vanity Fair" htmlUrl="https://vanityfair.com" xmlUrl="https://www.vanityfair.com/rss"/>
-      <outline type="rss" text="The long read | The Guardian" title="The long read | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://www.theguardian.com/news/series/the-long-read/rss"/>
-      <outline type="rss" text="JSTOR Daily" title="JSTOR Daily" htmlUrl="https://daily.jstor.org" xmlUrl="https://daily.jstor.org/feed/"/>
-      <outline type="rss" text="VICE" title="VICE" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCn8zNIfYAQNdrFRrr8oibKw"/>
-      <outline type="rss" text="London Review of Books" title="London Review of Books" htmlUrl="https://lrb.co.uk" xmlUrl="https://lrb.co.uk/feeds/rss"/>
-      <outline type="rss" text="Espinof" title="Espinof" htmlUrl="https://espinof.com" xmlUrl="https://www.espinof.com/index.xml"/>
-      <outline type="rss" text="McSweeney’s" title="McSweeney’s" htmlUrl="https://mcsweeneys.net" xmlUrl="https://feeds.feedburner.com/mcsweeneys"/>
-      <outline type="rss" text="Latest News - Pitchfork" title="Latest News - Pitchfork" htmlUrl="https://pitchfork.com" xmlUrl="https://pitchfork.com/rss/news/"/>
-      <outline type="rss" text="History | Smithsonian" title="History | Smithsonian" htmlUrl="https://smithsonianmag.com" xmlUrl="https://www.smithsonianmag.com/rss/history/"/>
-      <outline type="rss" text="The Public Domain Review" title="The Public Domain Review" htmlUrl="https://publicdomainreview.org" xmlUrl="https://publicdomainreview.org/feed/"/>
-      <outline type="rss" text="Vulture" title="Vulture" htmlUrl="https://vulture.com" xmlUrl="https://www.vulture.com/feeds/flipboard.rss"/>
-      <outline type="rss" text="Stuff You Missed in History Class" title="Stuff You Missed in History Class" htmlUrl="https://howstuffworks.com" xmlUrl="https://www.howstuffworks.com/podcasts/stuff-you-missed-in-history-class.rss"/>
     </outline>
 
-    <!-- ================= LAW (25) ================= -->
+    <!-- ================= LAW (5) ================= -->
     <outline text="Law" title="Law">
       <outline type="rss" text="SCOTUSblog" title="SCOTUSblog" htmlUrl="https://scotusblog.com" xmlUrl="https://www.scotusblog.com/feed/"/>
       <outline type="rss" text="Above the Law" title="Above the Law" htmlUrl="https://abovethelaw.com" xmlUrl="http://www.abovethelaw.com/index.xml"/>
       <outline type="rss" text="vie-publique.fr - Actualités - dernières mises à jour" title="vie-publique.fr - Actualités - dernières mises à jour" htmlUrl="https://vie-publique.fr" xmlUrl="https://www.vie-publique.fr/actualites-feeds.xml"/>
       <outline type="rss" text="The Harvard Law School Forum on Corporate Governance and Financial Regulation" title="The Harvard Law School Forum on Corporate Governance and Financial Regulation" htmlUrl="https://corpgov.law.harvard.edu" xmlUrl="https://corpgov.law.harvard.edu/feed/"/>
       <outline type="rss" text="JuriTravail : Droit du travail , Code du Travail, Conventions Collectives..." title="JuriTravail : Droit du travail , Code du Travail, Conventions Collectives..." htmlUrl="https://juritravail.com" xmlUrl="https://www.juritravail.com/news.xml"/>
-      <outline type="rss" text="law blog" title="law blog" htmlUrl="https://lawblog.de" xmlUrl="https://www.lawblog.de/index.php/feed/"/>
-      <outline type="rss" text="LegiSocial.fr - Votre source d&#x27;information sur le droit du travail" title="LegiSocial.fr - Votre source d&#x27;information sur le droit du travail" htmlUrl="https://legisocial.fr" xmlUrl="https://www.legisocial.fr/rss.xml"/>
-      <outline type="rss" text="The Volokh Conspiracy" title="The Volokh Conspiracy" htmlUrl="https://pipes.yahoo.com" xmlUrl="https://feeds.feedburner.com/volokh/mainfeed"/>
-      <outline type="rss" text="Legifrance RSS" title="Legifrance RSS" htmlUrl="https://legifrss.org" xmlUrl="https://legifrss.org/latest"/>
-      <outline type="rss" text="Lawyerist" title="Lawyerist" htmlUrl="https://lawyerist.com" xmlUrl="https://lawyerist.com/feed/"/>
-      <outline type="rss" text="Les actualités de service-public.fr pour les professionnels et les entreprises" title="Les actualités de service-public.fr pour les professionnels et les entreprises" htmlUrl="https://service-public.fr" xmlUrl="https://www.service-public.fr/abonnements/rss/actu-actu-pro.rss"/>
-      <outline type="rss" text="Michael Geist" title="Michael Geist" htmlUrl="https://michaelgeist.ca" xmlUrl="https://www.michaelgeist.ca/feed/"/>
-      <outline type="rss" text="ABA Journal Top Stories" title="ABA Journal Top Stories" htmlUrl="https://abajournal.com" xmlUrl="https://feeds.feedburner.com/abajournal/topstories"/>
-      <outline type="rss" text="Balkinization" title="Balkinization" htmlUrl="https://balkin.blogspot.com" xmlUrl="https://balkin.blogspot.com/feeds/posts/default"/>
-      <outline type="rss" text="Conseil Constitutionnel : Flux RSS" title="Conseil Constitutionnel : Flux RSS" htmlUrl="https://conseil-constitutionnel.fr" xmlUrl="http://www.conseil-constitutionnel.fr/conseil-constitutionnel/root/items/xml/rss_2.xml"/>
-      <outline type="rss" text="弁護士ドットコムニュース" title="弁護士ドットコムニュース" htmlUrl="https://bengo4.com" xmlUrl="https://www.bengo4.com/api/topics/rss"/>
-      <outline type="rss" text="The Marshall Project" title="The Marshall Project" htmlUrl="https://themarshallproject.org" xmlUrl="https://www.themarshallproject.org/rss/recent.rss"/>
-      <outline type="rss" text="Articles" title="Articles" htmlUrl="https://lawfaremedia.org" xmlUrl="https://www.lawfaremedia.org/feeds/articles"/>
-      <outline type="rss" text="Les dernières actualités" title="Les dernières actualités" htmlUrl="https://dalloz-actualite.fr" xmlUrl="https://www.dalloz-actualite.fr/actualites/feed.xml"/>
-      <outline type="rss" text="LegalEagle" title="LegalEagle" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCpa-Zb0ZcQjTCPP1Dx_1M8Q"/>
-      <outline type="rss" text="Un blog pour l&#x27;information juridique" title="Un blog pour l&#x27;information juridique" htmlUrl="https://precisement.org" xmlUrl="https://www.precisement.org/blog/spip.php?page=backend"/>
-      <outline type="rss" text="IPWatchdog.com | Patents &amp; Patent Law" title="IPWatchdog.com | Patents &amp; Patent Law" htmlUrl="https://ipwatchdog.com" xmlUrl="https://www.ipwatchdog.com/feed/"/>
-      <outline type="rss" text="FRB: Speeches" title="FRB: Speeches" htmlUrl="https://federalreserve.gov" xmlUrl="https://www.federalreserve.gov/feeds/speeches.xml"/>
-      <outline type="rss" text="Actualités RSS" title="Actualités RSS" htmlUrl="https://conseil-etat.fr" xmlUrl="https://www.conseil-etat.fr/rss/actualites-rss"/>
-      <outline type="rss" text="ビジネス法務の部屋" title="ビジネス法務の部屋" htmlUrl="https://yamaguchi-law-office.way-nifty.com" xmlUrl="http://yamaguchi-law-office.way-nifty.com/weblog/atom.xml"/>
     </outline>
 
-    <!-- ================= LINUX AND OPEN SOURCE (25) ================= -->
+    <!-- ================= LINUX AND OPEN SOURCE (5) ================= -->
     <outline text="Linux and open source" title="Linux and open source">
       <outline type="rss" text="OMG! Ubuntu!" title="OMG! Ubuntu!" htmlUrl="https://omgubuntu.co.uk" xmlUrl="https://www.omgubuntu.co.uk/category/news/feed"/>
       <outline type="rss" text="Linux Journal - The Original Magazine of the Linux Community" title="Linux Journal - The Original Magazine of the Linux Community" htmlUrl="https://linuxjournal.com" xmlUrl="https://www.linuxjournal.com/node/feed"/>
       <outline type="rss" text="LinuxInsider" title="LinuxInsider" htmlUrl="https://linuxinsider.com" xmlUrl="https://www.linuxinsider.com/perl/syndication/rssfull.pl"/>
       <outline type="rss" text="It&#x27;s F.O.S.S." title="It&#x27;s F.O.S.S." htmlUrl="https://itsfoss.com" xmlUrl="https://itsfoss.com/rss"/>
       <outline type="rss" text="DistroWatch.com: News" title="DistroWatch.com: News" htmlUrl="https://distrowatch.com" xmlUrl="https://distrowatch.com/news/dw.xml"/>
-      <outline type="rss" text="Phoronix" title="Phoronix" htmlUrl="https://phoronix.com" xmlUrl="https://feeds.feedburner.com/Phoronix"/>
-      <outline type="rss" text="LWN.net" title="LWN.net" htmlUrl="https://lwn.net" xmlUrl="https://lwn.net/headlines/newrss"/>
-      <outline type="rss" text="Tecmint: Linux Howtos, Tutorials &amp; Guides" title="Tecmint: Linux Howtos, Tutorials &amp; Guides" htmlUrl="https://tecmint.com" xmlUrl="https://www.tecmint.com/feed/"/>
-      <outline type="rss" text="Arch Linux: Recent news updates" title="Arch Linux: Recent news updates" htmlUrl="https://archlinux.org" xmlUrl="https://www.archlinux.org/feeds/news/"/>
-      <outline type="rss" text="Docker Blog" title="Docker Blog" htmlUrl="https://blog.docker.com" xmlUrl="https://blog.docker.com/feed/"/>
-      <outline type="rss" text="The Linux Mint Blog" title="The Linux Mint Blog" htmlUrl="https://blog.linuxmint.com" xmlUrl="https://blog.linuxmint.com/?feed=rss2"/>
-      <outline type="rss" text="Slashdot: Linux" title="Slashdot: Linux" htmlUrl="https://linux.slashdot.org" xmlUrl="https://rss.slashdot.org/Slashdot/slashdotLinux"/>
-      <outline type="rss" text="Linuxtoday.com" title="Linuxtoday.com" htmlUrl="https://linuxtoday.com" xmlUrl="https://www.linuxtoday.com/backend/biglt.rss"/>
-      <outline type="rss" text="LXer Linux News" title="LXer Linux News" htmlUrl="https://lxer.com" xmlUrl="http://lxer.com/module/newswire/headlines.rss"/>
-      <outline type="rss" text="Linux.org.ru: Новости" title="Linux.org.ru: Новости" htmlUrl="https://linux.org.ru" xmlUrl="https://linux.org.ru/rss.jsp"/>
-      <outline type="rss" text="9to5Linux" title="9to5Linux" htmlUrl="https://9to5linux.com" xmlUrl="https://9to5linux.com/feed"/>
-      <outline type="rss" text="LinuxFr.org : les dépêches" title="LinuxFr.org : les dépêches" htmlUrl="https://linuxfr.org" xmlUrl="https://linuxfr.org/news.atom"/>
-      <outline type="rss" text="Fedora Magazine" title="Fedora Magazine" htmlUrl="https://fedoramagazine.org" xmlUrl="https://fedoramagazine.org/feed/"/>
-      <outline type="rss" text="MuyLinux" title="MuyLinux" htmlUrl="https://muylinux.com" xmlUrl="https://www.muylinux.com/feed/"/>
-      <outline type="rss" text="Ubuntu" title="Ubuntu" htmlUrl="https://ubuntu.com" xmlUrl="https://www.ubuntu.com/rss.xml"/>
-      <outline type="rss" text="LinuxGizmos" title="LinuxGizmos" htmlUrl="https://linuxgizmos.com" xmlUrl="https://linuxgizmos.com/feed/"/>
-      <outline type="rss" text="Desde Linux" title="Desde Linux" htmlUrl="https://blog.desdelinux.net" xmlUrl="https://blog.desdelinux.net/feed/"/>
-      <outline type="rss" text="OpenNews.opennet.ru: Главные новости" title="OpenNews.opennet.ru: Главные новости" htmlUrl="https://opennet.ru" xmlUrl="https://www.opennet.ru/opennews/opennews_6.rss"/>
-      <outline type="rss" text="NoobsLab | Ubuntu/Linux News, Reviews, Tutorials, Apps" title="NoobsLab | Ubuntu/Linux News, Reviews, Tutorials, Apps" htmlUrl="https://noobslab.com" xmlUrl="https://feeds.feedburner.com/noobslab"/>
-      <outline type="rss" text="Linux.com - All Content" title="Linux.com - All Content" htmlUrl="https://linux.com" xmlUrl="https://www.linux.com/rss/feeds.php"/>
     </outline>
 
-    <!-- ================= MOVIES AND TV (25) ================= -->
+    <!-- ================= MOVIES AND TV (5) ================= -->
     <outline text="Movies and TV" title="Movies and TV">
       <outline type="rss" text="/Film" title="/Film" htmlUrl="https://slashfilm.com" xmlUrl="https://feeds.feedburner.com/slashfilm"/>
       <outline type="rss" text="NYT &gt; Movies" title="NYT &gt; Movies" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/Movies.xml"/>
       <outline type="rss" text="Indiewire" title="Indiewire" htmlUrl="https://indiewire.com" xmlUrl="https://www.indiewire.com/feed/"/>
       <outline type="rss" text="Film | The Guardian" title="Film | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://www.theguardian.com/uk/film/rss"/>
       <outline type="rss" text="Variety" title="Variety" htmlUrl="https://variety.com" xmlUrl="https://feeds.feedburner.com/variety/headlines"/>
-      <outline type="rss" text="The A.V. Club" title="The A.V. Club" htmlUrl="https://avclub.com" xmlUrl="https://www.avclub.com/article-category/film/feed"/>
-      <outline type="rss" text="Deadline" title="Deadline" htmlUrl="https://deadline.com" xmlUrl="https://www.deadline.com/feed/"/>
-      <outline type="rss" text="http://www.hollywoodreporter.com" title="http://www.hollywoodreporter.com" htmlUrl="https://hollywoodreporter.com" xmlUrl="https://www.hollywoodreporter.com/feed"/>
-      <outline type="rss" text="FirstShowing.net" title="FirstShowing.net" htmlUrl="https://firstshowing.net" xmlUrl="https://www.firstshowing.net/feed/"/>
-      <outline type="rss" text="TheWrap" title="TheWrap" htmlUrl="https://thewrap.com" xmlUrl="https://www.thewrap.com/feed/"/>
-      <outline type="rss" text="MOVIECLIPS Trailers" title="MOVIECLIPS Trailers" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCi8e0iOVk1fEOogdfu4YgfA"/>
-      <outline type="rss" text="КиноПоиск:  Новости" title="КиноПоиск:  Новости" htmlUrl="https://kinopoisk.ru" xmlUrl="https://www.kinopoisk.ru/news.rss"/>
-      <outline type="rss" text="Vimeo / Vimeo Staff Picks" title="Vimeo / Vimeo Staff Picks" htmlUrl="https://vimeo.com" xmlUrl="https://vimeo.com/channels/staffpicks/videos/rss"/>
-      <outline type="rss" text="No Film School" title="No Film School" htmlUrl="https://nofilmschool.com" xmlUrl="http://nofilmschool.com/feed/"/>
-      <outline type="rss" text="Movies" title="Movies" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/rss.php?id=1045"/>
-      <outline type="rss" text="Netflix" title="Netflix" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCWOA1ZGywLbqmigxE4Qlvuw"/>
-      <outline type="rss" text="Ain&#x27;t It Cool News Feed" title="Ain&#x27;t It Cool News Feed" htmlUrl="https://aintitcool.com" xmlUrl="https://www.aintitcool.com/node/feed"/>
-      <outline type="rss" text="Collider" title="Collider" htmlUrl="https://collider.com" xmlUrl="https://collider.com/feed/"/>
-      <outline type="rss" text="Observations on film art" title="Observations on film art" htmlUrl="https://davidbordwell.net" xmlUrl="https://www.davidbordwell.net/blog/?feed=atom"/>
-      <outline type="rss" text="Screen Junkies" title="Screen Junkies" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCOpcACMWblDls9Z6GERVi1A"/>
-      <outline type="rss" text="Marvel Entertainment" title="Marvel Entertainment" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCvC4D8onUfXzvjTOM-dBfEA"/>
-      <outline type="rss" text="映画ニュース - 映画.com" title="映画ニュース - 映画.com" htmlUrl="https://eiga.com" xmlUrl="https://feeds.eiga.com/eiga_news"/>
-      <outline type="rss" text="CinemaSins" title="CinemaSins" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCYUQQgogVeQY8cMQamhHJcg"/>
-      <outline type="rss" text="Screen Rant" title="Screen Rant" htmlUrl="https://screenrant.com" xmlUrl="https://feeds.feedburner.com/ScreenRant"/>
-      <outline type="rss" text="1000mg" title="1000mg" htmlUrl="https://1000mg.jp" xmlUrl="http://1000mg.jp/index.rdf"/>
     </outline>
 
-    <!-- ================= MUSIC (25) ================= -->
+    <!-- ================= MUSIC (5) ================= -->
     <outline text="Music" title="Music">
       <outline type="rss" text="Stereogum" title="Stereogum" htmlUrl="https://stereogum.com" xmlUrl="https://stereogum.com/feed/"/>
       <outline type="rss" text="SPIN - Music News, Album Reviews, Concert Photos, MP3s, Videos and More" title="SPIN - Music News, Album Reviews, Concert Photos, MP3s, Videos and More" htmlUrl="https://spin.com" xmlUrl="https://www.spin.com/feed"/>
       <outline type="rss" text="The Latest from Pitchfork" title="The Latest from Pitchfork" htmlUrl="https://pitchfork.com" xmlUrl="https://pitchfork.com/feed/rss"/>
       <outline type="rss" text="Billboard.com Music News" title="Billboard.com Music News" htmlUrl="https://billboard.com" xmlUrl="https://www.billboard.com/feed/"/>
       <outline type="rss" text="NYT &gt; Music" title="NYT &gt; Music" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/Music.xml"/>
-      <outline type="rss" text="Consequence of Sound" title="Consequence of Sound" htmlUrl="https://consequenceofsound.net" xmlUrl="https://consequenceofsound.net/feed/"/>
-      <outline type="rss" text="NME" title="NME" htmlUrl="https://nme.com" xmlUrl="https://www.nme.com/feed"/>
-      <outline type="rss" text="brooklynvegan" title="brooklynvegan" htmlUrl="https://brooklynvegan.com" xmlUrl="https://www.brooklynvegan.com/feed/"/>
-      <outline type="rss" text="Create Digital Music" title="Create Digital Music" htmlUrl="https://createdigitalmusic.com" xmlUrl="https://feeds.feedburner.com/createdigitalmusic"/>
-      <outline type="rss" text="The Quietus | All Articles" title="The Quietus | All Articles" htmlUrl="https://thequietus.com" xmlUrl="https://thequietus.com/feed"/>
-      <outline type="rss" text="The FADER" title="The FADER" htmlUrl="https://thefader.com" xmlUrl="https://www.thefader.com/feed/"/>
-      <outline type="rss" text="ナタリー - 最新ニュース一覧" title="ナタリー - 最新ニュース一覧" htmlUrl="https://natalie.mu" xmlUrl="https://natalie.mu/music/feed/news"/>
-      <outline type="rss" text="MetalSucks" title="MetalSucks" htmlUrl="https://metalsucks.net" xmlUrl="https://www.metalsucks.net/feed/"/>
-      <outline type="rss" text="Synthtopia" title="Synthtopia" htmlUrl="https://synthtopia.com" xmlUrl="https://www.synthtopia.com/feed/"/>
-      <outline type="rss" text="Music | The Guardian" title="Music | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="http://feeds.guardian.co.uk/theguardian/music/rss"/>
-      <outline type="rss" text="CDM Create Digital Music" title="CDM Create Digital Music" htmlUrl="https://cdm.link" xmlUrl="https://cdm.link/feed/"/>
-      <outline type="rss" text="The Curious Brain" title="The Curious Brain" htmlUrl="https://thecuriousbrain.com" xmlUrl="https://thecuriousbrain.com/?feed=rss2"/>
-      <outline type="rss" text="Bedroom Producers Blog" title="Bedroom Producers Blog" htmlUrl="https://bedroomproducersblog.com" xmlUrl="https://bedroomproducersblog.com/feed/"/>
-      <outline type="rss" text="Bandcamp Daily" title="Bandcamp Daily" htmlUrl="https://daily.bandcamp.com" xmlUrl="https://daily.bandcamp.com/feed/"/>
-      <outline type="rss" text="Sound On Sound Latest news" title="Sound On Sound Latest news" htmlUrl="https://soundonsound.com" xmlUrl="https://www.soundonsound.com/latest_news.xml"/>
-      <outline type="rss" text="Aquarium Drunkard" title="Aquarium Drunkard" htmlUrl="https://aquariumdrunkard.com" xmlUrl="https://www.aquariumdrunkard.com/feed/"/>
-      <outline type="rss" text="Music Business Worldwide" title="Music Business Worldwide" htmlUrl="https://musicbusinessworldwide.com" xmlUrl="https://www.musicbusinessworldwide.com/feed/"/>
-      <outline type="rss" text="Guitar World" title="Guitar World" htmlUrl="https://guitarworld.com" xmlUrl="http://www.guitarworld.com/rss.xml"/>
-      <outline type="rss" text="Latest entries for ableton.com" title="Latest entries for ableton.com" htmlUrl="https://ableton.com" xmlUrl="https://www.ableton.com/blog/feeds/latest/"/>
-      <outline type="rss" text="amass - ニュース" title="amass - ニュース" htmlUrl="https://amass.jp" xmlUrl="https://amass.jp/rss/new"/>
     </outline>
 
-    <!-- ================= NEWS MEDIA (25) ================= -->
+    <!-- ================= NEWS MEDIA (5) ================= -->
     <outline text="News media" title="News media">
       <outline type="rss" text="The New York Times" title="The New York Times" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/HomePage.xml"/>
       <outline type="rss" text="Top Stories - Google News" title="Top Stories - Google News" htmlUrl="https://news.google.com" xmlUrl="https://news.google.com/news/rss/?gl=US&amp;amp;ned=us&amp;amp;hl=en"/>
       <outline type="rss" text="Independent" title="Independent" htmlUrl="https://independent.co.uk" xmlUrl="https://www.independent.co.uk/rss"/>
       <outline type="rss" text="Quartz" title="Quartz" htmlUrl="https://qz.com" xmlUrl="https://qz.com/feed/"/>
       <outline type="rss" text="Vox -  All" title="Vox -  All" htmlUrl="https://vox.com" xmlUrl="https://www.vox.com/rss/index.xml"/>
-      <outline type="rss" text="NBC News Top Stories" title="NBC News Top Stories" htmlUrl="https://nbcnews.com" xmlUrl="https://feeds.nbcnews.com/nbcnews/public/news"/>
-      <outline type="rss" text="The Telegraph - Telegraph online, Daily Telegraph, Sunday Telegraph" title="The Telegraph - Telegraph online, Daily Telegraph, Sunday Telegraph" htmlUrl="https://telegraph.co.uk" xmlUrl="https://www.telegraph.co.uk/rss"/>
-      <outline type="rss" text="News" title="News" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/rss.php?id=1002"/>
-      <outline type="rss" text="The New Yorker" title="The New Yorker" htmlUrl="https://newyorker.com" xmlUrl="https://www.newyorker.com/feed/rss"/>
-      <outline type="rss" text="The Economist: United States" title="The Economist: United States" htmlUrl="https://economist.com" xmlUrl="https://www.economist.com/united-states/rss.xml"/>
-      <outline type="rss" text="BBC News - US &amp; Canada" title="BBC News - US &amp; Canada" htmlUrl="https://bbc.co.uk" xmlUrl="https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml"/>
-      <outline type="rss" text="tagesschau.de - Die Nachrichten der ARD" title="tagesschau.de - Die Nachrichten der ARD" htmlUrl="https://tagesschau.de" xmlUrl="https://www.tagesschau.de/xml/rss2"/>
-      <outline type="rss" text="SPIEGEL ONLINE - Schlagzeilen" title="SPIEGEL ONLINE - Schlagzeilen" htmlUrl="https://spiegel.de" xmlUrl="https://www.spiegel.de/schlagzeilen/index.rss"/>
-      <outline type="rss" text="ZEIT ONLINE: ZEIT ONLINE Startseite" title="ZEIT ONLINE: ZEIT ONLINE Startseite" htmlUrl="https://zeit.de" xmlUrl="https://newsfeed.zeit.de/index"/>
-      <outline type="rss" text="The Associated Press" title="The Associated Press" htmlUrl="https://apnews.com" xmlUrl="https://feedx.net/rss/ap.xml"/>
-      <outline type="rss" text="Lenta.ru : Новости" title="Lenta.ru : Новости" htmlUrl="https://lenta.ru" xmlUrl="https://lenta.ru/rss"/>
-      <outline type="rss" text="BBC News - UK" title="BBC News - UK" htmlUrl="https://bbc.co.uk" xmlUrl="https://feeds.bbci.co.uk/news/uk/rss.xml"/>
-      <outline type="rss" text="LE FIGARO - Le Figaro - Actualité en direct et informations en continu" title="LE FIGARO - Le Figaro - Actualité en direct et informations en continu" htmlUrl="https://lefigaro.fr" xmlUrl="https://www.lefigaro.fr/rss/figaro_une.xml"/>
-      <outline type="rss" text="United States | The Guardian" title="United States | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://www.guardian.co.uk/world/usa/rss"/>
-      <outline type="rss" text="Aktuell - FAZ.NET" title="Aktuell - FAZ.NET" htmlUrl="https://faz.net" xmlUrl="https://www.faz.net/rss/aktuell/"/>
-      <outline type="rss" text="Portada de EL PAÍS" title="Portada de EL PAÍS" htmlUrl="https://ep00.epimg.net" xmlUrl="https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"/>
-      <outline type="rss" text="The Guardian - UK news" title="The Guardian - UK news" htmlUrl="https://theguardian.com" xmlUrl="https://feeds.theguardian.com/theguardian/uk-news/rss"/>
-      <outline type="rss" text="National: Breaking National News &amp; Headlines - Washington Post" title="National: Breaking National News &amp; Headlines - Washington Post" htmlUrl="https://washingtonpost.com" xmlUrl="https://feeds.washingtonpost.com/rss/national"/>
-      <outline type="rss" text="Home | Mail Online" title="Home | Mail Online" htmlUrl="https://dailymail.co.uk" xmlUrl="https://www.dailymail.co.uk/home/index.rss"/>
-      <outline type="rss" text="NYT &gt; U.S." title="NYT &gt; U.S." htmlUrl="https://nytimes.com" xmlUrl="https://rss.nytimes.com/services/xml/rss/nyt/US.xml"/>
     </outline>
 
-    <!-- ================= PHOTOGRAPHY (24) ================= -->
+    <!-- ================= PHOTOGRAPHY (5) ================= -->
     <outline text="Photography" title="Photography">
       <outline type="rss" text="Digital Photography School" title="Digital Photography School" htmlUrl="https://digital-photography-school.com" xmlUrl="https://digital-photography-school.com/feed/"/>
       <outline type="rss" text="Articles: Digital Photography Review (dpreview.com)" title="Articles: Digital Photography Review (dpreview.com)" htmlUrl="https://dpreview.com" xmlUrl="https://www.dpreview.com/feeds/news.xml"/>
       <outline type="rss" text="PetaPixel" title="PetaPixel" htmlUrl="https://petapixel.com" xmlUrl="https://petapixel.com/feed/?cat=-10"/>
       <outline type="rss" text="Flickr Blog" title="Flickr Blog" htmlUrl="https://blog.flickr.net" xmlUrl="https://blog.flickr.net/en/feed/"/>
       <outline type="rss" text="DIY Photography" title="DIY Photography" htmlUrl="https://diyphotography.net" xmlUrl="http://www.diyphotography.net/node/feed"/>
-      <outline type="rss" text="Lightroom Killer Tips" title="Lightroom Killer Tips" htmlUrl="https://lightroomkillertips.com" xmlUrl="https://lightroomkillertips.com/feed/"/>
-      <outline type="rss" text="デジカメ Watch" title="デジカメ Watch" htmlUrl="https://dc.watch.impress.co.jp" xmlUrl="https://dc.watch.impress.co.jp/cda/rss/digicame.rdf"/>
-      <outline type="rss" text="Photography Life" title="Photography Life" htmlUrl="https://photographylife.com" xmlUrl="https://photographylife.com/feed"/>
-      <outline type="rss" text="Nikon Rumors" title="Nikon Rumors" htmlUrl="https://nikonrumors.com" xmlUrl="https://nikonrumors.com/feed"/>
-      <outline type="rss" text="Canon Rumors" title="Canon Rumors" htmlUrl="https://canonrumors.com" xmlUrl="https://www.canonrumors.com/feed/"/>
-      <outline type="rss" text="DIYPhotography.net -Hacking Photography, One Picture At A Time" title="DIYPhotography.net -Hacking Photography, One Picture At A Time" htmlUrl="https://diyphotography.net" xmlUrl="https://feeds.feedburner.com/Diyphotographynet"/>
-      <outline type="rss" text="胶片的味道 | 胶片的味道" title="胶片的味道 | 胶片的味道" htmlUrl="https://letsfilm.org" xmlUrl="https://letsfilm.org/feed"/>
-      <outline type="rss" text="デジカメinfo" title="デジカメinfo" htmlUrl="https://digicame-info.com" xmlUrl="https://digicame-info.com/rss.xml"/>
-      <outline type="rss" text="Light Stalking" title="Light Stalking" htmlUrl="https://lightstalking.com" xmlUrl="https://www.lightstalking.com/feed"/>
-      <outline type="rss" text="sonyalpharumors" title="sonyalpharumors" htmlUrl="https://sonyalpharumors.com" xmlUrl="https://www.sonyalpharumors.com/feed/"/>
-      <outline type="rss" text="Shorpy Historic Picture Archive - Vintage Photos &amp; Fine Art Prints" title="Shorpy Historic Picture Archive - Vintage Photos &amp; Fine Art Prints" htmlUrl="https://shorpy.com" xmlUrl="https://www.shorpy.com/rss.xml"/>
-      <outline type="rss" text="Fuji Rumors" title="Fuji Rumors" htmlUrl="https://fujirumors.com" xmlUrl="https://www.fujirumors.com/feed/"/>
-      <outline type="rss" text="The Phoblographer" title="The Phoblographer" htmlUrl="https://thephoblographer.com" xmlUrl="https://www.thephoblographer.com/feed/"/>
-      <outline type="rss" text="Игорь Шпиленок" title="Игорь Шпиленок" htmlUrl="https://shpilenok.livejournal.com" xmlUrl="https://shpilenok.livejournal.com/data/rss"/>
-      <outline type="rss" text="每日环球视野" title="每日环球视野" htmlUrl="https://m.idai.ly" xmlUrl="https://feedx.net/rss/idaily.xml"/>
-      <outline type="rss" text="43 Rumors" title="43 Rumors" htmlUrl="https://43rumors.com" xmlUrl="https://www.43rumors.com/feed/"/>
-      <outline type="rss" text="dzoom" title="dzoom" htmlUrl="https://dzoom.org.es" xmlUrl="https://www.dzoom.org.es/feed/"/>
-      <outline type="rss" text="Photo Rumors" title="Photo Rumors" htmlUrl="https://photorumors.com" xmlUrl="https://photorumors.com/feed/"/>
-      <outline type="rss" text="Amusing Planet" title="Amusing Planet" htmlUrl="https://amusingplanet.com" xmlUrl="https://www.amusingplanet.com/feeds/posts/default"/>
     </outline>
 
-    <!-- ================= PODCASTS (25) ================= -->
+    <!-- ================= PODCASTS (5) ================= -->
     <outline text="Podcasts" title="Podcasts">
       <outline type="rss" text="BrainStuff" title="BrainStuff" htmlUrl="https://howstuffworks.com" xmlUrl="https://www.howstuffworks.com/podcasts/brainstuff.rss"/>
       <outline type="rss" text="This American Life" title="This American Life" htmlUrl="https://thisamericanlife.org" xmlUrl="https://feeds.thisamericanlife.org/talpodcast"/>
       <outline type="rss" text="Stuff You Should Know" title="Stuff You Should Know" htmlUrl="https://howstuffworks.com" xmlUrl="https://www.howstuffworks.com/podcasts/stuff-you-should-know.rss"/>
       <outline type="rss" text="Wall Street Journal What&#x27;s News" title="Wall Street Journal What&#x27;s News" htmlUrl="https://online.wsj.com" xmlUrl="http://feeds.wsjonline.com/wsj/podcast_wall_street_journal_whats_news"/>
       <outline type="rss" text="Science Magazine Podcast" title="Science Magazine Podcast" htmlUrl="https://sciencemag.org" xmlUrl="https://www.sciencemag.org/rss/podcast.xml"/>
-      <outline type="rss" text="TED Talks Daily" title="TED Talks Daily" htmlUrl="https://ted.com" xmlUrl="https://feeds.feedburner.com/tedtalks_video"/>
-      <outline type="rss" text="NPR: Planet Money Podcast" title="NPR: Planet Money Podcast" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/podcast.php?id=510289"/>
-      <outline type="rss" text="Global News" title="Global News" htmlUrl="https://bbc.co.uk" xmlUrl="https://downloads.bbc.co.uk/podcasts/worldservice/globalnews/rss.xml"/>
-      <outline type="rss" text="Freakonomics Radio" title="Freakonomics Radio" htmlUrl="https://wnyc.org" xmlUrl="https://feeds.feedburner.com/freakonomicsradio"/>
-      <outline type="rss" text="Radiolab from WNYC" title="Radiolab from WNYC" htmlUrl="https://radiolab.org" xmlUrl="http://feeds.wnyc.org/radiolab"/>
-      <outline type="rss" text="English as a Second Language (ESL) Podcast - Learn English Online" title="English as a Second Language (ESL) Podcast - Learn English Online" htmlUrl="https://eslpod.com" xmlUrl="https://www.eslpod.com/feed.xml"/>
-      <outline type="rss" text="Lex Fridman" title="Lex Fridman" htmlUrl="https://lexfridman.com" xmlUrl="https://lexfridman.com/feed/podcast/"/>
-      <outline type="rss" text="NPR: TED Radio Hour Podcast" title="NPR: TED Radio Hour Podcast" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/podcast.php?id=510298"/>
-      <outline type="rss" text="Huberman Lab" title="Huberman Lab" htmlUrl="https://hubermanlab.libsyn.com" xmlUrl="https://hubermanlab.libsyn.com/rss"/>
-      <outline type="rss" text="IPN 合集" title="IPN 合集" htmlUrl="https://ipn.li" xmlUrl="https://ipn.li/feed"/>
-      <outline type="rss" text="Grammar Girl Quick and Dirty Tips for Better Writing" title="Grammar Girl Quick and Dirty Tips for Better Writing" htmlUrl="https://qdnow.com" xmlUrl="https://www.qdnow.com/grammar.xml"/>
-      <outline type="rss" text="99% Invisible" title="99% Invisible" htmlUrl="https://99percentinvisible.org" xmlUrl="https://99percentinvisible.org/rss"/>
-      <outline type="rss" text="This Week in Tech (MP3)" title="This Week in Tech (MP3)" htmlUrl="https://twit.tv" xmlUrl="https://feeds.twit.tv/twit.xml"/>
-      <outline type="rss" text="Lex Fridman" title="Lex Fridman" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCSHZKyawb77ixDdsGog4iWA"/>
-      <outline type="rss" text="6 Minute English" title="6 Minute English" htmlUrl="https://bbc.co.uk" xmlUrl="http://downloads.bbc.co.uk/podcasts/worldservice/how2/rss.xml"/>
-      <outline type="rss" text="PowerfulJRE" title="PowerfulJRE" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCzQUP1qoWDoEbmsQxvdjxgQ"/>
-      <outline type="rss" text="Merriam-Webster&#x27;s Word of the Day" title="Merriam-Webster&#x27;s Word of the Day" htmlUrl="https://merriam-webster.com" xmlUrl="https://www.merriam-webster.com/word/index.xml"/>
-      <outline type="rss" text="NPR: Fresh Air" title="NPR: Fresh Air" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/podcast.php?id=381444908"/>
-      <outline type="rss" text="The English We Speak" title="The English We Speak" htmlUrl="https://bbc.co.uk" xmlUrl="http://downloads.bbc.co.uk/podcasts/worldservice/tae/rss.xml"/>
-      <outline type="rss" text="JordanPetersonVideos" title="JordanPetersonVideos" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCL_f53ZEJxp8TtlOkHwMV9Q"/>
     </outline>
 
-    <!-- ================= POLITICS (25) ================= -->
+    <!-- ================= POLITICS (5) ================= -->
     <outline text="Politics" title="Politics">
       <outline type="rss" text="Master Feed : The Atlantic" title="Master Feed : The Atlantic" htmlUrl="https://theatlantic.com" xmlUrl="https://feeds.feedburner.com/TheAtlantic"/>
       <outline type="rss" text="POLITICO - TOP Stories" title="POLITICO - TOP Stories" htmlUrl="https://politico.com" xmlUrl="https://www.politico.com/rss/politicopicks.xml"/>
       <outline type="rss" text="ProPublica: Articles and Investigations" title="ProPublica: Articles and Investigations" htmlUrl="https://propublica.org" xmlUrl="https://feeds.propublica.org/propublica/main"/>
       <outline type="rss" text="Foreign Policy » Foreign Policy | the Global Magazine of News and Ideas" title="Foreign Policy » Foreign Policy | the Global Magazine of News and Ideas" htmlUrl="https://foreignpolicy.com" xmlUrl="https://foreignpolicy.com/feed/"/>
       <outline type="rss" text="Overcoming Bias" title="Overcoming Bias" htmlUrl="https://overcomingbias.com" xmlUrl="https://www.overcomingbias.com/feed"/>
-      <outline type="rss" text="All Foreign Affairs Content" title="All Foreign Affairs Content" htmlUrl="https://foreignaffairs.com" xmlUrl="https://www.foreignaffairs.com/rss.xml"/>
-      <outline type="rss" text="Le Monde diplomatique" title="Le Monde diplomatique" htmlUrl="https://monde-diplomatique.fr" xmlUrl="https://www.monde-diplomatique.fr/rss/"/>
-      <outline type="rss" text="Mediapart" title="Mediapart" htmlUrl="https://mediapart.fr" xmlUrl="https://www.mediapart.fr/articles/feed"/>
-      <outline type="rss" text="Slate Articles" title="Slate Articles" htmlUrl="https://slate.com" xmlUrl="http://feeds.slate.com/slate"/>
-      <outline type="rss" text="Axios" title="Axios" htmlUrl="https://axios.com" xmlUrl="https://www.axios.com/feeds/feed.rss"/>
-      <outline type="rss" text="The Intercept" title="The Intercept" htmlUrl="https://firstlook.org" xmlUrl="https://firstlook.org/theintercept/feed/"/>
-      <outline type="rss" text="Politics : The Atlantic" title="Politics : The Atlantic" htmlUrl="https://theatlantic.com" xmlUrl="https://feeds.feedburner.com/AtlanticPoliticsChannel"/>
-      <outline type="rss" text="Democracy Now!" title="Democracy Now!" htmlUrl="https://democracynow.org" xmlUrl="https://www.democracynow.org/democracynow.rss"/>
-      <outline type="rss" text="Jacobin" title="Jacobin" htmlUrl="https://jacobinmag.com" xmlUrl="https://jacobinmag.com/feed/"/>
-      <outline type="rss" text="Politics | The Guardian" title="Politics | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://feeds.guardian.co.uk/theguardian/politics/rss"/>
-      <outline type="rss" text="NYT &gt; Politics" title="NYT &gt; Politics" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/Politics.xml"/>
-      <outline type="rss" text="Breitbart" title="Breitbart" htmlUrl="https://breitbart.com" xmlUrl="https://feeds.feedburner.com/breitbart"/>
-      <outline type="rss" text="The New Republic" title="The New Republic" htmlUrl="https://newrepublic.com" xmlUrl="http://www.tnr.com/toc/topstories.rss"/>
-      <outline type="rss" text="The Diplomat" title="The Diplomat" htmlUrl="https://thediplomat.com" xmlUrl="https://thediplomat.com/feed/"/>
-      <outline type="rss" text="The Intercept" title="The Intercept" htmlUrl="https://theintercept.com" xmlUrl="https://theintercept.com/feed/?rss"/>
-      <outline type="rss" text="Post Politics: Breaking Politics News, Political Analysis &amp; More - The Washington Post" title="Post Politics: Breaking Politics News, Political Analysis &amp; More - The Washington Post" htmlUrl="https://washingtonpost.com" xmlUrl="https://www.washingtonpost.com/wp-dyn/rss/politics/index.xml"/>
-      <outline type="rss" text="BBCPersian.com | صفحه اول" title="BBCPersian.com | صفحه اول" htmlUrl="https://bbc.co.uk" xmlUrl="https://www.bbc.co.uk/persian/index.xml"/>
-      <outline type="rss" text="Politics - The Huffington Post" title="Politics - The Huffington Post" htmlUrl="https://huffingtonpost.com" xmlUrl="http://www.huffingtonpost.com/feeds/verticals/politics/index.xml"/>
-      <outline type="rss" text="LEXPRESS.fr - A la Une" title="LEXPRESS.fr - A la Une" htmlUrl="https://lexpress.fr" xmlUrl="https://www.lexpress.fr/rss/alaune.xml"/>
-      <outline type="rss" text="سایت خبری تحلیلی تابناك|اخبار ایران و جهان|TABNAK" title="سایت خبری تحلیلی تابناك|اخبار ایران و جهان|TABNAK" htmlUrl="https://tabnak.ir" xmlUrl="https://www.tabnak.ir/fa/rss/allnews"/>
     </outline>
 
-    <!-- ================= PROGRAMMING (25) ================= -->
+    <!-- ================= PROGRAMMING (5) ================= -->
     <outline text="Programming" title="Programming">
       <outline type="rss" text="Hacker News" title="Hacker News" htmlUrl="https://news.ycombinator.com" xmlUrl="https://news.ycombinator.com/rss"/>
       <outline type="rss" text="Google Developers Blog" title="Google Developers Blog" htmlUrl="https://googledevelopers.blogspot.com" xmlUrl="https://googledevelopers.blogspot.com/feeds/posts/default"/>
       <outline type="rss" text="Coding Horror" title="Coding Horror" htmlUrl="https://blog.codinghorror.com" xmlUrl="https://feeds.feedburner.com/codinghorror/"/>
       <outline type="rss" text="Martin Fowler" title="Martin Fowler" htmlUrl="https://martinfowler.com" xmlUrl="https://martinfowler.com/feed.atom"/>
       <outline type="rss" text="The GitHub Blog" title="The GitHub Blog" htmlUrl="https://github.blog" xmlUrl="https://github.blog/feed/"/>
-      <outline type="rss" text="The Daily WTF" title="The Daily WTF" htmlUrl="https://thedailywtf.com" xmlUrl="https://syndication.thedailywtf.com/TheDailyWtf"/>
-      <outline type="rss" text="CSS-Tricks" title="CSS-Tricks" htmlUrl="https://css-tricks.com" xmlUrl="https://css-tricks.com/feed/atom/"/>
-      <outline type="rss" text="The Netflix Tech Blog" title="The Netflix Tech Blog" htmlUrl="https://techblog.netflix.com" xmlUrl="http://techblog.netflix.com/feeds/posts/default"/>
-      <outline type="rss" text="Planet Python" title="Planet Python" htmlUrl="https://planetpython.org" xmlUrl="https://planet.python.org/rss10.xml"/>
-      <outline type="rss" text="freeCodeCamp.org News" title="freeCodeCamp.org News" htmlUrl="https://freecodecamp.org" xmlUrl="https://www.freecodecamp.org/news/rss/"/>
-      <outline type="rss" text="SitePoint" title="SitePoint" htmlUrl="https://sitepoint.com" xmlUrl="https://www.sitepoint.com/sitepoint.rss"/>
-      <outline type="rss" text="WordPress.com News" title="WordPress.com News" htmlUrl="https://en.blog.wordpress.com" xmlUrl="https://en.blog.wordpress.com/feed/"/>
-      <outline type="rss" text="Stack Overflow Blog" title="Stack Overflow Blog" htmlUrl="https://stackoverflow.blog" xmlUrl="https://stackoverflow.blog/feed/"/>
-      <outline type="rss" text="DZone.com Feed" title="DZone.com Feed" htmlUrl="https://dzone.com" xmlUrl="https://feeds.dzone.com/home"/>
-      <outline type="rss" text="rss1.smashingmagazine.com/feed/" title="rss1.smashingmagazine.com/feed/" htmlUrl="https://rss1.smashingmagazine.com" xmlUrl="https://rss1.smashingmagazine.com/feed/"/>
-      <outline type="rss" text="programming" title="programming" htmlUrl="https://reddit.com" xmlUrl="https://www.reddit.com/r/programming/.rss"/>
-      <outline type="rss" text="Google Open Source Blog" title="Google Open Source Blog" htmlUrl="https://opensource.googleblog.com" xmlUrl="https://opensource.googleblog.com/feeds/posts/default"/>
-      <outline type="rss" text="PortableApps.com - Portable software for USB, portable and cloud drives" title="PortableApps.com - Portable software for USB, portable and cloud drives" htmlUrl="https://portableapps.com" xmlUrl="https://portableapps.com/feeds/general"/>
-      <outline type="rss" text="The Practical Developer" title="The Practical Developer" htmlUrl="https://dev.to" xmlUrl="https://dev.to/feed"/>
-      <outline type="rss" text="Codrops" title="Codrops" htmlUrl="https://tympanus.net" xmlUrl="https://feeds2.feedburner.com/tympanus"/>
-      <outline type="rss" text="Airbnb Engineering &amp; Data Science — Medium" title="Airbnb Engineering &amp; Data Science — Medium" htmlUrl="https://medium.com" xmlUrl="https://medium.com/feed/airbnb-engineering"/>
-      <outline type="rss" text="Java Code Geeks" title="Java Code Geeks" htmlUrl="https://javacodegeeks.com" xmlUrl="https://feeds.feedburner.com/JavaCodeGeeks"/>
-      <outline type="rss" text="Giveaway of the Day" title="Giveaway of the Day" htmlUrl="https://giveawayoftheday.com" xmlUrl="https://www.giveawayoftheday.com/feed/"/>
-      <outline type="rss" text="反斗软件 » 反斗软件" title="反斗软件 » 反斗软件" htmlUrl="https://apprcn.com" xmlUrl="https://www.apprcn.com/feed"/>
-      <outline type="rss" text="JavaScript Weekly" title="JavaScript Weekly" htmlUrl="https://javascriptweekly.com" xmlUrl="https://javascriptweekly.com/rss"/>
     </outline>
 
-    <!-- ================= PSYCHOLOGY (25) ================= -->
+    <!-- ================= PSYCHOLOGY (5) ================= -->
     <outline text="Psychology" title="Psychology">
       <outline type="rss" text="You Are Not So Smart" title="You Are Not So Smart" htmlUrl="https://youarenotsosmart.com" xmlUrl="https://youarenotsosmart.com/feed/"/>
       <outline type="rss" text="Psychology Today Blogs" title="Psychology Today Blogs" htmlUrl="https://psychologytoday.com" xmlUrl="https://www.psychologytoday.com/front/feed"/>
       <outline type="rss" text="PsyBlog" title="PsyBlog" htmlUrl="https://spring.org.uk" xmlUrl="https://www.spring.org.uk/feed"/>
       <outline type="rss" text="The School of Life" title="The School of Life" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC7IcJI8PUf5Z3zKxnZvTBog"/>
       <outline type="rss" text="Psyche | on the human condition" title="Psyche | on the human condition" htmlUrl="https://psyche.co" xmlUrl="https://psyche.co/feed"/>
-      <outline type="rss" text="Psychology | The Guardian" title="Psychology | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="http://www.guardian.co.uk/science/psychology/rss"/>
-      <outline type="rss" text="Psychology Research News -- ScienceDaily" title="Psychology Research News -- ScienceDaily" htmlUrl="https://sciencedaily.com" xmlUrl="https://www.sciencedaily.com/rss/mind_brain/psychology.xml"/>
-      <outline type="rss" text="Psychology Headlines Around the World" title="Psychology Headlines Around the World" htmlUrl="https://socialpsychology.org" xmlUrl="https://www.socialpsychology.org/headlines.rss"/>
-      <outline type="rss" text="PsyPost" title="PsyPost" htmlUrl="https://psypost.org" xmlUrl="https://www.psypost.org/feed"/>
-      <outline type="rss" text="Nature Human Behaviour - nature.com science feeds" title="Nature Human Behaviour - nature.com science feeds" htmlUrl="https://feeds.nature.com" xmlUrl="http://feeds.nature.com/nathumbehav/rss/current"/>
-      <outline type="rss" text="Dan Ariely" title="Dan Ariely" htmlUrl="https://danariely.com" xmlUrl="https://danariely.com/feed/"/>
-      <outline type="rss" text="改变从这里开始 - 壹心理" title="改变从这里开始 - 壹心理" htmlUrl="https://xinli001.com" xmlUrl="https://feed.xinli001.com/"/>
-      <outline type="rss" text="Journal of Personality and Social Psychology - Vol 107, Iss 6" title="Journal of Personality and Social Psychology - Vol 107, Iss 6" htmlUrl="https://psycnet.apa.org" xmlUrl="https://content.apa.org/journals/psp.rss"/>
-      <outline type="rss" text="Social Psychology News -- ScienceDaily" title="Social Psychology News -- ScienceDaily" htmlUrl="https://sciencedaily.com" xmlUrl="https://www.sciencedaily.com/rss/mind_brain/social_psychology.xml"/>
-      <outline type="rss" text="Frontiers in Psychology | New and Recent Articles" title="Frontiers in Psychology | New and Recent Articles" htmlUrl="https://journal.frontiersin.org" xmlUrl="https://journal.frontiersin.org/journal/psychology/rss"/>
-      <outline type="rss" text="Annual Reviews: Annual Review of Psychology: Table of Contents" title="Annual Reviews: Annual Review of Psychology: Table of Contents" htmlUrl="https://annualreviews.org" xmlUrl="https://www.annualreviews.org/action/showFeed?ui=45mu4&amp;amp;mi=3fndc3&amp;amp;ai=s1&amp;amp;jc=psych&amp;amp;type=etoc&amp;amp;feed=rss"/>
-      <outline type="rss" text="ScienceDirect Publication: Journal of Experimental Social Psychology" title="ScienceDirect Publication: Journal of Experimental Social Psychology" htmlUrl="https://sciencedirect.com" xmlUrl="https://rss.sciencedirect.com/publication/science/00221031"/>
-      <outline type="rss" text="ScienceDirect Publication: Cognitive Psychology" title="ScienceDirect Publication: Cognitive Psychology" htmlUrl="https://sciencedirect.com" xmlUrl="https://rss.sciencedirect.com/publication/science/00100285"/>
-      <outline type="rss" text="Behavioral Scientist" title="Behavioral Scientist" htmlUrl="https://behavioralscientist.org" xmlUrl="https://behavioralscientist.org/feed/"/>
-      <outline type="rss" text="Data Colada » Data Colada" title="Data Colada » Data Colada" htmlUrl="https://datacolada.org" xmlUrl="http://datacolada.org/feed/"/>
-      <outline type="rss" text="Эволюция" title="Эволюция" htmlUrl="https://evo-lutio.livejournal.com" xmlUrl="https://evo-lutio.livejournal.com/data/rss"/>
-      <outline type="rss" text="Neuroscience, psychology and philosophy of mind" title="Neuroscience, psychology and philosophy of mind" htmlUrl="https://reddit.com" xmlUrl="https://www.reddit.com/r/neurophilosophy/.rss"/>
-      <outline type="rss" text="Journal of Applied Social Psychology" title="Journal of Applied Social Psychology" htmlUrl="https://onlinelibrary.wiley.com" xmlUrl="http://onlinelibrary.wiley.com/rss/journal/10.1111/(ISSN)1559-1816"/>
-      <outline type="rss" text="HealthyGamerGG" title="HealthyGamerGG" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UClHVl2N3jPEbkNJVx-ItQIQ"/>
-      <outline type="rss" text="Association for Psychological Science" title="Association for Psychological Science" htmlUrl="https://psychologicalscience.org" xmlUrl="https://www.psychologicalscience.org/index.php/feed"/>
     </outline>
 
-    <!-- ================= RELIGION (25) ================= -->
+    <!-- ================= RELIGION (5) ================= -->
     <outline text="Religion" title="Religion">
       <outline type="rss" text="JW.ORG - What’s New" title="JW.ORG - What’s New" htmlUrl="https://jw.org" xmlUrl="https://www.jw.org/en/whats-new/rss/WhatsNewWebArticles/feed.xml"/>
       <outline type="rss" text="Christianity Today Magazine" title="Christianity Today Magazine" htmlUrl="https://christianitytoday.com" xmlUrl="https://feeds.christianitytoday.com/christianitytoday/ctmag"/>
       <outline type="rss" text="Desiring God Blog" title="Desiring God Blog" htmlUrl="https://desiringgod.org" xmlUrl="https://feeds.feedburner.com/DGBlog"/>
       <outline type="rss" text="The Gospel Coalition | Latest Articles" title="The Gospel Coalition | Latest Articles" htmlUrl="https://thegospelcoalition.org" xmlUrl="https://feeds.feedburner.com/tgcblog"/>
       <outline type="rss" text="challies.com - Informing the Reforming" title="challies.com - Informing the Reforming" htmlUrl="https://challies.com" xmlUrl="https://feeds.feedburner.com/challies/XhEt"/>
-      <outline type="rss" text="Mere Orthodoxy | Christianity, Politics, and Culture" title="Mere Orthodoxy | Christianity, Politics, and Culture" htmlUrl="https://mereorthodoxy.com" xmlUrl="http://www.mereorthodoxy.com/feed/"/>
-      <outline type="rss" text="Christianity Today" title="Christianity Today" htmlUrl="https://christianitytoday.com" xmlUrl="https://www.christianitytoday.com/feed/"/>
-      <outline type="rss" text="Alpha and Omega Ministries" title="Alpha and Omega Ministries" htmlUrl="https://aomin.org" xmlUrl="http://www.aomin.org/aoblog/index.php/feed/"/>
-      <outline type="rss" text="LifeSiteNews.com Headlines" title="LifeSiteNews.com Headlines" htmlUrl="https://lifesitenews.com" xmlUrl="https://www.lifesitenews.com/ldn/rss/headlines.xml"/>
-      <outline type="rss" text="Vatican News - English" title="Vatican News - English" htmlUrl="https://vaticannews.va" xmlUrl="https://www.vaticannews.va/en.rss.xml"/>
-      <outline type="rss" text="Tim Challies" title="Tim Challies" htmlUrl="https://challies.com" xmlUrl="https://www.challies.com/feed/"/>
-      <outline type="rss" text="Religion" title="Religion" htmlUrl="https://npr.org" xmlUrl="https://www.npr.org/rss/rss.php?id=1016"/>
-      <outline type="rss" text="CNA Daily News" title="CNA Daily News" htmlUrl="https://catholicnewsagency.com" xmlUrl="https://www.catholicnewsagency.com/rss/news.xml"/>
-      <outline type="rss" text="Edward Feser" title="Edward Feser" htmlUrl="https://edwardfeser.blogspot.com" xmlUrl="https://edwardfeser.blogspot.com/feeds/posts/default"/>
-      <outline type="rss" text="Blog and Mablog" title="Blog and Mablog" htmlUrl="https://dougwils.com" xmlUrl="https://dougwils.com/feed"/>
-      <outline type="rss" text="The Bible Project" title="The Bible Project" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCVfwlh9XpX2Y_tQfjeln9QA"/>
-      <outline type="rss" text="Catholic World Report - Global Church news and views Category Features" title="Catholic World Report - Global Church news and views Category Features" htmlUrl="https://catholicworldreport.com" xmlUrl="http://www.catholicworldreport.com/Rss/Feed.aspx"/>
-      <outline type="rss" text="Desiring God" title="Desiring God" htmlUrl="https://desiringgod.org" xmlUrl="http://rss.desiringgod.org/"/>
-      <outline type="rss" text="Crisis Magazine" title="Crisis Magazine" htmlUrl="https://crisismagazine.com" xmlUrl="https://www.crisismagazine.com/feed"/>
-      <outline type="rss" text="RELEVANT Magazine" title="RELEVANT Magazine" htmlUrl="https://relevantmagazine.com" xmlUrl="http://www.relevantmagazine.com/rss.xml"/>
-      <outline type="rss" text="Fr. Z&#x27;s Blog" title="Fr. Z&#x27;s Blog" htmlUrl="https://wdtprs.com" xmlUrl="http://wdtprs.com/blog/feed/"/>
-      <outline type="rss" text="Christian Today" title="Christian Today" htmlUrl="https://christiantoday.com" xmlUrl="https://www.christiantoday.com/rss/feed.xml"/>
-      <outline type="rss" text="The Daily Register" title="The Daily Register" htmlUrl="https://ncregister.com" xmlUrl="https://www.ncregister.com/feeds/general-news.xml"/>
-      <outline type="rss" text="The Catholic Gentleman" title="The Catholic Gentleman" htmlUrl="https://catholicgentleman.net" xmlUrl="https://catholicgentleman.net/feed/"/>
-      <outline type="rss" text="JaclynGlenn" title="JaclynGlenn" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCravYcv6C0CopL2ukVzhzNw"/>
     </outline>
 
-    <!-- ================= SCIENCE (25) ================= -->
+    <!-- ================= SCIENCE (5) ================= -->
     <outline text="Science" title="Science">
       <outline type="rss" text="The Verge -  Science Posts" title="The Verge -  Science Posts" htmlUrl="https://theverge.com" xmlUrl="https://www.theverge.com/rss/science/index.xml"/>
       <outline type="rss" text="TEDTalks (video)" title="TEDTalks (video)" htmlUrl="https://ted.com" xmlUrl="https://www.ted.com/feeds/talks.rss"/>
       <outline type="rss" text="Science: Current Issue" title="Science: Current Issue" htmlUrl="https://sciencemag.org" xmlUrl="https://www.sciencemag.org/rss/current.xml"/>
       <outline type="rss" text="National Geographic" title="National Geographic" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCpVm7bg6pXKo1Pr6k5kxG9A"/>
       <outline type="rss" text="Ars Technica » Scientific Method" title="Ars Technica » Scientific Method" htmlUrl="https://arstechnica.com" xmlUrl="https://feeds.arstechnica.com/arstechnica/science"/>
-      <outline type="rss" text="Nature - Issue - nature.com science feeds" title="Nature - Issue - nature.com science feeds" htmlUrl="https://nature.com" xmlUrl="https://feeds.nature.com/nature/rss/current"/>
-      <outline type="rss" text="Nautilus" title="Nautilus" htmlUrl="https://nautil.us" xmlUrl="https://nautil.us/feed/"/>
-      <outline type="rss" text="Kurz Gesagt - In a Nutshell" title="Kurz Gesagt - In a Nutshell" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q"/>
-      <outline type="rss" text="Vsauce" title="Vsauce" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC6nSFpj9HTCZ5t-N3Rm3-HA"/>
-      <outline type="rss" text="The Economist: Science and technology" title="The Economist: Science and technology" htmlUrl="https://economist.com" xmlUrl="https://www.economist.com/science-and-technology/rss.xml"/>
-      <outline type="rss" text="Scientific American Content: Global" title="Scientific American Content: Global" htmlUrl="https://scientificamerican.com" xmlUrl="https://www.scientificamerican.com/platform/syndication/rss/"/>
-      <outline type="rss" text="minutephysics" title="minutephysics" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCUHW94eEFW7hkUMVaZz4eDg"/>
-      <outline type="rss" text="BBC News - Science &amp; Environment" title="BBC News - Science &amp; Environment" htmlUrl="https://bbc.co.uk" xmlUrl="https://newsrss.bbc.co.uk/rss/newsonline_world_edition/science/nature/rss.xml"/>
-      <outline type="rss" text="NASA Breaking News" title="NASA Breaking News" htmlUrl="https://nasa.gov" xmlUrl="https://www.nasa.gov/rss/dyn/breaking_news.rss"/>
-      <outline type="rss" text="Advanced Materials" title="Advanced Materials" htmlUrl="https://onlinelibrary.wiley.com" xmlUrl="https://onlinelibrary.wiley.com/rss/journal/10.1002/(ISSN)1521-4095"/>
-      <outline type="rss" text="Angewandte Chemie International Edition" title="Angewandte Chemie International Edition" htmlUrl="https://onlinelibrary.wiley.com" xmlUrl="https://onlinelibrary.wiley.com/rss/journal/10.1002/(ISSN)1521-3773"/>
-      <outline type="rss" text="New Scientist - Online news" title="New Scientist - Online news" htmlUrl="https://newscientist.com" xmlUrl="https://feeds.newscientist.com/science-news"/>
-      <outline type="rss" text="Quanta Magazine" title="Quanta Magazine" htmlUrl="https://quantamagazine.org" xmlUrl="https://api.quantamagazine.org/feed/"/>
-      <outline type="rss" text="Advanced Functional Materials" title="Advanced Functional Materials" htmlUrl="https://onlinelibrary.wiley.com" xmlUrl="https://onlinelibrary.wiley.com/rss/journal/10.1002/(ISSN)1616-3028"/>
-      <outline type="rss" text="NYT &gt; Science" title="NYT &gt; Science" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/Science.xml"/>
-      <outline type="rss" text="Advanced Energy Materials" title="Advanced Energy Materials" htmlUrl="https://onlinelibrary.wiley.com" xmlUrl="https://onlinelibrary.wiley.com/rss/journal/10.1002/(ISSN)1614-6840"/>
-      <outline type="rss" text="NASA Image of the Day" title="NASA Image of the Day" htmlUrl="https://nasa.gov" xmlUrl="https://www.nasa.gov/rss/dyn/lg_image_of_the_day.rss"/>
-      <outline type="rss" text="SPACE.com" title="SPACE.com" htmlUrl="https://space.com" xmlUrl="https://www.space.com/syn/space.xml"/>
-      <outline type="rss" text="Latest Science News -- ScienceDaily" title="Latest Science News -- ScienceDaily" htmlUrl="https://sciencedaily.com" xmlUrl="https://www.sciencedaily.com/newsfeed.xml"/>
-      <outline type="rss" text="RSC - Chem. Commun. latest articles" title="RSC - Chem. Commun. latest articles" htmlUrl="https://pubs.rsc.org" xmlUrl="http://feeds.rsc.org/rss/cc"/>
     </outline>
 
-    <!-- ================= SECURITY (25) ================= -->
+    <!-- ================= SECURITY (5) ================= -->
     <outline text="Security" title="Security">
       <outline type="rss" text="Krebs on Security" title="Krebs on Security" htmlUrl="https://krebsonsecurity.com" xmlUrl="https://krebsonsecurity.com/feed/"/>
       <outline type="rss" text="Schneier on Security" title="Schneier on Security" htmlUrl="https://schneier.com" xmlUrl="https://www.schneier.com/blog/index.rdf"/>
       <outline type="rss" text="Dark Reading" title="Dark Reading" htmlUrl="https://darkreading.com" xmlUrl="https://www.darkreading.com/rss.xml"/>
       <outline type="rss" text="Naked Security" title="Naked Security" htmlUrl="https://nakedsecurity.sophos.com" xmlUrl="https://news.sophos.com/feed/"/>
       <outline type="rss" text="Malwarebytes Unpacked" title="Malwarebytes Unpacked" htmlUrl="https://blog.malwarebytes.org" xmlUrl="https://blog.malwarebytes.org/feed/"/>
-      <outline type="rss" text="The Register - Security" title="The Register - Security" htmlUrl="https://theregister.co.uk" xmlUrl="https://www.theregister.co.uk/security/headlines.atom"/>
-      <outline type="rss" text="Securelist - Information about Viruses, Hackers and Spam" title="Securelist - Information about Viruses, Hackers and Spam" htmlUrl="https://securelist.com" xmlUrl="https://www.securelist.com/en/rss/allupdates"/>
-      <outline type="rss" text="Microsoft Security" title="Microsoft Security" htmlUrl="https://microsoft.com" xmlUrl="https://www.microsoft.com/security/blog/feed/"/>
-      <outline type="rss" text="Security Affairs" title="Security Affairs" htmlUrl="https://securityaffairs.co" xmlUrl="https://securityaffairs.co/wordpress/feed"/>
-      <outline type="rss" text="The Hacker News — Hacking, Cyber and Internet Security" title="The Hacker News — Hacking, Cyber and Internet Security" htmlUrl="https://thehackernews.com" xmlUrl="https://www.blogger.com/feeds/4802841478634147276/posts/default"/>
-      <outline type="rss" text="SANS Internet Storm Center, InfoCON: green" title="SANS Internet Storm Center, InfoCON: green" htmlUrl="https://isc.sans.edu" xmlUrl="https://iscxml.sans.org/rssfeed.xml"/>
-      <outline type="rss" text="SecurityWeek RSS Feed" title="SecurityWeek RSS Feed" htmlUrl="https://securityweek.com" xmlUrl="https://feeds.feedburner.com/Securityweek"/>
-      <outline type="rss" text="bellingcat" title="bellingcat" htmlUrl="https://bellingcat.com" xmlUrl="https://www.bellingcat.com/feed/"/>
-      <outline type="rss" text="CISA Analysis Reports" title="CISA Analysis Reports" htmlUrl="https://cisa.gov" xmlUrl="https://www.cisa.gov/cybersecurity-advisories/all.xml"/>
-      <outline type="rss" text="Cyberscoop" title="Cyberscoop" htmlUrl="https://cyberscoop.com" xmlUrl="https://www.cyberscoop.com/feed/"/>
-      <outline type="rss" text="Cisco Blog » Security" title="Cisco Blog » Security" htmlUrl="https://blogs.cisco.com" xmlUrl="https://blogs.cisco.com/security/feed/"/>
-      <outline type="rss" text="Infosecurity - Latest News" title="Infosecurity - Latest News" htmlUrl="https://infosecurity-magazine.com" xmlUrl="https://www.infosecurity-magazine.com/rss/news/"/>
-      <outline type="rss" text="US-CERT Current Activity" title="US-CERT Current Activity" htmlUrl="https://us-cert.gov" xmlUrl="https://www.us-cert.gov/current/index.rdf"/>
-      <outline type="rss" text="AWS Security Blog" title="AWS Security Blog" htmlUrl="https://blogs.aws.amazon.com" xmlUrl="https://blogs.aws.amazon.com/security/blog/feed/recentPosts.rss"/>
-      <outline type="rss" text="Project Zero" title="Project Zero" htmlUrl="https://googleprojectzero.blogspot.com" xmlUrl="https://googleprojectzero.blogspot.com/feeds/posts/default"/>
-      <outline type="rss" text="Unit42" title="Unit42" htmlUrl="https://unit42.paloaltonetworks.com" xmlUrl="https://unit42.paloaltonetworks.com/feed/"/>
-      <outline type="rss" text="CERT Recently Published Vulnerability Notes" title="CERT Recently Published Vulnerability Notes" htmlUrl="https://kb.cert.org" xmlUrl="https://www.kb.cert.org/vulfeed"/>
-      <outline type="rss" text="RSS - Actualité CNIL.fr" title="RSS - Actualité CNIL.fr" htmlUrl="https://cnil.fr" xmlUrl="https://www.cnil.fr/fr/rss.xml"/>
-      <outline type="rss" text="Troy Hunt&#x27;s Blog" title="Troy Hunt&#x27;s Blog" htmlUrl="https://troyhunt.com" xmlUrl="https://www.troyhunt.com/feeds/posts/default?alt=rss"/>
-      <outline type="rss" text="Exploit-DB Updates" title="Exploit-DB Updates" htmlUrl="https://exploit-db.com" xmlUrl="https://www.exploit-db.com/rss.xml"/>
     </outline>
 
-    <!-- ================= SPORTS (25) ================= -->
+    <!-- ================= SPORTS (5) ================= -->
     <outline text="Sports" title="Sports">
       <outline type="rss" text="BBC Sport - Sport" title="BBC Sport - Sport" htmlUrl="https://bbc.co.uk" xmlUrl="https://feeds.bbci.co.uk/sport/rss.xml"/>
       <outline type="rss" text="Deadspin" title="Deadspin" htmlUrl="https://deadspin.com" xmlUrl="https://deadspin.com/rss"/>
       <outline type="rss" text="ESPN" title="ESPN" htmlUrl="https://espn.go.com" xmlUrl="https://sports.espn.go.com/espn/rss/news"/>
       <outline type="rss" text="F1 news - AUTOSPORT.com" title="F1 news - AUTOSPORT.com" htmlUrl="https://autosport.com" xmlUrl="https://www.autosport.com/rss/f1news.xml"/>
       <outline type="rss" text="SkySports | News" title="SkySports | News" htmlUrl="https://www1.skysports.com" xmlUrl="https://www.skysports.com/rss/0,20514,11095,00.xml"/>
-      <outline type="rss" text="ESPN.com - NBA" title="ESPN.com - NBA" htmlUrl="https://espn.go.com" xmlUrl="http://sports.espn.go.com/espn/rss/nba/news"/>
-      <outline type="rss" text="Football | The Guardian" title="Football | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="http://feeds.guardian.co.uk/theguardian/football/rss"/>
-      <outline type="rss" text="Yahoo Sports - Top News" title="Yahoo Sports - Top News" htmlUrl="https://sports.yahoo.com" xmlUrl="https://sports.yahoo.com/top/rss.xml"/>
-      <outline type="rss" text="BBC Sport - Football" title="BBC Sport - Football" htmlUrl="https://bbc.co.uk" xmlUrl="https://feeds.bbci.co.uk/sport/football/rss.xml"/>
-      <outline type="rss" text="Sport | The Guardian" title="Sport | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="http://feeds.guardian.co.uk/theguardian/sport/rss"/>
-      <outline type="rss" text="SBNation.com -  All Posts" title="SBNation.com -  All Posts" htmlUrl="https://sbnation.com" xmlUrl="https://www.sbnation.com/rss/index.xml"/>
-      <outline type="rss" text="Soccer – The Athletic" title="Soccer – The Athletic" htmlUrl="https://theathletic.com" xmlUrl="https://www.nytimes.com/athletic/rss/football/"/>
-      <outline type="rss" text="DC Rainmaker" title="DC Rainmaker" htmlUrl="https://dcrainmaker.com" xmlUrl="https://www.dcrainmaker.com/feed"/>
-      <outline type="rss" text="ESPN.com - NFL" title="ESPN.com - NFL" htmlUrl="https://espn.go.com" xmlUrl="http://sports.espn.go.com/espn/rss/nfl/news"/>
-      <outline type="rss" text="Portada // marca.com" title="Portada // marca.com" htmlUrl="https://marca.com" xmlUrl="https://estaticos.marca.com/rss/portada.xml"/>
-      <outline type="rss" text="BBC Sport - Formula 1" title="BBC Sport - Formula 1" htmlUrl="https://bbc.co.uk" xmlUrl="https://newsrss.bbc.co.uk/rss/sportonline_world_edition/motorsport/formula_one/rss.xml"/>
-      <outline type="rss" text="Football | Mail Online" title="Football | Mail Online" htmlUrl="https://dailymail.co.uk" xmlUrl="https://www.dailymail.co.uk/sport/football/index.rss"/>
-      <outline type="rss" text="Formula 1 News" title="Formula 1 News" htmlUrl="https://formula1.com" xmlUrl="https://www.formula1.com/content/fom-website/en/latest/all.xml"/>
-      <outline type="rss" text="NBA – The Athletic" title="NBA – The Athletic" htmlUrl="https://theathletic.com" xmlUrl="https://www.nytimes.com/athletic/rss/nba/"/>
-      <outline type="rss" text="CBSSports.com Headlines" title="CBSSports.com Headlines" htmlUrl="https://cbssports.com" xmlUrl="https://www.cbssports.com/partners/feeds/rss/home_news"/>
-      <outline type="rss" text="Yahoo Sports - NBA News" title="Yahoo Sports - NBA News" htmlUrl="https://sports.yahoo.com" xmlUrl="https://sports.yahoo.com/nba/rss.xml"/>
-      <outline type="rss" text="mirror - Football" title="mirror - Football" htmlUrl="https://mirror.co.uk" xmlUrl="https://www.mirror.co.uk/sport/football/rss.xml"/>
-      <outline type="rss" text="Football365" title="Football365" htmlUrl="https://football365.com" xmlUrl="https://www.football365.com/rss"/>
-      <outline type="rss" text="MLB Trade Rumors" title="MLB Trade Rumors" htmlUrl="https://mlbtraderumors.com" xmlUrl="https://www.mlbtraderumors.com/feed"/>
-      <outline type="rss" text="ESPN.com - College Football" title="ESPN.com - College Football" htmlUrl="https://espn.go.com" xmlUrl="http://sports.espn.go.com/espn/rss/ncf/news"/>
     </outline>
 
-    <!-- ================= TECHNOLOGY (25) ================= -->
+    <!-- ================= TECHNOLOGY (5) ================= -->
     <outline text="Technology" title="Technology">
       <outline type="rss" text="Engadget" title="Engadget" htmlUrl="https://engadget.com" xmlUrl="https://www.engadget.com/rss.xml"/>
       <outline type="rss" text="Ars Technica" title="Ars Technica" htmlUrl="https://arstechnica.com" xmlUrl="https://feeds.arstechnica.com/arstechnica/index"/>
       <outline type="rss" text="The Verge -  All Posts" title="The Verge -  All Posts" htmlUrl="https://theverge.com" xmlUrl="https://www.theverge.com/rss/index.xml"/>
       <outline type="rss" text="WIRED" title="WIRED" htmlUrl="https://wired.com" xmlUrl="https://www.wired.com/feed/rss"/>
       <outline type="rss" text="Lifehacker" title="Lifehacker" htmlUrl="https://lifehacker.com" xmlUrl="https://lifehacker.com/feed"/>
-      <outline type="rss" text="TechCrunch" title="TechCrunch" htmlUrl="https://techcrunch.com" xmlUrl="https://techcrunch.com/feed/"/>
-      <outline type="rss" text="Android Developers Blog" title="Android Developers Blog" htmlUrl="https://android-developers.blogspot.com" xmlUrl="https://feeds.feedburner.com/blogspot/hsDu"/>
-      <outline type="rss" text="MySQL Performance Blog" title="MySQL Performance Blog" htmlUrl="https://percona.com" xmlUrl="https://www.percona.com/blog/feed/"/>
-      <outline type="rss" text="MakeUseOf" title="MakeUseOf" htmlUrl="https://makeuseof.com" xmlUrl="https://www.makeuseof.com/feed/"/>
-      <outline type="rss" text="The Digital Reader" title="The Digital Reader" htmlUrl="https://the-digital-reader.com" xmlUrl="https://natehoffelder.com/feed/"/>
-      <outline type="rss" text="TED" title="TED" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCAuUUnT6oDeKwE6v1NGQxug"/>
-      <outline type="rss" text="Gizmodo" title="Gizmodo" htmlUrl="https://gizmodo.com" xmlUrl="https://gizmodo.com/rss"/>
-      <outline type="rss" text="少数派" title="少数派" htmlUrl="https://sspai.com" xmlUrl="https://sspai.com/feed"/>
-      <outline type="rss" text="小众软件" title="小众软件" htmlUrl="https://appinn.com" xmlUrl="https://feed.appinn.com/"/>
-      <outline type="rss" text="The Hacker News" title="The Hacker News" htmlUrl="https://thehackernews.com" xmlUrl="https://thehackernews.com/feeds/posts/default"/>
-      <outline type="rss" text="Slashdot" title="Slashdot" htmlUrl="https://slashdot.org" xmlUrl="https://rss.slashdot.org/Slashdot/slashdot"/>
-      <outline type="rss" text="CNET News.com" title="CNET News.com" htmlUrl="https://news.cnet.com" xmlUrl="https://www.cnet.com/rss/news/"/>
-      <outline type="rss" text="The Verge" title="The Verge" htmlUrl="https://youtube.com" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCddiUEpeqJcYeBxX1IVBKvQ"/>
-      <outline type="rss" text="Mashable" title="Mashable" htmlUrl="https://mashable.com" xmlUrl="https://mashable.com/feeds/rss/entertainment"/>
-      <outline type="rss" text="GIGAZINE" title="GIGAZINE" htmlUrl="https://gigazine.net" xmlUrl="https://gigazine.net/news/rss_2.0/"/>
-      <outline type="rss" text="Digital Trends" title="Digital Trends" htmlUrl="https://digitaltrends.com" xmlUrl="https://www.digitaltrends.com/rss/"/>
-      <outline type="rss" text="爱范儿 · Beats of Bits" title="爱范儿 · Beats of Bits" htmlUrl="https://ifanr.com" xmlUrl="https://www.ifanr.com/feed"/>
-      <outline type="rss" text="9to5Mac" title="9to5Mac" htmlUrl="https://9to5mac.com" xmlUrl="https://9to5mac.com/feed/"/>
-      <outline type="rss" text="Top News - MIT Technology Review" title="Top News - MIT Technology Review" htmlUrl="https://technologyreview.com" xmlUrl="https://www.technologyreview.com/topnews.rss"/>
-      <outline type="rss" text="The Register" title="The Register" htmlUrl="https://theregister.co.uk" xmlUrl="https://www.theregister.co.uk/headlines.atom"/>
     </outline>
 
-    <!-- ================= TRAVEL (25) ================= -->
+    <!-- ================= TRAVEL (5) ================= -->
     <outline text="Travel" title="Travel">
       <outline type="rss" text="Atlas Obscura" title="Atlas Obscura" htmlUrl="https://atlasobscura.com" xmlUrl="https://atlasobscura.com/rss.xml"/>
       <outline type="rss" text="Travel | The Guardian" title="Travel | The Guardian" htmlUrl="https://theguardian.com" xmlUrl="https://feeds.guardian.co.uk/theguardian/travel/rss"/>
       <outline type="rss" text="NYT &gt; Travel" title="NYT &gt; Travel" htmlUrl="https://nytimes.com" xmlUrl="https://www.nytimes.com/services/xml/rss/nyt/Travel.xml"/>
       <outline type="rss" text="BBC Travel" title="BBC Travel" htmlUrl="https://bbc.com" xmlUrl="https://www.bbc.com/travel/feed.rss"/>
       <outline type="rss" text="View from the Wing" title="View from the Wing" htmlUrl="https://viewfromthewing.boardingarea.com" xmlUrl="http://boardingarea.com/blogs/viewfromthewing/feed/"/>
-      <outline type="rss" text="Adventure.com" title="Adventure.com" htmlUrl="https://adventure.com" xmlUrl="https://adventure.com/feed/"/>
-      <outline type="rss" text="One Mile at a Time" title="One Mile at a Time" htmlUrl="https://onemileatatime.com" xmlUrl="https://onemileatatime.com/feed/"/>
-      <outline type="rss" text="Skift" title="Skift" htmlUrl="https://skift.com" xmlUrl="https://skift.com/feed/"/>
-      <outline type="rss" text="ScienceDirect Publication: Tourism Management" title="ScienceDirect Publication: Tourism Management" htmlUrl="https://sciencedirect.com" xmlUrl="https://rss.sciencedirect.com/publication/science/02615177"/>
-      <outline type="rss" text="TABI LABO" title="TABI LABO" htmlUrl="https://tabi-labo.com" xmlUrl="https://tabi-labo.com/feed/"/>
-      <outline type="rss" text="トラベル Watch" title="トラベル Watch" htmlUrl="https://travel.watch.impress.co.jp" xmlUrl="https://travel.watch.impress.co.jp/docs/travel.rdf"/>
-      <outline type="rss" text="Breaking Travel News" title="Breaking Travel News" htmlUrl="https://breakingtravelnews.com" xmlUrl="https://feeds.feedburner.com/breakingtravelnews"/>
-      <outline type="rss" text="Hospitality Net - News" title="Hospitality Net - News" htmlUrl="https://hospitalitynet.org" xmlUrl="https://www.hospitalitynet.org/rss/news.xml"/>
-      <outline type="rss" text="The Frequent Miler" title="The Frequent Miler" htmlUrl="https://frequentmiler.boardingarea.com" xmlUrl="http://boardingarea.com/blogs/frequentmiler/feed/"/>
-      <outline type="rss" text="Hospitality Trends" title="Hospitality Trends" htmlUrl="https://htrends.com" xmlUrl="https://www.htrends.com/xml_trends.php"/>
-      <outline type="rss" text="Fluent in 3 months - Language Hacking and Travel Tips" title="Fluent in 3 months - Language Hacking and Travel Tips" htmlUrl="https://fluentin3months.com" xmlUrl="https://feeds2.feedburner.com/fluentin3months"/>
-      <outline type="rss" text="RETRIP[リトリップ] - 旅行キュレーションメディア" title="RETRIP[リトリップ] - 旅行キュレーションメディア" htmlUrl="https://retrip.jp" xmlUrl="https://retrip.jp/feeds/"/>
-      <outline type="rss" text="Doctor Of Credit" title="Doctor Of Credit" htmlUrl="https://doctorofcredit.com" xmlUrl="https://feeds.feedburner.com/DoctorofCredit"/>
-      <outline type="rss" text="Hotel News Resource" title="Hotel News Resource" htmlUrl="https://hotelnewsresource.com" xmlUrl="https://www.hotelnewsresource.com/xml.php"/>
-      <outline type="rss" text="TourMaG.com, 1er portail des professionnels du tourisme francophone" title="TourMaG.com, 1er portail des professionnels du tourisme francophone" htmlUrl="https://tourmag.com" xmlUrl="https://www.tourmag.com/xml/syndication.rss"/>
-      <outline type="rss" text="背包客棧自助旅行論壇 - 背包嚴選好文" title="背包客棧自助旅行論壇 - 背包嚴選好文" htmlUrl="https://backpackers.com.tw" xmlUrl="https://www.backpackers.com.tw/forum/external.php?type=RSS2"/>
-      <outline type="rss" text="Via&#x27;s旅行札記-旅遊美食部落格" title="Via&#x27;s旅行札記-旅遊美食部落格" htmlUrl="https://viablog.okmall.tw" xmlUrl="https://viablog.okmall.tw/blog/rss.php"/>
-      <outline type="rss" text="すけすけのマイル乞食" title="すけすけのマイル乞食" htmlUrl="https://sukesuke-mile-kojiki.net" xmlUrl="https://www.sukesuke-mile-kojiki.net/feed"/>
-      <outline type="rss" text="Business Traveller RSS" title="Business Traveller RSS" htmlUrl="https://businesstraveller.com" xmlUrl="http://www.businesstraveller.com/rss"/>
-      <outline type="rss" text="Simple Flying" title="Simple Flying" htmlUrl="https://simpleflying.com" xmlUrl="https://simpleflying.com/feed/"/>
     </outline>
 
   </body>
