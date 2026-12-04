@@ -60,7 +60,7 @@ test("desktop sidebar automatically collapses before its controls become cramped
 
   await expect(page.locator("body")).toHaveClass(/sidebar-collapsed/);
   await expect(page.locator("#sideToggle")).toHaveAttribute("aria-label", "Expand sidebar");
-  await expect(page.locator("#sidebar")).toHaveCSS("width", "52px");
+  await expect(page.locator("#sidebar")).toHaveCSS("width", "64px");
 
   await page.locator("#sideToggle").click();
   await expect(page.locator("body")).not.toHaveClass(/sidebar-collapsed/);
