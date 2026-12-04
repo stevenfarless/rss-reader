@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.81";
+const APP_VERSION = "1.10.82";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -917,7 +917,7 @@ function applySettings() {
   applyPaneWidths();
   renderShortcutBar();
 }
-/* Sidebar collapse: the panel hides, leaving only the 56px icon rail.
+/* Sidebar collapse: the panel hides, leaving only the 64px icon rail.
    toggle (top left), so the list and reader get the full width. The
    choice persists with the other settings. */
 const SIDEBAR_AUTO_COLLAPSE_WIDTH = 230;

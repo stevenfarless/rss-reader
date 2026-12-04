@@ -2792,13 +2792,24 @@ test("Rail buttons have labels, subtle badges, and Settings sits above the accou
   // Badges are quiet: muted panel background and muted text, not the accent.
   await expect(page.locator("#unreadCount")).toHaveCSS("background-color", "rgb(35, 39, 32)");
   await expect(page.locator("#unreadCount")).toHaveCSS("color", "rgb(162, 165, 151)");
+  // The rail is 64px wide and the collapse toggle is a full-size rail button
+  // with a real chevron icon, not the old cramped 34px text glyph.
+  await expect(page.locator(".side-rail")).toHaveCSS("width", "64px");
+  await expect(page.locator("#sideToggle")).toHaveCSS("width", "56px");
+  await expect(page.locator("#sideToggle svg")).toBeVisible();
+  await expect(page.locator("#sideToggle svg")).toHaveCSS("transform", "none");
   // Sections: Theme and Settings sit at the base, Settings directly above the account button.
   const order = await page.locator(".side-rail > *").evaluateAll((els) => els.map((el) => el.id || el.className.split(" ")[0]));
   expect(order.slice(order.indexOf("rail-spacer"))).toEqual(["rail-spacer", "railTheme", "settings", "railSignIn"]);
-  // The collapse toggle's label flips with the sidebar state.
+  // The collapse toggle's label flips with the sidebar state, and so does its chevron.
   await page.locator("#sideToggle").click();
   await expect(page.locator("body")).toHaveClass(/sidebar-collapsed/);
   await expect(page.locator("#sideToggle .rail-label")).toHaveText("Expand");
+  await expect(page.locator("#sideToggle svg")).toHaveCSS("transform", "matrix(-1, 0, 0, -1, 0, 0)");
+  // Collapsed, the sidebar is exactly the 64px rail: no overflow from a stale
+  // narrower grid column.
+  const collapsedWidth = await page.locator("#sidebar").evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  expect(collapsedWidth).toBe(64);
   await page.locator("#sideToggle").click();
   await expect(page.locator("#sideToggle .rail-label")).toHaveText("Collapse");
 });
