@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.80";
+const APP_VERSION = "1.10.81";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -82,9 +82,9 @@ const icon = (name, cls) => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden=
 const TOOLBAR_KEYS = ["back", "save", "tags", "read", "fulltext", "listen", "note", "share", "snooze", "open", "close", "focus"];
 const TOOLBAR_DEFAULT = [...TOOLBAR_KEYS];
 const TOOLBAR_LABELS = { back: "Back", save: "Save", tags: "Add tags", read: "Mark read", fulltext: "Full article", listen: "Listen", note: "Add note", share: "Share", snooze: "Snooze", open: "Open original", close: "Close", focus: "Focus mode" };
-const RAIL_ACTION_KEYS = ["snoozed", "highlights", "refresh", "commands", "activity", "theme"];
+const RAIL_ACTION_KEYS = ["refresh", "commands", "activity"];
 const RAIL_ACTION_DEFAULT = [...RAIL_ACTION_KEYS];
-const RAIL_ACTION_LABELS = { snoozed: "Snoozed", highlights: "Highlights", refresh: "Refresh feeds", commands: "Commands", activity: "Activity", theme: "Toggle theme" };
+const RAIL_ACTION_LABELS = { refresh: "Refresh feeds", commands: "Commands", activity: "Activity" };
 function normalizeRailOrder(order) {
   const valid = Array.isArray(order) ? order.filter((key, index) => RAIL_ACTION_KEYS.includes(key) && order.indexOf(key) === index) : [];
   return [...valid, ...RAIL_ACTION_DEFAULT.filter(key => !valid.includes(key))];
@@ -941,6 +941,8 @@ function applySidebarCollapsed() {
   btn.setAttribute("aria-expanded", String(!collapsed));
   btn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
   btn.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  const toggleLabel = btn.querySelector(".rail-label");
+  if (toggleLabel) toggleLabel.textContent = collapsed ? "Expand" : "Collapse";
   // The chevron icon flips via CSS (body.sidebar-collapsed rotates it).
   positionSplitters();
 }
