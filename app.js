@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.77";
+const APP_VERSION = "1.10.78";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -4808,38 +4808,56 @@ function coachShortcut(e) {
     target.value ||
     "Action";
 
-  const knownActions = {
-    save: ["save", "Save article"],
-    read: ["toggleRead", "Toggle read state"],
-    tags: ["tag", "Add article tag"],
-    fulltext: ["fullArticle", "Toggle full article"],
-    open: ["openOriginal", "Open original article"],
-    close: ["closeReader", "Close article"],
-    share: ["share", "Share article"],
-    all: ["allView", "All articles"],
-    unread: ["unreadView", "Unread"],
-    saved: ["goSaved", "Saved articles"],
-    snoozed: ["goSnoozed", "Snoozed articles"],
-    highlights: ["goHighlights", "Highlights"],
-    refresh: ["refresh", "Refresh feeds"],
-    add: ["addFeed", "Add feed"],
-    settings: ["goPrefs", "Settings"],
-    railSettings: ["goPrefs", "Settings"],
-    search: ["search", "Search"],
-    sideToggle: ["sidebarToggle", "Toggle sidebar"],
-    home: ["allView", "All articles"],
-    back: ["closeReader", "Back to list"],
-    mobileAdd: ["addFeed", "Add feed"],
-    firstAdd: ["addFeed", "Add feed"],
-    organize: ["goOrganize", "Folders and tags"]
-  };
-  const known = knownActions[action] || knownActions[target.id];
+  const known = COACH_KNOWN_ACTIONS[action] || COACH_KNOWN_ACTIONS[target.id];
   if (known) [action, label] = known;
 
   if (target.dataset.id && !state.items.some(item => item.id === target.dataset.id)) return;
 
   const shortcutKey = findShortcutForAction(shortcutPreset(), action);
   if (!shortcutKey) return;
+  const shortcut = shortcutKey.split(" ").map(displayDesc).join(" then ");
+  showShortcutCoach(label, shortcut);
+}
+/* The click tutor's action map (#146): click-side identifiers (button
+   ids, data-reader / data-action values, view names) to [canonical
+   action, label]. Kept at module scope so the keyboard tutor can reuse
+   the same labels and show the same toast as clicking the button. */
+const COACH_KNOWN_ACTIONS = {
+  save: ["save", "Save article"],
+  read: ["toggleRead", "Toggle read state"],
+  tags: ["tag", "Add article tag"],
+  fulltext: ["fullArticle", "Toggle full article"],
+  open: ["openOriginal", "Open original article"],
+  close: ["closeReader", "Close article"],
+  share: ["share", "Share article"],
+  all: ["allView", "All articles"],
+  unread: ["unreadView", "Unread"],
+  saved: ["goSaved", "Saved articles"],
+  snoozed: ["goSnoozed", "Snoozed articles"],
+  highlights: ["goHighlights", "Highlights"],
+  refresh: ["refresh", "Refresh feeds"],
+  add: ["addFeed", "Add feed"],
+  settings: ["goPrefs", "Settings"],
+  railSettings: ["goPrefs", "Settings"],
+  search: ["search", "Search"],
+  sideToggle: ["sidebarToggle", "Toggle sidebar"],
+  home: ["allView", "All articles"],
+  back: ["closeReader", "Back to list"],
+  mobileAdd: ["addFeed", "Add feed"],
+  firstAdd: ["addFeed", "Add feed"],
+  organize: ["goOrganize", "Folders and tags"]
+};
+/* The click tutor's labels by canonical action. */
+const COACH_LABELS = {};
+for (const pair of Object.values(COACH_KNOWN_ACTIONS)) COACH_LABELS[pair[0]] = pair[1];
+/* Keyboard twin of coachShortcut: pressing a shortcut shows the same
+   tutor toast as clicking the matching button. Only call after the
+   shortcut actually ran. */
+function coachShortcutKey(action) {
+  if (!isShortcutCoachingAvailable() || !state.settings.shortcutCoaching) return;
+  const label = COACH_LABELS[action] || ACTION_LABELS[action];
+  const shortcutKey = findShortcutForAction(shortcutPreset(), action);
+  if (!label || !shortcutKey) return;
   const shortcut = shortcutKey.split(" ").map(displayDesc).join(" then ");
   showShortcutCoach(label, shortcut);
 }
@@ -5299,6 +5317,13 @@ function runShortcutAction(name, e) {
     case "goHome": goView("all"); return true;
     default: return false;
   }
+}
+/* Run a shortcut and coach it, the way a click coaches. Only coaches
+   when the action actually ran. */
+function runShortcutActionCoached(name, e) {
+  if (!runShortcutAction(name, e)) return false;
+  coachShortcutKey(name);
+  return true;
 }
 
 /* ---------- keyboard shortcuts ---------- */
@@ -6585,7 +6610,7 @@ function bind() {
       const sequenceAction = (PRESETS[shortcutPreset()] || PRESETS.inoreader).keys["g " + keyDesc(e)];
       if (sequenceAction) {
         e.preventDefault();
-        runShortcutAction(sequenceAction, e);
+        runShortcutActionCoached(sequenceAction, e);
         return true;
       }
     }
@@ -6596,6 +6621,7 @@ function bind() {
     }
     if (key === "D" && pane === "sidebar" && !e.ctrlKey && !e.altKey) {
       toggleSidebar();
+      coachShortcutKey("sidebarToggle");
       setVimPaneFocus("sidebar");
       e.preventDefault(); return true;
     }
@@ -6703,7 +6729,7 @@ function bind() {
       clearTimeout(pendingSeqTimer);
       pendingSeq = null;
       const seqAction = preset.keys[first + " " + desc];
-      if (seqAction) { e.preventDefault(); runShortcutAction(seqAction, e); return; }
+      if (seqAction) { e.preventDefault(); runShortcutActionCoached(seqAction, e); return; }
     }
     // Space scrolls the open reader; with no article open it runs
     // the preset's Space binding (Inoreader: open next article).
@@ -6715,7 +6741,7 @@ function bind() {
         return;
       }
       const spaceAction = preset.keys[desc];
-      if (spaceAction) { e.preventDefault(); runShortcutAction(spaceAction, e); }
+      if (spaceAction) { e.preventDefault(); runShortcutActionCoached(spaceAction, e); }
       return;
     }
     // A key that starts a two-key sequence (g, z, d) waits for the
@@ -6735,7 +6761,7 @@ function bind() {
     // is held down; navigation does.
     if (e.repeat && ["toggleRead", "toggleReadNext", "toggleReadPrev", "save", "fullArticle", "markVisibleRead", "markAbove", "markBelow", "markReadAdvance", "markUnreadSkip", "refresh", "addFeed", "share", "tag", "copyUrl", "unsubscribe", "editFeed", "fullscreen", "textBigger", "textSmaller", "textReset", "sidebarToggle", "folderToggle", "closeReader", "help", "search"].includes(action)) return;
     e.preventDefault();
-    runShortcutAction(action, e);
+    runShortcutActionCoached(action, e);
   };
   bindApplicationChrome();
   // Sidebar drag and drop (#182).
