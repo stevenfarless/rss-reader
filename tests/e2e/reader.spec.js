@@ -2676,6 +2676,112 @@ test("Sidebar rows are compact, Inoreader-like density", async ({ page, browser 
   await context.close();
 });
 
+test("Mobile bottom bar shows six actions plus More, at comfortable sizes", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const mobile = await context.newPage();
+  await mobile.goto("/");
+  await mobile.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "bar-article", feedId: "bar-a", feedTitle: "Bar Feed",
+        title: "Bar article", url: "https://example.test/bar-article",
+        guid: "bar-article", canonical: "https://example.test/bar-article",
+        summary: "", content: "<p>Bar article.</p>", author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    const stamp = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "bar-a", url: "https://example.test/a.xml", title: "Bar Feed", site: "https://example.test/", group: "", lastAttempt: stamp, lastSuccess: stamp },
+    ]));
+  });
+  await mobile.reload();
+  await mobile.locator('[data-item="bar-article"]').click();
+  await expect(mobile.locator("#reader .reader-actions")).toBeVisible();
+  const bar = mobile.locator("#reader .reader-actions");
+  // Six actions in the user's toolbar order, then the More button.
+  await expect.poll(async () => await bar.evaluate(el =>
+    [...el.children].filter(c => c.getBoundingClientRect().width > 0).length)).toBe(7);
+  const keys = await bar.evaluate(el =>
+    [...el.querySelectorAll(":scope > .reader-btn")].filter(b => b.getBoundingClientRect().width > 0).map(b => b.dataset.reader));
+  expect(keys).toEqual(["back", "save", "tags", "read", "fulltext", "listen"]);
+  // Every visible slot is a comfortable touch target, and the bar fits.
+  const widths = await bar.evaluate(el =>
+    [...el.children].filter(c => c.getBoundingClientRect().width > 0).map(c => c.getBoundingClientRect().width));
+  for (const w of widths) expect(w).toBeGreaterThanOrEqual(44);
+  expect(await bar.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  // The rest live in the More menu, in order, and work from there.
+  await mobile.locator("[data-reader-more]").click();
+  const menu = mobile.locator(".reader-overflow .menu");
+  await expect(menu).toBeVisible();
+  const menuKeys = await menu.evaluate(el => [...el.querySelectorAll("button")].map(b => b.dataset.reader));
+  expect(menuKeys).toEqual(["note", "share", "snooze", "open", "focus", "queue"]);
+  await menu.locator('[data-reader="queue"]').click();
+  await expect(mobile.locator("#toast")).toContainText("Added to reading queue.");
+  await context.close();
+});
+
+test("Mobile bottom bar hides a reordered Back button instead of duplicating it", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const mobile = await context.newPage();
+  await mobile.goto("/");
+  await mobile.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "bar-article", feedId: "bar-a", feedTitle: "Bar Feed",
+        title: "Bar article", url: "https://example.test/bar-article",
+        guid: "bar-article", canonical: "https://example.test/bar-article",
+        summary: "", content: "<p>Bar article.</p>", author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    const stamp = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "bar-a", url: "https://example.test/a.xml", title: "Bar Feed", site: "https://example.test/", group: "", lastAttempt: stamp, lastSuccess: stamp },
+    ]));
+    // Back last: it must overflow into the menu and hide in the bar, not
+    // stay visible as well (its display rule used to beat [hidden]).
+    localStorage.setItem("rss-reader.settings.v1", JSON.stringify({
+      toolbarOrder: ["save", "tags", "read", "fulltext", "listen", "note", "share", "snooze", "open", "focus", "close", "back"],
+    }));
+  });
+  await mobile.reload();
+  await mobile.locator('[data-item="bar-article"]').click();
+  await expect(mobile.locator("#reader .reader-actions")).toBeVisible();
+  const bar = mobile.locator("#reader .reader-actions");
+  await expect.poll(async () => await bar.evaluate(el =>
+    [...el.children].filter(c => c.getBoundingClientRect().width > 0).length)).toBe(7);
+  const back = mobile.locator('#reader .reader-actions > [data-reader="back"]');
+  await expect(back).toBeHidden();
+  await mobile.locator("[data-reader-more]").click();
+  const menu = mobile.locator(".reader-overflow .menu");
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('[data-reader="back"]')).toBeVisible();
+  await context.close();
+});
+
 test("All Feeds row sits at the top of the sidebar and opens the all view", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(async () => {
