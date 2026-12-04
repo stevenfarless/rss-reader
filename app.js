@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.79";
+const APP_VERSION = "1.10.80";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -2181,7 +2181,11 @@ function renderNav() {
   for (const x of state.items) {
     if (!x.read && !isSnoozed(x)) unreadByFeed.set(x.feedId, (unreadByFeed.get(x.feedId) || 0) + 1);
   }
-  $("#feeds").innerHTML = navFeeds.length ? groupNames.map(g => {
+  // "All Feeds" sits at the top of the feed list (Inoreader's Newsfeed):
+  // every article from every feed, one tap away, and the landing view.
+  const allUnread = [...unreadByFeed.values()].reduce((a, b) => a + b, 0);
+  const allFeedsRow = `<button type="button" class="feed-row all-feeds-row${state.view === "all" ? " active" : ""}" data-view="all" aria-label="All Feeds${allUnread ? `, ${allUnread} unread` : ""}"><svg aria-hidden="true"><use href="#i-rss"/></svg><span class="feed-name">All Feeds</span>${allUnread ? `<span class="feed-count">${fmtCount(allUnread)}</span>` : ""}</button>`;
+  $("#feeds").innerHTML = allFeedsRow + (navFeeds.length ? groupNames.map(g => {
     // Ungrouped feeds render last, after the folders; label them so they
     // are not misread as belonging to the folder above them.
     // A folder name is a button (#118): it opens the folder's feeds as
@@ -2211,7 +2215,7 @@ function renderNav() {
       return `<div class="feed-row-wrap${g ? " nested-feed" : ""}"><button class="feed-row${state.feed === f.id ? " active" : ""}${f.muted ? " muted" : ""}${health}" draggable="true" title="${esc(displayTitle + (f.lastSuccess ? " · Last successful refresh: " + new Date(f.lastSuccess).toLocaleString() : ""))}" data-feed="${esc(f.id)}" ${state.feed === f.id ? 'aria-current="true"' : ""}>${mark}<span class="feed-name">${esc(displayTitle)}</span></button>${f.error ? `<button type="button" class="feed-err" data-feed-err="${esc(f.id)}" title="This feed failed to load — click for details" aria-label="Feed error: ${esc(displayTitle)}">!</button>` : ""}${countBtn}${muteBtn}${optsBtn}<button type="button" class="feed-unsub${armed ? " armed" : ""}" data-unsub="${esc(f.id)}" title="${armed ? "Click again to unsubscribe" : `Unsubscribe from ${esc(displayTitle)}`}" aria-label="${armed ? `Click again to unsubscribe from ${esc(displayTitle)}` : `Unsubscribe from ${esc(displayTitle)}`}">${armed ? "Sure?" : "×"}</button></div>`;
     }).join("");
     return label + (g ? `<div class="folder-feeds" data-drop-folder="${esc(g)}"${collapsed ? " hidden" : ""}>${rows}</div>` : rows);
-  }).join("") : '<p class="muted">Your feeds will appear here.</p>';
+  }).join("") : '<p class="muted">Your feeds will appear here.</p>');
   const tagCounts = {};
   for (const x of state.items) for (const t of x.tags || []) tagCounts[t] = (tagCounts[t] || 0) + 1;
   $("#tags").innerHTML = state.tags.length ? state.tags.map(t =>
@@ -3755,11 +3759,14 @@ function restoreAppSession() {
   if (session.view === "folder" && !state.feeds.some(f => f.group === session.folder)) return false;
   if (session.view === "savedSearch" && !state.savedSearches.some(s => s.id === session.savedSearch)) return false;
   if (session.view === "tag" && !state.tags.includes(session.tag)) return false;
-  state.view = session.view;
-  state.feed = session.view === "feed" ? session.feed : null;
-  state.folder = session.view === "folder" ? session.folder : null;
-  state.tag = session.view === "tag" ? session.tag : null;
-  state.savedSearch = session.view === "savedSearch" ? session.savedSearch : null;
+  // The app always opens on All Feeds: a saved single-feed, folder,
+  // tag, or saved-search view would land the reader inside one
+  // container on launch instead of on everything.
+  state.view = "all";
+  state.feed = null;
+  state.folder = null;
+  state.tag = null;
+  state.savedSearch = null;
   state.query = typeof session.query === "string" ? session.query.slice(0,500) : "";
   state.filter = ["all","today","week"].includes(session.filter) ? session.filter : "all";
   state.sort = session.sort === "oldest" ? "oldest" : "newest";

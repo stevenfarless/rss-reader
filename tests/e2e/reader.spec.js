@@ -2676,6 +2676,87 @@ test("Sidebar rows are compact, Inoreader-like density", async ({ page, browser 
   await context.close();
 });
 
+test("All Feeds row sits at the top of the sidebar and opens the all view", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("rss-reader-cache");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("items", "readwrite");
+      tx.objectStore("items").put({
+        id: "allfeeds-article", feedId: "allfeeds-a", feedTitle: "Alpha Feed",
+        title: "Alpha article", url: "https://example.test/alpha-article",
+        guid: "allfeeds-article", canonical: "https://example.test/alpha-article",
+        summary: "", content: "<p>Alpha article.</p>", author: "",
+        published: now, image: "", enclosure: "", read: false, readAt: null,
+        saved: false, queued: false, queueOrder: 0, snoozedUntil: null, tags: []
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    const stamp = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "allfeeds-a", url: "https://example.test/a.xml", title: "Alpha Feed", site: "https://example.test/", group: "", lastAttempt: stamp, lastSuccess: stamp },
+      { id: "allfeeds-b", url: "https://example.test/b.xml", title: "Beta Feed", site: "https://example.test/", group: "", lastAttempt: stamp, lastSuccess: stamp },
+    ]));
+  });
+  await page.reload();
+  await expect(page.locator('[data-feed="allfeeds-a"]')).toBeVisible();
+  const row = page.locator(".all-feeds-row");
+  await expect(row).toBeVisible();
+  // First row in the feed list, above the feeds, with the unread count.
+  const firstRow = await page.locator("#feeds > *").first().evaluate((el) => el.className);
+  expect(firstRow).toContain("all-feeds-row");
+  await expect(row.locator(".feed-name")).toHaveText("All Feeds");
+  await expect(row.locator(".feed-count")).toHaveText("1");
+  // From a single-feed view, the row returns to All.
+  await page.locator('[data-feed="allfeeds-a"]').click();
+  await expect(page.locator("#heading")).toHaveText("Alpha Feed");
+  await row.click();
+  await expect(page.locator("#heading")).toHaveText("All articles");
+  await expect(row).toHaveClass(/active/);
+});
+
+test("App opens on All Feeds after a single-feed session", async ({ page }) => {
+  await page.addInitScript(() => {
+    const stamp = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "row-a", url: "https://example.test/a.xml", title: "Alpha Feed", site: "https://example.test/", group: "", lastAttempt: stamp, lastSuccess: stamp },
+    ]));
+    localStorage.setItem("rss-reader.session.v1", JSON.stringify({
+      view: "feed", feed: "row-a", folder: null, tag: null, savedSearch: null,
+      selected: null, query: "", filter: "all", sort: "newest",
+      listScroll: 0, readerScroll: 0, savedAt: Date.now()
+    }));
+  });
+  await page.goto("/");
+  await expect(page.locator("#heading")).toHaveText("All articles");
+  await expect(page.locator(".all-feeds-row")).toHaveClass(/active/);
+});
+
+test("Folder names truncate instead of wrapping in a narrow sidebar", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const now = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "wrap-a", url: "https://example.test/a.xml", title: "Alpha Feed", site: "https://example.test/", group: "A Very Long Folder Name That Should Truncate", lastAttempt: now, lastSuccess: now },
+    ]));
+    localStorage.setItem("rss-reader.folders.v1", JSON.stringify(["A Very Long Folder Name That Should Truncate"]));
+  });
+  await page.reload();
+  await expect(page.locator(".folder-head").first()).toBeVisible();
+  await page.evaluate(() => document.documentElement.style.setProperty("--side-w", "220px"));
+  const head = await page.locator(".folder-head").first().evaluate((el) => el.getBoundingClientRect().height);
+  expect(head).toBeLessThanOrEqual(34);
+  const btn = await page.locator(".folder-open").first().evaluate((el) => el.getBoundingClientRect().height);
+  expect(btn).toBeLessThanOrEqual(33);
+});
+
 test("OPML import preserves nested folders, url= feeds, and titles", async ({ page }) => {
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());

@@ -126,8 +126,9 @@ test("mobile navigation exposes primary and secondary library views", async ({ p
   await page.locator('#moreDialog [data-view="snoozed"]').click();
   await expect(page.locator("#moreDialog")).not.toBeVisible();
   await expect(page.locator("#heading")).toHaveText("Snoozed");
+  // Reopening always lands on All Feeds, not on the last view.
   await page.reload();
-  await expect(page.locator("#heading")).toHaveText("Snoozed");
+  await expect(page.locator("#heading")).toHaveText("All articles");
 });
 
 test("focus mode requires an article and exits cleanly", async ({ page }) => {
