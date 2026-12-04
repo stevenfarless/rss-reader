@@ -2641,6 +2641,41 @@ test("Feed-row buttons take no space until hover, and the name truncates when th
   expect(narrow).toBeLessThan(wide);
 });
 
+test("Sidebar rows are compact, Inoreader-like density", async ({ page, browser }) => {
+  const seed = () => {
+    const now = Date.now();
+    localStorage.setItem("rss-reader.feeds.v1", JSON.stringify([
+      { id: "dense-a", url: "https://example.test/a.xml", title: "Alpha Feed", site: "https://example.test/", group: "Test Folder", lastAttempt: now, lastSuccess: now },
+      { id: "dense-b", url: "https://example.test/b.xml", title: "Beta Feed", site: "https://example.test/", group: "Test Folder", lastAttempt: now, lastSuccess: now },
+      { id: "dense-c", url: "https://example.test/c.xml", title: "Gamma Feed", site: "https://example.test/", group: "", lastAttempt: now, lastSuccess: now },
+    ]));
+    localStorage.setItem("rss-reader.folders.v1", JSON.stringify(["Test Folder"]));
+  };
+  const measure = (p) => p.evaluate(() => ({
+    head: document.querySelector(".folder-head").getBoundingClientRect().height,
+    wraps: [...document.querySelectorAll(".feed-row-wrap")].map((el) => el.getBoundingClientRect().height),
+  }));
+  await page.goto("/");
+  await page.evaluate(seed);
+  await page.reload();
+  await expect(page.locator(".folder-head").first()).toBeVisible();
+  const desktop = await measure(page);
+  expect(desktop.head).toBeLessThanOrEqual(34);
+  for (const h of desktop.wraps) expect(h).toBeLessThanOrEqual(33);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const mobile = await context.newPage();
+  await mobile.goto("/");
+  await mobile.evaluate(seed);
+  await mobile.reload();
+  await mobile.locator("#menu").click();
+  await expect(mobile.locator(".folder-head").first()).toBeVisible();
+  const m = await measure(mobile);
+  expect(m.head).toBeLessThanOrEqual(34);
+  for (const h of m.wraps) expect(h).toBeLessThanOrEqual(33);
+  await context.close();
+});
+
 test("OPML import preserves nested folders, url= feeds, and titles", async ({ page }) => {
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());
