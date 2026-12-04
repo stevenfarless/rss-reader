@@ -2797,7 +2797,11 @@ test("Rail buttons have labels, subtle badges, and Settings sits above the accou
   await expect(page.locator(".side-rail")).toHaveCSS("width", "64px");
   await expect(page.locator("#sideToggle")).toHaveCSS("width", "56px");
   await expect(page.locator("#sideToggle svg")).toBeVisible();
+  await expect(page.locator("#sideToggle svg")).toHaveCSS("width", "24px");
+  await expect(page.locator("#sideToggle svg")).toHaveCSS("height", "24px");
   await expect(page.locator("#sideToggle svg")).toHaveCSS("transform", "none");
+  // The chevron animates when it flips: a transform transition is present.
+  await expect(page.locator("#sideToggle svg")).toHaveCSS("transition-duration", "0.2s");
   // Sections: Theme and Settings sit at the base, Settings directly above the account button.
   const order = await page.locator(".side-rail > *").evaluateAll((els) => els.map((el) => el.id || el.className.split(" ")[0]));
   expect(order.slice(order.indexOf("rail-spacer"))).toEqual(["rail-spacer", "railTheme", "settings", "railSignIn"]);
