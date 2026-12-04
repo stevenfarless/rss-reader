@@ -786,6 +786,31 @@ test("shortcut coaching and statistics are available from settings", async ({ pa
   await expect(page.locator("#statsBody")).toContainText("the last 7 days");
 });
 
+test("keyboard shortcuts coach like clicks do", async ({ page }) => {
+  await page.goto("/");
+  // A shortcut that cannot run (no article selected) coaches nothing.
+  await page.keyboard.press("m");
+  await expect(page.locator("#shortcutCoach")).not.toBeVisible();
+  // Pressing a shortcut shows the same tutor toast as clicking its button.
+  await page.keyboard.press("d");
+  await expect(page.locator("#shortcutCoach")).toContainText("Toggle sidebar");
+  await expect(page.locator("#shortcutCoach")).toContainText("Shortcut: d");
+  // A two-key sequence coaches with both keys.
+  await page.keyboard.press("g");
+  await page.keyboard.press("u");
+  await expect(page.locator("#shortcutCoach")).toContainText("Go to Unread");
+  await expect(page.locator("#shortcutCoach")).toContainText("Shortcut: g then u");
+});
+
+test("keyboard shortcuts do not coach when coaching is off", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#settings").click();
+  await page.locator("#shortcutCoachingToggle").uncheck();
+  await page.locator("#saveSettings").click();
+  await page.keyboard.press("d");
+  await expect(page.locator("#shortcutCoach")).not.toBeVisible();
+});
+
 test("adding a feed through the address form creates a subscription", async ({ page }) => {
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());
