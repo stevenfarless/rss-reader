@@ -46,7 +46,7 @@ const PROXY_TIMEOUT_MS = 30000;
 const MAX_ITEMS_PER_FEED = 200;
 /* The version shown in Settings and in the update check (#144). Bump
    it with every release, alongside package.json and the SW cache. */
-const APP_VERSION = "1.10.83";
+const APP_VERSION = "1.10.84";
 
 const state = {
   feeds: [], items: [], highlights: [], view: "all", feed: null, folder: null, filter: "all",
@@ -81,6 +81,10 @@ const icon = (name, cls) => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden=
    rearrange in Settings (stored in settings.toolbarOrder). */
 const TOOLBAR_KEYS = ["back", "save", "tags", "read", "fulltext", "listen", "note", "share", "snooze", "open", "close", "focus"];
 const TOOLBAR_DEFAULT = [...TOOLBAR_KEYS];
+/* Mobile bottom bar (#179): at most this many actions show at comfortable
+   size; the rest go to the More menu. The bar's buttons shrink to fit
+   instead of overflowing, so a width check alone cannot see the crowding. */
+const MOBILE_BOTTOM_BAR_MAX = 6;
 const TOOLBAR_LABELS = { back: "Back", save: "Save", tags: "Add tags", read: "Mark read", fulltext: "Full article", listen: "Listen", note: "Add note", share: "Share", snooze: "Snooze", open: "Open original", close: "Close", focus: "Focus mode" };
 const RAIL_ACTION_KEYS = ["refresh", "commands", "activity"];
 const RAIL_ACTION_DEFAULT = [...RAIL_ACTION_KEYS];
@@ -145,12 +149,26 @@ function setupReaderToolbarOverflow() {
     buttons.forEach(button => { button.hidden = false; });
     menu.replaceChildren();
     wrap.hidden = true;
-    if (actions.scrollWidth <= actions.clientWidth) return;
+    // On the mobile bottom bar the buttons shrink to fit instead of
+    // overflowing, so the width check cannot see the crowding: cap the
+    // visible buttons at MOBILE_BOTTOM_BAR_MAX and send the rest to the
+    // More menu. Buttons hidden by CSS (Close on mobile) are not counted.
+    const isBottomBar = !document.body.classList.contains("mobile-bar-top")
+      && window.matchMedia("(max-width: 820px)").matches;
+    const maxVisible = isBottomBar ? MOBILE_BOTTOM_BAR_MAX : Infinity;
+    const isRendered = button => getComputedStyle(button).display !== "none";
+    const visibleCount = () => buttons.filter(b => !b.hidden && isRendered(b)).length;
+    if (actions.scrollWidth <= actions.clientWidth && visibleCount() <= maxVisible) return;
     wrap.hidden = false;
     const overflowed = [];
-    for (let i = buttons.length - 1; i >= 0 && actions.scrollWidth > actions.clientWidth; i--) {
+    for (let i = buttons.length - 1; i >= 0 && (actions.scrollWidth > actions.clientWidth || visibleCount() > maxVisible); i--) {
+      if (buttons[i].hidden || !isRendered(buttons[i])) continue;
       buttons[i].hidden = true;
-      overflowed.unshift(buttons[i].cloneNode(true));
+      // The clone carries the original's hidden attribute; strip it or the
+      // menu item stays invisible (the menu hides [hidden] buttons).
+      const clone = buttons[i].cloneNode(true);
+      clone.hidden = false;
+      overflowed.unshift(clone);
     }
     menu.replaceChildren(...overflowed);
     wrap.hidden = overflowed.length === 0;
